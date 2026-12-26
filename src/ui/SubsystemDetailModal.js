@@ -7,6 +7,14 @@ import { createContactScene } from './detailScenes/contactScene.js';
 import { createUnloadingScene } from './detailScenes/unloadingScene.js';
 import { createTestTrayScene } from './detailScenes/testTrayScene.js';
 import { ZONE_CONTENT } from './detailScenes/zoneContent.js';
+import {
+  MECHATRONICS_MODULES,
+  MECHATRONICS_PRESETS,
+  MECHATRONICS_TIERS,
+  MECHATRONICS_TIER_ORDER,
+  getDefaultMechatronicsMap,
+  evaluateMechatronicsConfig,
+} from '../data/mechatronicsCatalog.js';
 
 /**
  * Exact Export Contract — 6 Interactive Close-Up Subsystem Zones.
@@ -57,6 +65,19 @@ const SCENE_BUILDERS = {
   'test-tray': createTestTrayScene,
 };
 
+const TIER_SHORT_LABELS = {
+  removed: '제거',
+  baseline: '현재',
+  available: '현존 고급',
+  future: '미래 혁신',
+};
+
+const CATEGORY_LABELS = {
+  motor: { text: '모터', cls: 'cat-motor' },
+  sensor: { text: '센서', cls: 'cat-sensor' },
+  mechanism: { text: '기구', cls: 'cat-mech' },
+};
+
 /**
  * Resolves a module ID (`m6242p-soak-chamber`), spec ID (`soak-chamber`), or direct
  * detail zone key (`soak`) into a canonical `zoneKey`, or `null` if unmapped.
@@ -79,9 +100,44 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function fmtSigned(val, digits = 2, suffix = '') {
+  const n = Number(val) || 0;
+  const fixed = Math.abs(n).toFixed(digits);
+  if (Math.abs(n) < Math.pow(10, -digits) * 0.5) return `0${digits > 0 ? '.' + '0'.repeat(digits) : ''}${suffix}`;
+  return `${n > 0 ? '+' : '-'}${fixed}${suffix}`;
+}
+
+function fmtCompactK(n) {
+  const v = Number(n) || 0;
+  if (v >= 1000) return `${(v / 1000).toFixed(1)}k`;
+  return String(Math.round(v));
+}
+
+function getModKey(mod) {
+  return mod.key || mod.id;
+}
+
+function getModState(mod, tier) {
+  return (mod.states && mod.states[tier]) || (mod.tiers && mod.tiers[tier]) || {};
+}
+
+function getModZoneKeys(mod) {
+  if (Array.isArray(mod.zoneKeys) && mod.zoneKeys.length > 0) return mod.zoneKeys;
+  const out = new Set();
+  const linked = mod.linked3dModules || {};
+  for (const list of Object.values(linked)) {
+    if (!Array.isArray(list)) continue;
+    for (const id of list) {
+      const z = resolveDetailZone(id);
+      if (z) out.add(z);
+    }
+  }
+  return Array.from(out);
+}
+
 const SDM_STYLES = `
 /* ==========================================================================
-   SubsystemDetailModal (.sdm-*) — Cleanroom 3D Close-Up Engineering Popup
+   SubsystemDetailModal (.sdm-*) — Cleanroom 3D Close-Up + 4-Tier Upgrade UI
    ========================================================================== */
 .sdm-backdrop {
   position: fixed;
@@ -110,13 +166,18 @@ const SDM_STYLES = `
   height: min(88vh, 840px);
   display: flex;
   flex-direction: column;
-  background: rgba(10, 16, 28, 0.96);
+  background: rgba(10, 16, 28, 0.97);
   border: 1px solid rgba(148, 163, 184, 0.28);
   border-radius: 16px;
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(56, 189, 248, 0.08) inset;
   overflow: hidden;
   transform: translateY(10px) scale(0.985);
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), width 0.22s ease, height 0.22s ease;
+}
+
+.sdm-dialog.is-upgrade-mode {
+  width: min(96vw, 1380px);
+  height: min(90vh, 860px);
 }
 
 .sdm-backdrop.is-open .sdm-dialog {
@@ -129,7 +190,7 @@ const SDM_STYLES = `
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 18px;
+  padding: 11px 18px;
   background: linear-gradient(180deg, rgba(16, 26, 44, 0.96), rgba(11, 18, 32, 0.94));
   border-bottom: 1px solid rgba(148, 163, 184, 0.18);
   flex-shrink: 0;
@@ -267,7 +328,7 @@ const SDM_STYLES = `
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 18px;
+  padding: 7px 18px;
   background: rgba(8, 14, 25, 0.92);
   border-bottom: 1px solid rgba(148, 163, 184, 0.16);
   overflow-x: auto;
@@ -314,13 +375,18 @@ const SDM_STYLES = `
   color: #bae6fd;
 }
 
-/* Main Split Body: Left 64% 3D Viewport / Right 36% Engineering Panel */
+/* Main Split Body: Structure 64%/36%, Upgrade Mode 47%/53% */
 .sdm-body {
   flex: 1;
   min-height: 0;
   display: grid;
   grid-template-columns: 64% 36%;
   overflow: hidden;
+  transition: grid-template-columns 0.22s ease;
+}
+
+.sdm-dialog.is-upgrade-mode .sdm-body {
+  grid-template-columns: 47% 53%;
 }
 
 /* Left 3D Viewport */
@@ -398,21 +464,22 @@ const SDM_STYLES = `
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   pointer-events: none;
   z-index: 6;
+  flex-wrap: wrap;
 }
 
 .sdm-status-pill {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px;
+  padding: 6px 11px;
   border-radius: 10px;
   background: rgba(8, 14, 26, 0.86);
   border: 1px solid rgba(56, 189, 248, 0.34);
   backdrop-filter: blur(8px);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   color: #f8fafc;
   box-shadow: 0 8px 20px rgba(2, 6, 23, 0.45);
@@ -438,17 +505,43 @@ const SDM_STYLES = `
   50% { opacity: 0.45; transform: scale(0.85); }
 }
 
+.sdm-vp-right-pills {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+
 .sdm-telemetry-pill {
-  padding: 6px 11px;
-  border-radius: 10px;
+  padding: 5px 10px;
+  border-radius: 9px;
   background: rgba(8, 14, 26, 0.84);
   border: 1px solid rgba(148, 163, 184, 0.24);
   backdrop-filter: blur(8px);
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
-  font-size: 11px;
+  font-size: 10.8px;
   font-weight: 600;
   color: #bae6fd;
   text-align: right;
+}
+
+.sdm-speed-mult-pill {
+  display: none;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-family: var(--font-mono, monospace);
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #6ee7b7;
+  background: rgba(6, 78, 59, 0.72);
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.24);
+}
+
+.sdm-speed-mult-pill.is-slow {
+  color: #fca5a5;
+  background: rgba(127, 29, 29, 0.75);
+  border-color: rgba(248, 113, 113, 0.55);
 }
 
 /* Bottom Viewport Controls Bar */
@@ -467,7 +560,7 @@ const SDM_STYLES = `
   backdrop-filter: blur(10px);
   box-shadow: 0 12px 28px rgba(2, 6, 23, 0.56);
   z-index: 6;
-  max-width: calc(100% - 20px);
+  max-width: calc(100% - 16px);
   flex-wrap: nowrap;
   justify-content: center;
 }
@@ -478,7 +571,7 @@ const SDM_STYLES = `
   gap: 4px;
   padding: 4px 8px;
   border-radius: 7px;
-  font-size: 11.5px;
+  font-size: 11.2px;
   font-weight: 700;
   color: #cbd5e1;
   background: rgba(30, 41, 59, 0.72);
@@ -513,7 +606,7 @@ const SDM_STYLES = `
   align-items: center;
   gap: 5px;
   padding: 0 3px;
-  font-size: 11px;
+  font-size: 10.8px;
   font-weight: 700;
   color: #94a3b8;
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
@@ -521,7 +614,7 @@ const SDM_STYLES = `
 }
 
 .sdm-slider-group input[type="range"] {
-  width: 60px;
+  width: 54px;
   accent-color: #38bdf8;
   cursor: pointer;
 }
@@ -536,20 +629,175 @@ const SDM_STYLES = `
   z-index: 5;
 }
 
-/* Right Engineering Explanation Panel */
-.sdm-info-panel {
+/* Right Engineering & Upgrade Analyzer Shell */
+.sdm-right-shell {
   height: 100%;
-  overflow-y: auto;
-  padding: 16px 18px 20px;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  background: rgba(10, 16, 28, 0.92);
+  background: rgba(10, 16, 28, 0.94);
+  overflow: hidden;
 }
 
+/* Sticky 2-Tab Toggle Pill at top of Right Panel */
+.sdm-panel-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 6px;
+  padding: 10px 14px 9px;
+  background: rgba(8, 13, 24, 0.96);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  flex-shrink: 0;
+}
+
+.sdm-panel-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #94a3b8;
+  background: rgba(20, 31, 52, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  cursor: pointer;
+  transition: all 0.16s ease;
+  white-space: nowrap;
+}
+
+.sdm-panel-tab:hover {
+  color: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.36);
+}
+
+.sdm-panel-tab.is-active[data-panel-tab="structure"] {
+  color: #f8fafc;
+  background: rgba(30, 58, 95, 0.62);
+  border-color: rgba(56, 189, 248, 0.65);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.18);
+}
+
+.sdm-panel-tab.is-active[data-panel-tab="upgrade"] {
+  color: #ecfdf5;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.3), rgba(14, 165, 233, 0.28));
+  border-color: rgba(52, 211, 153, 0.78);
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.26);
+}
+
+.sdm-mod-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  font-weight: 800;
+  color: #052e16;
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.55);
+}
+
+.sdm-mod-badge.is-zero {
+  color: #94a3b8;
+  background: rgba(51, 65, 85, 0.85);
+  box-shadow: none;
+}
+
+.sdm-info-panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Sticky Upgrade Footer */
+.sdm-upgrade-footer {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: linear-gradient(180deg, rgba(11, 18, 32, 0.96), rgba(7, 12, 22, 0.98));
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+  flex-shrink: 0;
+}
+
+.sdm-upgrade-footer.is-visible {
+  display: flex;
+}
+
+.sdm-apply-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #031b14;
+  background: linear-gradient(135deg, #34d399, #38bdf8);
+  border: 1px solid rgba(167, 243, 208, 0.8);
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.34);
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.sdm-apply-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.48);
+}
+
+.sdm-reset-btn {
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #cbd5e1;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.sdm-reset-btn:hover {
+  color: #fff;
+  border-color: rgba(248, 113, 113, 0.55);
+  background: rgba(127, 29, 29, 0.35);
+}
+
+.sdm-apply-toast {
+  display: none;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 700;
+  color: #6ee7b7;
+  background: rgba(6, 78, 59, 0.58);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  padding: 4px 9px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.sdm-apply-toast.is-shown {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ==================== STRUCTURE TAB STYLES ==================== */
 .sdm-summary {
-  font-size: 12.8px;
-  line-height: 1.62;
+  font-size: 12.6px;
+  line-height: 1.6;
   color: #cbd5e1;
   background: rgba(18, 28, 46, 0.72);
   border: 1px solid rgba(148, 163, 184, 0.16);
@@ -598,7 +846,6 @@ const SDM_STYLES = `
   color: #64748b;
 }
 
-/* Operating Steps */
 .sdm-steps {
   display: flex;
   flex-direction: column;
@@ -660,7 +907,6 @@ const SDM_STYLES = `
   color: #dbeafe;
 }
 
-/* Color-Synced Legend */
 .sdm-legend {
   display: flex;
   flex-direction: column;
@@ -700,7 +946,6 @@ const SDM_STYLES = `
   line-height: 1.4;
 }
 
-/* Machine Comparison Box */
 .sdm-diff-grid {
   display: flex;
   flex-direction: column;
@@ -756,10 +1001,492 @@ const SDM_STYLES = `
   color: #cbd5e1;
 }
 
+/* ==================== UPGRADE ANALYZER TAB (HIGH VISIBILITY) ==================== */
+.sdm-up-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sdm-up-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sdm-scope-switch {
+  display: inline-flex;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.sdm-scope-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #94a3b8;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.sdm-scope-btn.is-active {
+  color: #f8fafc;
+  background: rgba(56, 189, 248, 0.26);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.5) inset;
+}
+
+.sdm-up-context-tag {
+  font-family: var(--font-mono, monospace);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.sdm-preset-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.sdm-preset-pill {
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-size: 11.2px;
+  font-weight: 700;
+  color: #cbd5e1;
+  background: rgba(20, 31, 52, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  cursor: pointer;
+  transition: all 0.14s ease;
+  white-space: nowrap;
+}
+
+.sdm-preset-pill:hover {
+  color: #ffffff;
+  border-color: rgba(56, 189, 248, 0.52);
+  background: rgba(30, 48, 78, 0.9);
+}
+
+.sdm-preset-pill.is-active {
+  color: #041522;
+  background: #38bdf8;
+  border-color: #7dd3fc;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+}
+
+.sdm-preset-pill[data-preset="cost_down"].is-active {
+  color: #fff;
+  background: #dc2626;
+  border-color: #f87171;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.35);
+}
+
+.sdm-preset-pill[data-preset="high_roi"].is-active {
+  color: #032215;
+  background: #34d399;
+  border-color: #6ee7b7;
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.38);
+}
+
+.sdm-preset-pill[data-preset="future_vision"].is-active {
+  color: #fff;
+  background: #8b5cf6;
+  border-color: #c4b5fd;
+  box-shadow: 0 0 12px rgba(139, 92, 246, 0.38);
+}
+
+/* 6-Card Executive Before -> After KPI Grid */
+.sdm-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sdm-kpi-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(19, 30, 50, 0.92), rgba(13, 21, 36, 0.92));
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  font-variant-numeric: tabular-nums;
+}
+
+.sdm-kpi-card.is-hero {
+  border-color: rgba(56, 189, 248, 0.45);
+  background: linear-gradient(145deg, rgba(16, 36, 62, 0.94), rgba(12, 22, 40, 0.94));
+}
+
+.sdm-kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.sdm-kpi-label {
+  font-size: 10.8px;
+  font-weight: 700;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+.sdm-delta-pill {
+  font-family: var(--font-mono, monospace);
+  font-size: 10.2px;
+  font-weight: 800;
+  padding: 1.5px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.sdm-delta-pill.is-good {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+}
+
+.sdm-delta-pill.is-bad {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.22);
+  border: 1px solid rgba(248, 113, 113, 0.5);
+}
+
+.sdm-delta-pill.is-neutral {
+  color: #94a3b8;
+  background: rgba(51, 65, 85, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+}
+
+.sdm-kpi-ba {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.sdm-kpi-before {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  text-decoration: line-through;
+  text-decoration-color: rgba(148, 163, 184, 0.45);
+}
+
+.sdm-kpi-arrow {
+  font-size: 10px;
+  color: #64748b;
+}
+
+.sdm-kpi-after {
+  font-family: var(--font-mono, monospace);
+  font-size: 16.5px;
+  font-weight: 800;
+  color: #f8fafc;
+  letter-spacing: -0.02em;
+}
+
+.sdm-kpi-card.is-hero .sdm-kpi-after {
+  font-size: 18px;
+}
+
+.sdm-kpi-after.is-good { color: #4ade80; }
+.sdm-kpi-after.is-bad { color: #f87171; }
+
+.sdm-kpi-sub {
+  font-family: var(--font-mono, monospace);
+  font-size: 10.2px;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sdm-bar-track {
+  position: relative;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.9);
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.sdm-bar-base {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 999px;
+}
+
+.sdm-bar-cur {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: #38bdf8;
+  border-radius: 999px;
+  transition: width 0.22s ease;
+}
+
+.sdm-bar-cur.is-good { background: linear-gradient(90deg, #22c55e, #38bdf8); }
+.sdm-bar-cur.is-bad { background: linear-gradient(90deg, #ef4444, #f97316); }
+
+/* Synergy & Risk Alert Strip */
+.sdm-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sdm-alert-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 11.4px;
+  line-height: 1.42;
+  font-weight: 600;
+}
+
+.sdm-alert-banner.is-danger {
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.42);
+  border: 1px solid rgba(248, 113, 113, 0.55);
+}
+
+.sdm-alert-banner.is-warning {
+  color: #fde68a;
+  background: rgba(120, 53, 15, 0.42);
+  border: 1px solid rgba(251, 191, 36, 0.5);
+}
+
+.sdm-alert-banner.is-synergy {
+  color: #a7f3d0;
+  background: rgba(6, 78, 59, 0.45);
+  border: 1px solid rgba(52, 211, 153, 0.55);
+}
+
+/* 4-Tier Component Cards */
+.sdm-comp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sdm-comp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(15, 24, 42, 0.84);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.sdm-comp-card.tier-removed {
+  border-color: rgba(248, 113, 113, 0.52);
+  background: rgba(45, 16, 24, 0.52);
+}
+
+.sdm-comp-card.tier-available {
+  border-color: rgba(52, 211, 153, 0.52);
+  background: rgba(10, 36, 36, 0.52);
+}
+
+.sdm-comp-card.tier-future {
+  border-color: rgba(167, 139, 250, 0.55);
+  background: rgba(30, 20, 56, 0.56);
+}
+
+.sdm-comp-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.sdm-comp-name {
+  font-size: 12.6px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.sdm-cat-tag {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+
+.sdm-cat-tag.cat-motor { color: #93c5fd; background: rgba(37, 99, 235, 0.25); border: 1px solid rgba(96, 165, 250, 0.4); }
+.sdm-cat-tag.cat-sensor { color: #67e8f9; background: rgba(8, 145, 178, 0.25); border: 1px solid rgba(34, 211, 238, 0.4); }
+.sdm-cat-tag.cat-mech { color: #fcd34d; background: rgba(180, 83, 9, 0.25); border: 1px solid rgba(251, 191, 36, 0.4); }
+
+.sdm-trl-pill {
+  margin-left: auto;
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.sdm-trl-pill.tier-removed { color: #fecaca; background: rgba(220, 38, 38, 0.32); border: 1px solid rgba(248, 113, 113, 0.55); }
+.sdm-trl-pill.tier-baseline { color: #cbd5e1; background: rgba(51, 65, 85, 0.65); border: 1px solid rgba(148, 163, 184, 0.3); }
+.sdm-trl-pill.tier-available { color: #a7f3d0; background: rgba(16, 185, 129, 0.26); border: 1px solid rgba(52, 211, 153, 0.55); }
+.sdm-trl-pill.tier-future { color: #ddd6fe; background: rgba(139, 92, 246, 0.3); border: 1px solid rgba(167, 139, 250, 0.6); }
+
+/* 4-Button Segmented Tier Switch */
+.sdm-tier-seg {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 3px;
+  border-radius: 8px;
+  background: rgba(7, 12, 22, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.sdm-tier-btn {
+  padding: 5px 4px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.sdm-tier-btn:hover {
+  color: #f1f5f9;
+  background: rgba(148, 163, 184, 0.1);
+}
+
+.sdm-tier-btn.is-active[data-tier="removed"] {
+  color: #fff;
+  background: rgba(220, 38, 38, 0.72);
+  border-color: #f87171;
+}
+
+.sdm-tier-btn.is-active[data-tier="baseline"] {
+  color: #f8fafc;
+  background: rgba(71, 85, 105, 0.85);
+  border-color: #94a3b8;
+}
+
+.sdm-tier-btn.is-active[data-tier="available"] {
+  color: #032215;
+  background: #34d399;
+  border-color: #6ee7b7;
+}
+
+.sdm-tier-btn.is-active[data-tier="future"] {
+  color: #fff;
+  background: #8b5cf6;
+  border-color: #c4b5fd;
+}
+
+/* Compact Before -> After Spec Strip */
+.sdm-spec-ba {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: rgba(8, 13, 24, 0.7);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  font-size: 11.2px;
+  line-height: 1.35;
+  flex-wrap: wrap;
+}
+
+.sdm-spec-old {
+  color: #64748b;
+}
+
+.sdm-spec-arr {
+  color: #38bdf8;
+  font-weight: 800;
+}
+
+.sdm-spec-new {
+  color: #f8fafc;
+  font-weight: 700;
+}
+
+/* Delta Impact Chips */
+.sdm-impact-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.sdm-imp-chip {
+  font-family: var(--font-mono, monospace);
+  font-size: 10.4px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(30, 41, 59, 0.85);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.sdm-imp-chip.is-good {
+  color: #6ee7b7;
+  background: rgba(6, 78, 59, 0.5);
+  border-color: rgba(52, 211, 153, 0.42);
+}
+
+.sdm-imp-chip.is-bad {
+  color: #fca5a5;
+  background: rgba(127, 29, 29, 0.48);
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+.sdm-imp-chip.is-cost {
+  color: #fde68a;
+  background: rgba(120, 53, 15, 0.42);
+  border-color: rgba(251, 191, 36, 0.42);
+}
+
+.sdm-why-line {
+  font-size: 11px;
+  line-height: 1.42;
+  color: #94a3b8;
+}
+
+@media (max-width: 1080px) {
+  .sdm-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 980px) {
-  .sdm-body {
+  .sdm-body,
+  .sdm-dialog.is-upgrade-mode .sdm-body {
     grid-template-columns: 1fr;
-    grid-template-rows: 54% 46%;
+    grid-template-rows: 46% 54%;
   }
   .sdm-viewport-wrap {
     border-right: none;
@@ -777,9 +1504,8 @@ function injectScopedStyles() {
 }
 
 /**
- * Interactive 3D Close-Up Subsystem Detail Modal.
- * Mounts a dedicated WebGLRenderer + OrbitControls on open() and fully disposes
- * every WebGL resource on close() so zero GPU contexts leak.
+ * Interactive 3D Close-Up Subsystem Detail Modal with Integrated
+ * 4-Tier Motor/Sensor Upgrade & Removal Before→After UPEH Analyzer.
  */
 export class SubsystemDetailModal {
   /**
@@ -793,12 +1519,22 @@ export class SubsystemDetailModal {
     this._disposed = false;
     this._zoneKey = 'loader';
     this._machineId = 'm6242p';
+    this._activePanelTab = 'structure'; // 'structure' | 'upgrade'
+    this._upgradeScope = 'zone'; // 'zone' | 'all'
     this._playing = true;
     this._exploded = false;
     this._explodeFactor = 0;
     this._showCallouts = true;
     this._speed = this._readSimSpeed();
     this._lastStepIndex = -1;
+    this._mechaSpeedMult = 1.0;
+    this._applyToastTimer = null;
+
+    // Local fallback tier map if simState doesn't expose mechatronicsTiers
+    this._localTiers = {
+      m6242p: getDefaultMechatronicsMap(),
+      sth5800: getDefaultMechatronicsMap(),
+    };
 
     // DOM elements
     this._backdrop = null;
@@ -806,10 +1542,15 @@ export class SubsystemDetailModal {
     this._canvasHost = null;
     this._calloutsLayer = null;
     this._calloutNodes = [];
+    this._panelTabs = null;
+    this._modBadgeEl = null;
     this._infoPanel = null;
+    this._upgradeFooter = null;
+    this._applyToastEl = null;
     this._statusEl = null;
     this._liveDotEl = null;
     this._telemetryEl = null;
+    this._speedMultPill = null;
     this._titleIconEl = null;
     this._kickerEl = null;
     this._titleEl = null;
@@ -855,6 +1596,37 @@ export class SubsystemDetailModal {
     return Number.isFinite(t) ? t : 85;
   }
 
+  _getTierMap(machineId = this._machineId) {
+    const m = machineId === 'sth5800' ? 'sth5800' : 'm6242p';
+    const fromSim = this.simState?.mechatronicsTiers?.[m];
+    if (fromSim && typeof fromSim === 'object') return fromSim;
+    return this._localTiers[m];
+  }
+
+  _countModifiedTiers(machineId = this._machineId) {
+    const map = this._getTierMap(machineId);
+    let count = 0;
+    for (const mod of MECHATRONICS_MODULES) {
+      const k = getModKey(mod);
+      if ((map[k] || 'baseline') !== 'baseline') count++;
+    }
+    return count;
+  }
+
+  _evaluateCurrent(machineId = this._machineId) {
+    const map = this._getTierMap(machineId);
+    const opts = {
+      testTimeSec: Number(this.simState?.testTimeSec) || 40.0,
+      parallelism: Number(this.simState?.parallelism) || 512,
+      temperature: this._readSimTemp(),
+    };
+    const res = evaluateMechatronicsConfig(machineId, map, opts);
+    const baseIdx = Number(res?.baseline?.indexTimeSec) || (machineId === 'm6242p' ? 3.7 : 5.6);
+    const curIdx = Number(res?.current?.indexTimeSec) || baseIdx;
+    this._mechaSpeedMult = Math.min(2.2, Math.max(0.55, baseIdx / Math.max(0.5, curIdx)));
+    return res;
+  }
+
   _bindSimState() {
     if (!this.simState || typeof this.simState.on !== 'function') return;
     this._unsubSim.push(
@@ -870,6 +1642,34 @@ export class SubsystemDetailModal {
         const t = Math.round(Number(val) || 85);
         if (this._tempSlider) this._tempSlider.value = String(t);
         if (this._tempValEl) this._tempValEl.textContent = `${t > 0 ? '+' : ''}${t}°C`;
+        if (this._open && this._activePanelTab === 'upgrade') {
+          this._renderInfoPanel();
+        }
+      })
+    );
+    this._unsubSim.push(
+      this.simState.on('mechatronicsTiers', () => {
+        if (this._open) {
+          this._syncPanelTabs();
+          this._updateSpeedMultBadge();
+          if (this._activePanelTab === 'upgrade') {
+            this._renderInfoPanel();
+          }
+        }
+      })
+    );
+    this._unsubSim.push(
+      this.simState.on('testTimeSec', () => {
+        if (this._open && this._activePanelTab === 'upgrade') {
+          this._renderInfoPanel();
+        }
+      })
+    );
+    this._unsubSim.push(
+      this.simState.on('parallelism', () => {
+        if (this._open && this._activePanelTab === 'upgrade') {
+          this._renderInfoPanel();
+        }
       })
     );
   }
@@ -926,7 +1726,10 @@ export class SubsystemDetailModal {
                 <span class="sdm-live-dot" data-sdm="live-dot"></span>
                 <span data-sdm="status">동작 시뮬레이션 준비 중...</span>
               </div>
-              <div class="sdm-telemetry-pill" data-sdm="telemetry">READY</div>
+              <div class="sdm-vp-right-pills">
+                <div class="sdm-telemetry-pill" data-sdm="telemetry">READY</div>
+                <div class="sdm-speed-mult-pill" data-sdm="speed-mult">⚡ 기구 속도 1.00×</div>
+              </div>
             </div>
 
             <div class="sdm-vp-hint">좌클릭 드래그: 회전 · 우클릭: 이동 · 휠: 확대/축소</div>
@@ -950,7 +1753,29 @@ export class SubsystemDetailModal {
             </div>
           </section>
 
-          <aside class="sdm-info-panel" data-sdm="info-panel"></aside>
+          <aside class="sdm-right-shell">
+            <div class="sdm-panel-tabs" data-sdm="panel-tabs">
+              <button type="button" class="sdm-panel-tab is-active" data-panel-tab="structure">
+                🔧 구조 · 동작 원리
+              </button>
+              <button type="button" class="sdm-panel-tab" data-panel-tab="upgrade">
+                ⚡ 모터·센서 업그레이드 · UPEH
+                <span class="sdm-mod-badge is-zero" data-sdm="mod-badge">0</span>
+              </button>
+            </div>
+
+            <div class="sdm-info-panel" data-sdm="info-panel"></div>
+
+            <div class="sdm-upgrade-footer" data-sdm="upgrade-footer">
+              <button type="button" class="sdm-apply-btn" data-sdm="apply-sim">
+                🚀 3D 본체에 즉시 적용
+              </button>
+              <span class="sdm-apply-toast" data-sdm="apply-toast">✓ 적용 완료</span>
+              <button type="button" class="sdm-reset-btn" data-sdm="reset-tiers" title="모든 모터·센서를 현재 기준으로 초기화">
+                ↺ 초기화
+              </button>
+            </div>
+          </aside>
         </div>
       </div>
     `;
@@ -961,10 +1786,15 @@ export class SubsystemDetailModal {
     this._dialog = backdrop.querySelector('.sdm-dialog');
     this._canvasHost = backdrop.querySelector('[data-sdm="canvas-host"]');
     this._calloutsLayer = backdrop.querySelector('[data-sdm="callouts"]');
+    this._panelTabs = backdrop.querySelector('[data-sdm="panel-tabs"]');
+    this._modBadgeEl = backdrop.querySelector('[data-sdm="mod-badge"]');
     this._infoPanel = backdrop.querySelector('[data-sdm="info-panel"]');
+    this._upgradeFooter = backdrop.querySelector('[data-sdm="upgrade-footer"]');
+    this._applyToastEl = backdrop.querySelector('[data-sdm="apply-toast"]');
     this._statusEl = backdrop.querySelector('[data-sdm="status"]');
     this._liveDotEl = backdrop.querySelector('[data-sdm="live-dot"]');
     this._telemetryEl = backdrop.querySelector('[data-sdm="telemetry"]');
+    this._speedMultPill = backdrop.querySelector('[data-sdm="speed-mult"]');
     this._titleIconEl = backdrop.querySelector('[data-sdm="icon"]');
     this._kickerEl = backdrop.querySelector('[data-sdm="kicker"]');
     this._titleEl = backdrop.querySelector('[data-sdm="title"]');
@@ -979,13 +1809,13 @@ export class SubsystemDetailModal {
     this._tempSlider = backdrop.querySelector('[data-sdm="temp-slider"]');
     this._tempValEl = backdrop.querySelector('[data-sdm="temp-val"]');
 
-    // Bind UI interactions
+    // Backdrop & close
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop) this.close();
     });
-
     backdrop.querySelector('[data-sdm="close"]').addEventListener('click', () => this.close());
 
+    // Zone tabs
     this._tabsWrap.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-zone]');
       if (!btn) return;
@@ -995,6 +1825,7 @@ export class SubsystemDetailModal {
       }
     });
 
+    // Machine switcher
     this._machineSwitch.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-machine]');
       if (!btn) return;
@@ -1004,6 +1835,52 @@ export class SubsystemDetailModal {
       }
     });
 
+    // Right panel 2-Tab switcher (Structure vs Motor/Sensor Upgrade)
+    this._panelTabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-panel-tab]');
+      if (!btn) return;
+      const nextTab = btn.getAttribute('data-panel-tab');
+      if (nextTab === 'structure' || nextTab === 'upgrade') {
+        this._setActivePanelTab(nextTab);
+      }
+    });
+
+    // Delegated click handler inside right panel for Scope, Presets, and 4-Tier Switches
+    this._infoPanel.addEventListener('click', (e) => {
+      const scopeBtn = e.target.closest('[data-up-scope]');
+      if (scopeBtn) {
+        const nextScope = scopeBtn.getAttribute('data-up-scope');
+        if (nextScope === 'zone' || nextScope === 'all') {
+          this._upgradeScope = nextScope;
+          this._renderInfoPanel();
+        }
+        return;
+      }
+
+      const presetBtn = e.target.closest('[data-preset]');
+      if (presetBtn) {
+        const presetId = presetBtn.getAttribute('data-preset');
+        this._applyPreset(presetId);
+        return;
+      }
+
+      const tierBtn = e.target.closest('[data-mod-key][data-tier]');
+      if (tierBtn) {
+        const modKey = tierBtn.getAttribute('data-mod-key');
+        const tier = tierBtn.getAttribute('data-tier');
+        this._setModuleTier(modKey, tier);
+      }
+    });
+
+    // Footer buttons: Apply to 3D Main Sim + Reset
+    backdrop.querySelector('[data-sdm="apply-sim"]').addEventListener('click', () => {
+      this._applyToMainSimulator();
+    });
+    backdrop.querySelector('[data-sdm="reset-tiers"]').addEventListener('click', () => {
+      this._resetTiers();
+    });
+
+    // 3D viewport controls
     this._playBtn.addEventListener('click', () => {
       this._playing = !this._playing;
       this._syncControlButtons();
@@ -1042,6 +1919,103 @@ export class SubsystemDetailModal {
     });
   }
 
+  _setModuleTier(modKey, tier) {
+    if (!modKey || !MECHATRONICS_TIER_ORDER.includes(tier)) return;
+    if (this.simState && typeof this.simState.setMechatronicsTier === 'function') {
+      this.simState.setMechatronicsTier(this._machineId, modKey, tier);
+    } else {
+      this._localTiers[this._machineId] = {
+        ...this._localTiers[this._machineId],
+        [modKey]: tier,
+      };
+    }
+    this._syncPanelTabs();
+    this._updateSpeedMultBadge();
+    this._renderInfoPanel();
+  }
+
+  _applyPreset(presetId) {
+    if (!presetId) return;
+    if (this.simState && typeof this.simState.applyMechatronicsPreset === 'function') {
+      this.simState.applyMechatronicsPreset(this._machineId, presetId);
+    } else {
+      const preset = MECHATRONICS_PRESETS.find((p) => (p.id || p.key) === presetId);
+      if (preset && preset.tiers) {
+        this._localTiers[this._machineId] = { ...getDefaultMechatronicsMap(), ...preset.tiers };
+      }
+    }
+    this._syncPanelTabs();
+    this._updateSpeedMultBadge();
+    this._renderInfoPanel();
+  }
+
+  _resetTiers() {
+    if (this.simState && typeof this.simState.resetMechatronicsTiers === 'function') {
+      this.simState.resetMechatronicsTiers(this._machineId);
+    } else {
+      this._localTiers[this._machineId] = getDefaultMechatronicsMap();
+    }
+    this._syncPanelTabs();
+    this._updateSpeedMultBadge();
+    this._renderInfoPanel();
+  }
+
+  _applyToMainSimulator() {
+    const evalRes = this._evaluateCurrent(this._machineId);
+    if (this.simState && typeof this.simState.applyMechatronicsToSim === 'function') {
+      this.simState.applyMechatronicsToSim(this._machineId);
+    } else if (this.simState && typeof this.simState.setIndexTime === 'function') {
+      this.simState.setIndexTime(this._machineId, evalRes.current.indexTimeSec);
+    }
+    const idx = Number(evalRes?.current?.indexTimeSec || 0).toFixed(2);
+    const upeh = Math.round(evalRes?.current?.effectiveUpeh ?? evalRes?.current?.upeh ?? 0).toLocaleString();
+    this._applyToastEl.textContent = `✓ 적용 완료 (Idx ${idx}s · UPEH ${upeh})`;
+    this._applyToastEl.classList.add('is-shown');
+    clearTimeout(this._applyToastTimer);
+    this._applyToastTimer = setTimeout(() => {
+      this._applyToastEl?.classList.remove('is-shown');
+    }, 3200);
+  }
+
+  _setActivePanelTab(tab) {
+    const next = tab === 'upgrade' ? 'upgrade' : 'structure';
+    this._activePanelTab = next;
+    this._syncPanelTabs();
+    this._renderInfoPanel();
+    // Ensure Three.js canvas resizes cleanly after CSS grid transition
+    requestAnimationFrame(() => this._handleResize());
+    setTimeout(() => this._handleResize(), 240);
+  }
+
+  _syncPanelTabs() {
+    const isUp = this._activePanelTab === 'upgrade';
+    this._dialog.classList.toggle('is-upgrade-mode', isUp);
+    this._upgradeFooter.classList.toggle('is-visible', isUp);
+
+    for (const btn of this._panelTabs.querySelectorAll('[data-panel-tab]')) {
+      btn.classList.toggle('is-active', btn.getAttribute('data-panel-tab') === this._activePanelTab);
+    }
+
+    const modCount = this._countModifiedTiers(this._machineId);
+    this._modBadgeEl.textContent = modCount > 0 ? `${modCount} 변경` : '0';
+    this._modBadgeEl.classList.toggle('is-zero', modCount === 0);
+  }
+
+  _updateSpeedMultBadge() {
+    const res = this._evaluateCurrent(this._machineId);
+    const mult = this._mechaSpeedMult;
+    if (Math.abs(mult - 1.0) > 0.02) {
+      this._speedMultPill.style.display = 'inline-flex';
+      this._speedMultPill.classList.toggle('is-slow', mult < 1.0);
+      this._speedMultPill.textContent =
+        mult >= 1.0
+          ? `⚡ 업그레이드 구동 ${mult.toFixed(2)}× (Idx ${res.current.indexTimeSec.toFixed(2)}s)`
+          : `⚠️ 저하 구동 ${mult.toFixed(2)}× (Idx ${res.current.indexTimeSec.toFixed(2)}s)`;
+    } else {
+      this._speedMultPill.style.display = 'none';
+    }
+  }
+
   _handleKeyDown(e) {
     if (e.key === 'Escape' && this._open) {
       e.preventDefault();
@@ -1053,8 +2027,9 @@ export class SubsystemDetailModal {
    * Opens the 3D close-up subsystem detail popup for a given zoneKey and optional machineId.
    * @param {string} zoneKey
    * @param {'m6242p'|'sth5800'|null} [machineId=null]
+   * @param {{ tab?: 'structure'|'upgrade', scope?: 'zone'|'all' }} [opts={}]
    */
-  open(zoneKey = 'loader', machineId = null) {
+  open(zoneKey = 'loader', machineId = null, opts = {}) {
     if (this._disposed) return;
 
     const resolvedZone = resolveDetailZone(zoneKey) || 'loader';
@@ -1067,6 +2042,8 @@ export class SubsystemDetailModal {
 
     this._zoneKey = resolvedZone;
     this._machineId = resolvedMachine;
+    this._activePanelTab = opts?.tab === 'upgrade' ? 'upgrade' : 'structure';
+    this._upgradeScope = opts?.scope === 'all' ? 'all' : 'zone';
     this._playing = true;
     this._exploded = false;
     this._explodeFactor = 0;
@@ -1083,12 +2060,15 @@ export class SubsystemDetailModal {
     this._open = true;
     this._backdrop.classList.add('is-open');
 
+    this._syncHeaderAndTabs();
+    this._syncPanelTabs();
+    this._updateSpeedMultBadge();
+
     if (!wasOpen) {
       window.addEventListener('keydown', this._onKeyDown);
       this._initWebGL();
     }
 
-    this._syncHeaderAndTabs();
     this._renderInfoPanel();
     this._syncControlButtons();
     this._mountDiorama();
@@ -1096,6 +2076,8 @@ export class SubsystemDetailModal {
     if (!wasOpen) {
       this._lastTime = performance.now();
       this._startLoop();
+    } else {
+      requestAnimationFrame(() => this._handleResize());
     }
   }
 
@@ -1108,6 +2090,7 @@ export class SubsystemDetailModal {
     this._open = false;
     this._backdrop.classList.remove('is-open');
     window.removeEventListener('keydown', this._onKeyDown);
+    clearTimeout(this._applyToastTimer);
     this._teardownWebGL();
   }
 
@@ -1147,6 +2130,8 @@ export class SubsystemDetailModal {
     this._lastStepIndex = -1;
 
     this._syncHeaderAndTabs();
+    this._syncPanelTabs();
+    this._updateSpeedMultBadge();
     this._renderInfoPanel();
     this._syncControlButtons();
     this._mountDiorama();
@@ -1184,6 +2169,14 @@ export class SubsystemDetailModal {
   }
 
   _renderInfoPanel() {
+    if (this._activePanelTab === 'upgrade') {
+      this._renderUpgradePanel();
+    } else {
+      this._renderStructurePanel();
+    }
+  }
+
+  _renderStructurePanel() {
     const content = ZONE_CONTENT[this._zoneKey] || ZONE_CONTENT.loader;
     const isM62 = this._machineId === 'm6242p';
     const chips = content.specChips?.[this._machineId] || [];
@@ -1271,6 +2264,327 @@ export class SubsystemDetailModal {
     `;
 
     this._lastStepIndex = 0;
+  }
+
+  _detectActivePreset(tierMap) {
+    for (const preset of MECHATRONICS_PRESETS) {
+      const pTiers = preset.tiers || preset.states || {};
+      let match = true;
+      for (const mod of MECHATRONICS_MODULES) {
+        const k = getModKey(mod);
+        if ((tierMap[k] || 'baseline') !== (pTiers[k] || 'baseline')) {
+          match = false;
+          break;
+        }
+      }
+      if (match) return preset.id || preset.key;
+    }
+    return null;
+  }
+
+  _renderUpgradePanel() {
+    const tierMap = this._getTierMap(this._machineId);
+    const evalRes = this._evaluateCurrent(this._machineId);
+    const base = evalRes.baseline || {};
+    const cur = evalRes.current || {};
+    const delta = evalRes.delta || {};
+    const warnings = Array.isArray(evalRes.warnings) ? evalRes.warnings : [];
+    const perImpactMap = new Map();
+    if (Array.isArray(evalRes.perModuleImpacts)) {
+      for (const item of evalRes.perModuleImpacts) {
+        if (item && (item.key || item.id)) perImpactMap.set(item.key || item.id, item);
+      }
+    } else if (evalRes.perModuleImpacts && typeof evalRes.perModuleImpacts === 'object') {
+      for (const [k, v] of Object.entries(evalRes.perModuleImpacts)) perImpactMap.set(k, v);
+    }
+
+    const zoneModules = MECHATRONICS_MODULES.filter((m) => getModZoneKeys(m).includes(this._zoneKey));
+    const displayModules =
+      this._upgradeScope === 'all' || zoneModules.length === 0 ? MECHATRONICS_MODULES : zoneModules;
+
+    const activePresetId = this._detectActivePreset(tierMap);
+    const zoneMeta = DETAIL_ZONES.find((z) => z.key === this._zoneKey) || DETAIL_ZONES[0];
+
+    // Normalized KPI values (resilient to minor property naming variations)
+    const baseUpeh = Math.round(base.effectiveUpeh ?? base.upeh ?? 0);
+    const curUpeh = Math.round(cur.effectiveUpeh ?? cur.upeh ?? 0);
+    const upehPct =
+      typeof delta.effectiveUpehPct === 'number'
+        ? delta.effectiveUpehPct
+        : baseUpeh > 0
+        ? ((curUpeh - baseUpeh) / baseUpeh) * 100
+        : 0;
+    const baseUph = Math.round(base.idealUph ?? base.uph ?? 0);
+    const curUph = Math.round(cur.idealUph ?? cur.uph ?? 0);
+
+    const baseIdx = Number(base.indexTimeSec ?? 3.7);
+    const curIdx = Number(cur.indexTimeSec ?? baseIdx);
+    const dIdx = curIdx - baseIdx;
+    const baseTact = Number(base.tactTimeSec ?? (Number(this.simState?.testTimeSec) || 40) + baseIdx);
+    const curTact = Number(cur.tactTimeSec ?? (Number(this.simState?.testTimeSec) || 40) + curIdx);
+
+    const baseYield = Number(base.yieldPct ?? 96.5);
+    const curYield = Number(cur.yieldPct ?? baseYield);
+    const dYield = curYield - baseYield;
+    const baseRetest = Number(base.retestPct ?? 1.8);
+    const curRetest = Number(cur.retestPct ?? baseRetest);
+
+    const baseJamInv = Number(base.jamRateInverse ?? 12000);
+    const curJamInv = Number(cur.jamRateInverse ?? baseJamInv);
+    const jamDeltaPct = baseJamInv > 0 && curJamInv > 0 ? ((baseJamInv / curJamInv) - 1) * 100 : 0;
+    const baseMtba = Number(base.mtbaMin ?? 20);
+    const curMtba = Number(cur.mtbaMin ?? baseMtba);
+
+    const baseUm = Number(base.placementUm ?? 25);
+    const curUm = Number(cur.placementUm ?? baseUm);
+    const baseTh = Number(base.thermalC ?? 1.5);
+    const curTh = Number(cur.thermalC ?? baseTh);
+
+    const bomDelta = Number(cur.bomCostDeltaPct ?? delta.bomCostDeltaPct ?? 0);
+
+    const upehCls = upehPct > 0.05 ? 'is-good' : upehPct < -0.05 ? 'is-bad' : 'is-neutral';
+    const idxCls = dIdx < -0.01 ? 'is-good' : dIdx > 0.01 ? 'is-bad' : 'is-neutral';
+    const yieldCls = dYield > 0.005 ? 'is-good' : dYield < -0.005 ? 'is-bad' : 'is-neutral';
+    const jamCls = jamDeltaPct < -1 ? 'is-good' : jamDeltaPct > 1 ? 'is-bad' : 'is-neutral';
+    const precImproved = curUm < baseUm - 0.1 || curTh < baseTh - 0.01;
+    const precWorse = curUm > baseUm + 0.1 || curTh > baseTh + 0.01;
+    const precCls = precImproved && !precWorse ? 'is-good' : precWorse ? 'is-bad' : 'is-neutral';
+    const bomCls = bomDelta < -0.1 ? 'is-good' : bomDelta > 20 ? 'is-bad' : 'is-neutral';
+
+    const maxUpehScale = Math.max(baseUpeh * 1.35, curUpeh * 1.05, 1);
+    const baseBarW = Math.min(100, (baseUpeh / maxUpehScale) * 100).toFixed(1);
+    const curBarW = Math.min(100, (curUpeh / maxUpehScale) * 100).toFixed(1);
+
+    const testSec = Number(this.simState?.testTimeSec) || 40;
+    const para = Number(this.simState?.parallelism) || 512;
+    const temp = Math.round(this._readSimTemp());
+
+    this._infoPanel.innerHTML = `
+      <div class="sdm-up-toolbar">
+        <div class="sdm-up-top-row">
+          <div class="sdm-scope-switch">
+            <button type="button" class="sdm-scope-btn ${this._upgradeScope === 'zone' ? 'is-active' : ''}" data-up-scope="zone">
+              ${escapeHtml(zoneMeta.labelKo)} 부품 (${zoneModules.length})
+            </button>
+            <button type="button" class="sdm-scope-btn ${this._upgradeScope === 'all' ? 'is-active' : ''}" data-up-scope="all">
+              전체 설비 통합 (${MECHATRONICS_MODULES.length})
+            </button>
+          </div>
+          <span class="sdm-up-context-tag">Test ${testSec.toFixed(0)}s · ${para}P · ${temp > 0 ? '+' : ''}${temp}°C</span>
+        </div>
+
+        <div class="sdm-preset-row">
+          ${MECHATRONICS_PRESETS.map((p) => {
+            const pid = p.id || p.key;
+            const label = p.shortLabelKo || p.labelKo || p.nameKo || pid;
+            return `<button type="button" class="sdm-preset-pill ${activePresetId === pid ? 'is-active' : ''}" data-preset="${escapeHtml(pid)}">${escapeHtml(label)}</button>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="sdm-kpi-grid">
+        <div class="sdm-kpi-card is-hero">
+          <div class="sdm-kpi-head">
+            <span class="sdm-kpi-label">실효 UPEH</span>
+            <span class="sdm-delta-pill ${upehCls}">${upehPct > 0.05 ? '▲ ' : upehPct < -0.05 ? '▼ ' : ''}${fmtSigned(upehPct, 1, '%')}</span>
+          </div>
+          <div class="sdm-kpi-ba">
+            <span class="sdm-kpi-before">${baseUpeh.toLocaleString()}</span>
+            <span class="sdm-kpi-arrow">→</span>
+            <span class="sdm-kpi-after ${upehCls}">${curUpeh.toLocaleString()}</span>
+          </div>
+          <div class="sdm-bar-track">
+            <div class="sdm-bar-base" style="width:${baseBarW}%"></div>
+            <div class="sdm-bar-cur ${upehCls}" style="width:${curBarW}%"></div>
+          </div>
+          <div class="sdm-kpi-sub">순간 UPH ${baseUph.toLocaleString()} → ${curUph.toLocaleString()}</div>
+        </div>
+
+        <div class="sdm-kpi-card">
+          <div class="sdm-kpi-head">
+            <span class="sdm-kpi-label">Index Time</span>
+            <span class="sdm-delta-pill ${idxCls}">${dIdx < -0.01 ? '▼ ' : dIdx > 0.01 ? '▲ ' : ''}${fmtSigned(dIdx, 2, 's')}</span>
+          </div>
+          <div class="sdm-kpi-ba">
+            <span class="sdm-kpi-before">${baseIdx.toFixed(2)}s</span>
+            <span class="sdm-kpi-arrow">→</span>
+            <span class="sdm-kpi-after ${idxCls}">${curIdx.toFixed(2)}s</span>
+          </div>
+          <div class="sdm-kpi-sub">Tact ${baseTact.toFixed(1)}s → ${curTact.toFixed(1)}s</div>
+        </div>
+
+        <div class="sdm-kpi-card">
+          <div class="sdm-kpi-head">
+            <span class="sdm-kpi-label">실효 수율 (Yield)</span>
+            <span class="sdm-delta-pill ${yieldCls}">${dYield > 0.005 ? '▲ ' : dYield < -0.005 ? '▼ ' : ''}${fmtSigned(dYield, 2, '%p')}</span>
+          </div>
+          <div class="sdm-kpi-ba">
+            <span class="sdm-kpi-before">${baseYield.toFixed(2)}%</span>
+            <span class="sdm-kpi-arrow">→</span>
+            <span class="sdm-kpi-after ${yieldCls}">${curYield.toFixed(2)}%</span>
+          </div>
+          <div class="sdm-kpi-sub">재검률 ${baseRetest.toFixed(2)}% → ${curRetest.toFixed(2)}%</div>
+        </div>
+
+        <div class="sdm-kpi-card">
+          <div class="sdm-kpi-head">
+            <span class="sdm-kpi-label">Jam Rate · MTBA</span>
+            <span class="sdm-delta-pill ${jamCls}">Jam ${fmtSigned(jamDeltaPct, 0, '%')}</span>
+          </div>
+          <div class="sdm-kpi-ba">
+            <span class="sdm-kpi-before">1/${fmtCompactK(baseJamInv)}</span>
+            <span class="sdm-kpi-arrow">→</span>
+            <span class="sdm-kpi-after ${jamCls}">1/${fmtCompactK(curJamInv)}</span>
+          </div>
+          <div class="sdm-kpi-sub">MTBA ${baseMtba.toFixed(1)}분 → ${curMtba.toFixed(1)}분</div>
+        </div>
+
+        <div class="sdm-kpi-card">
+          <div class="sdm-kpi-head">
+            <span class="sdm-kpi-label">정밀도 (배치 · 온도)</span>
+            <span class="sdm-delta-pill ${precCls}">${precImproved && !precWorse ? '고정밀' : precWorse ? '정밀 저하' : '기준'}</span>
+          </div>
+          <div class="sdm-kpi-ba">
+            <span class="sdm-kpi-before">±${baseUm.toFixed(0)}µm</span>
+            <span class="sdm-kpi-arrow">→</span>
+            <span class="sdm-kpi-after ${precCls}">±${curUm.toFixed(1)}µm</span>
+          </div>
+          <div class="sdm-kpi-sub">온도 ±${baseTh.toFixed(2)}°C → ±${curTh.toFixed(2)}°C</div>
+        </div>
+
+        <div class="sdm-kpi-card">
+          <div class="sdm-kpi-head">
+            <span class="sdm-kpi-label">설비 원가 (BOM Δ)</span>
+            <span class="sdm-delta-pill ${bomCls}">${bomDelta > 0.05 ? '투자' : bomDelta < -0.05 ? '절감' : '기준'}</span>
+          </div>
+          <div class="sdm-kpi-ba">
+            <span class="sdm-kpi-after ${bomDelta < -0.05 ? 'is-good' : ''}">${fmtSigned(bomDelta, 1, '%')}</span>
+          </div>
+          <div class="sdm-kpi-sub">가동률 ${Number(cur.availabilityPct ?? 92).toFixed(1)}% · 셋업 ${Number(cur.changeoverMin ?? 30).toFixed(0)}분</div>
+        </div>
+      </div>
+
+      ${
+        warnings.length > 0
+          ? `<div class="sdm-alerts">
+              ${warnings
+                .map((w) => {
+                  const title = typeof w === 'object' ? w.titleKo || '' : '';
+                  const detail = typeof w === 'string' ? w : w.detailKo || w.messageKo || w.text || w.message || '';
+                  const sev = typeof w === 'object' ? w.severity || w.type || 'warning' : 'warning';
+                  const cls =
+                    sev === 'synergy' || sev === 'success' || sev === 'info'
+                      ? 'is-synergy'
+                      : sev === 'danger' || sev === 'critical' || sev === 'error'
+                      ? 'is-danger'
+                      : 'is-warning';
+                  const icon = cls === 'is-synergy' ? '✨' : cls === 'is-danger' ? '🚨' : '⚠️';
+                  return `<div class="sdm-alert-banner ${cls}">
+                    <span>${icon}</span>
+                    <div>
+                      ${title ? `<div style="font-weight:800;margin-bottom:2px;">${escapeHtml(title)}</div>` : ''}
+                      <div style="opacity:0.9;font-weight:500;">${escapeHtml(detail)}</div>
+                    </div>
+                  </div>`;
+                })
+                .join('')}
+            </div>`
+          : ''
+      }
+
+      <div class="sdm-comp-list">
+        ${displayModules
+          .map((mod) => {
+            const key = getModKey(mod);
+            const activeTier = tierMap[key] || 'baseline';
+            const baseSt = getModState(mod, 'baseline');
+            const curSt = getModState(mod, activeTier);
+            const eff = perImpactMap.get(key) || curSt;
+            const cat = CATEGORY_LABELS[mod.category] || { text: '모듈', cls: 'cat-mech' };
+            const tierMeta = MECHATRONICS_TIERS?.[activeTier] || {};
+            const trlBadge = eff.synergyActive
+              ? '✨ 비전 시너지'
+              : curSt.trlLabel ||
+                tierMeta.badgeKo ||
+                (activeTier === 'available'
+                  ? '즉시 적용 · TRL 9'
+                  : activeTier === 'future'
+                  ? '미래 혁신 · TRL 5~7'
+                  : activeTier === 'removed'
+                  ? '제거 경고'
+                  : '기준선');
+
+            const dIdxMod = Number(eff.deltaIndexSec ?? curSt.deltaIndexSec ?? 0);
+            const dYldMod = Number(eff.deltaYieldPct ?? curSt.deltaYieldPct ?? 0);
+            const jamMult = Number(eff.jamRateMultiplier ?? curSt.jamRateMultiplier ?? 1);
+            const jamPctMod = Math.round((jamMult - 1) * 100);
+            const bomMod = Number(eff.bomCostDeltaPct ?? curSt.bomCostDeltaPct ?? 0);
+            const whyText = eff.whyKo || curSt.whyKo || '';
+
+            const chips = [];
+            if (Math.abs(dIdxMod) >= 0.01) {
+              chips.push(
+                `<span class="sdm-imp-chip ${dIdxMod < 0 ? 'is-good' : 'is-bad'}">Index ${fmtSigned(dIdxMod, 2, 's')}</span>`
+              );
+            }
+            if (Math.abs(dYldMod) >= 0.01) {
+              chips.push(
+                `<span class="sdm-imp-chip ${dYldMod > 0 ? 'is-good' : 'is-bad'}">수율 ${fmtSigned(dYldMod, 2, '%p')}</span>`
+              );
+            }
+            if (Math.abs(jamPctMod) >= 1) {
+              chips.push(
+                `<span class="sdm-imp-chip ${jamPctMod < 0 ? 'is-good' : 'is-bad'}">Jam ${fmtSigned(jamPctMod, 0, '%')}</span>`
+              );
+            }
+            if (Math.abs(bomMod) >= 0.1) {
+              chips.push(
+                `<span class="sdm-imp-chip ${bomMod < 0 ? 'is-good' : 'is-cost'}">BOM ${fmtSigned(bomMod, 1, '%')}</span>`
+              );
+            }
+            if (chips.length === 0) {
+              chips.push(`<span class="sdm-imp-chip">기준 사양 (변동 없음)</span>`);
+            }
+
+            const baseSpec = baseSt.shortSpecKo || '표준 기준 사양';
+            const curSpec = curSt.shortSpecKo || baseSpec;
+
+            return `
+              <article class="sdm-comp-card tier-${escapeHtml(activeTier)}">
+                <div class="sdm-comp-head">
+                  <span class="sdm-comp-name">${escapeHtml(mod.nameKo)}</span>
+                  <span class="sdm-cat-tag ${cat.cls}">${cat.text}</span>
+                  <span class="sdm-trl-pill tier-${escapeHtml(activeTier)}">${escapeHtml(trlBadge)}</span>
+                </div>
+
+                <div class="sdm-tier-seg" role="group" aria-label="${escapeHtml(mod.nameKo)} 단계 선택">
+                  ${MECHATRONICS_TIER_ORDER.map(
+                    (t) => `
+                    <button type="button" class="sdm-tier-btn ${activeTier === t ? 'is-active' : ''}" data-mod-key="${escapeHtml(key)}" data-tier="${escapeHtml(t)}">
+                      ${escapeHtml(TIER_SHORT_LABELS[t] || MECHATRONICS_TIERS?.[t]?.shortLabelKo || t)}
+                    </button>
+                  `
+                  ).join('')}
+                </div>
+
+                <div class="sdm-spec-ba">
+                  ${
+                    activeTier === 'baseline'
+                      ? `<span class="sdm-spec-new">${escapeHtml(baseSpec)}</span>`
+                      : `<span class="sdm-spec-old">${escapeHtml(baseSpec)}</span>
+                         <span class="sdm-spec-arr">→</span>
+                         <span class="sdm-spec-new">${escapeHtml(curSpec)}</span>`
+                  }
+                </div>
+
+                <div class="sdm-impact-row">${chips.join('')}</div>
+                ${whyText ? `<div class="sdm-why-line">${escapeHtml(whyText)}</div>` : ''}
+              </article>
+            `;
+          })
+          .join('')}
+      </div>
+    `;
   }
 
   _initWebGL() {
@@ -1462,6 +2776,7 @@ export class SubsystemDetailModal {
   }
 
   _highlightStep(stepIndex) {
+    if (this._activePanelTab !== 'structure') return;
     if (stepIndex === this._lastStepIndex) return;
     this._lastStepIndex = stepIndex;
     const cards = this._infoPanel?.querySelectorAll('[data-step-idx]');
@@ -1492,9 +2807,10 @@ export class SubsystemDetailModal {
       }
 
       if (this._diorama) {
+        const effectiveSpeed = this._speed * this._mechaSpeedMult;
         const result = this._diorama.update(dt, {
           playing: this._playing,
-          speed: this._speed,
+          speed: effectiveSpeed,
           explodeFactor: this._explodeFactor,
           temperature: this._readSimTemp(),
           machineId: this._machineId,

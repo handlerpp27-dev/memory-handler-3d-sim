@@ -15,6 +15,15 @@ import {
   STOCKER_PRESETS,
   getModuleBySubsystem,
 } from './data/handlerSpecs.js';
+import {
+  MECHATRONICS_MODULES,
+  MECHATRONICS_PRESETS,
+  MECHATRONICS_TIERS,
+  MECHATRONICS_TIER_ORDER,
+  getDefaultMechatronicsMap,
+  normalizeMechatronicsMap,
+  evaluateMechatronicsConfig,
+} from './data/mechatronicsCatalog.js';
 import { buildM6242PModel } from './models/m6242p/index.js';
 import { buildSTH5800Model } from './models/sth5800/index.js';
 import { UIManager } from './ui/UIManager.js';
@@ -24,7 +33,7 @@ export const MAX_SPEED = 20.0;
 export const VISUAL_CYCLE_DURATION_SEC = 12.0;
 export const MIN_TEST_TIME_SEC = 1.0;
 export const MAX_TEST_TIME_SEC = 120.0;
-export const MIN_INDEX_TIME_SEC = 1.0;
+export const MIN_INDEX_TIME_SEC = 0.5;
 export const MAX_INDEX_TIME_SEC = 15.0;
 export const VALID_PARALLELISM = Object.freeze([128, 256, 512]);
 export const DEFAULT_INDEX_TIME_SEC = Object.freeze({ m6242p: 3.7, sth5800: 5.6 });
@@ -210,6 +219,12 @@ export function createSimState(initialOverrides = {}) {
       m6242p: normalizeStockerArray('m6242p', initialOverrides.stockerConfig?.m6242p),
       sth5800: normalizeStockerArray('sth5800', initialOverrides.stockerConfig?.sth5800),
     },
+    mechatronicsTiers: {
+      m6242p: normalizeMechatronicsMap(initialOverrides.mechatronicsTiers?.m6242p),
+      sth5800: normalizeMechatronicsMap(initialOverrides.mechatronicsTiers?.sth5800),
+    },
+    yieldOverride: { m6242p: null, sth5800: null },
+    retestOverride: { m6242p: null, sth5800: null },
     temperature: baseTiming.temperature, // °C (-60 .. +160)
     docked: baseTiming.docked,
     testerType: 'advantest', // 'advantest' | 'teradyne'
@@ -253,6 +268,10 @@ export function createSimState(initialOverrides = {}) {
   state.stockerConfig = {
     m6242p: normalizeStockerArray('m6242p', state.stockerConfig?.m6242p),
     sth5800: normalizeStockerArray('sth5800', state.stockerConfig?.sth5800),
+  };
+  state.mechatronicsTiers = {
+    m6242p: normalizeMechatronicsMap(state.mechatronicsTiers?.m6242p),
+    sth5800: normalizeMechatronicsMap(state.mechatronicsTiers?.sth5800),
   };
   state.stageBounds = computeStageBounds(
     state.activeMachine === 'sth5800' ? 'sth5800' : 'm6242p',
@@ -527,6 +546,103 @@ export function createSimState(initialOverrides = {}) {
       this.set({ stockerConfig: next });
     },
 
+    setMechatronicsTier(machineId, moduleKey, tier) {
+      if (machineId !== 'm6242p' && machineId !== 'sth5800') return false;
+      if (!MECHATRONICS_TIER_ORDER.includes(tier)) return false;
+      const curMap = state.mechatronicsTiers[machineId];
+      if (!Object.prototype.hasOwnProperty.call(curMap, moduleKey)) return false;
+      if (curMap[moduleKey] === tier) return true;
+
+      this.set({
+        mechatronicsTiers: {
+          ...state.mechatronicsTiers,
+          [machineId]: {
+            ...curMap,
+            [moduleKey]: tier,
+          },
+        },
+      });
+      return true;
+    },
+
+    applyMechatronicsPreset(machineId, presetId) {
+      const preset = MECHATRONICS_PRESETS.find((p) => p.id === presetId);
+      if (!preset) return null;
+      const next = { ...state.mechatronicsTiers };
+      if (!machineId || machineId === 'compare' || machineId === 'all') {
+        next.m6242p = normalizeMechatronicsMap(preset.states);
+        next.sth5800 = normalizeMechatronicsMap(preset.states);
+      } else if (machineId === 'm6242p' || machineId === 'sth5800') {
+        next[machineId] = normalizeMechatronicsMap(preset.states);
+      } else {
+        return null;
+      }
+      this.set({ mechatronicsTiers: next });
+      return preset;
+    },
+
+    resetMechatronicsTiers(machineId) {
+      const nextTiers = { ...state.mechatronicsTiers };
+      const nextYield = { ...state.yieldOverride };
+      const nextRetest = { ...state.retestOverride };
+      const nextIdx = { ...state.indexTimeSec };
+      const targets =
+        !machineId || machineId === 'compare' || machineId === 'all'
+          ? ['m6242p', 'sth5800']
+          : machineId === 'm6242p' || machineId === 'sth5800'
+            ? [machineId]
+            : [];
+      if (targets.length === 0) return;
+
+      for (const mId of targets) {
+        nextTiers[mId] = getDefaultMechatronicsMap();
+        nextYield[mId] = null;
+        nextRetest[mId] = null;
+        nextIdx[mId] = DEFAULT_INDEX_TIME_SEC[mId];
+      }
+      this.set({
+        mechatronicsTiers: nextTiers,
+        yieldOverride: nextYield,
+        retestOverride: nextRetest,
+        indexTimeSec: nextIdx,
+      });
+    },
+
+    applyMechatronicsToSim(machineId) {
+      const targets =
+        !machineId || machineId === 'compare' || machineId === 'all'
+          ? ['m6242p', 'sth5800']
+          : machineId === 'm6242p' || machineId === 'sth5800'
+            ? [machineId]
+            : [];
+      if (targets.length === 0) return null;
+
+      const nextIdx = { ...state.indexTimeSec };
+      const nextYield = { ...state.yieldOverride };
+      const nextRetest = { ...state.retestOverride };
+      let lastResult = null;
+
+      for (const mId of targets) {
+        const res = evaluateMechatronicsConfig(mId, state.mechatronicsTiers[mId], {
+          testTimeSec: state.testTimeSec,
+          parallelism: state.parallelism,
+          temperature: state.temperature,
+        });
+        nextIdx[mId] = clampIndexTime(res.current.indexTimeSec, DEFAULT_INDEX_TIME_SEC[mId]);
+        nextYield[mId] = res.current.yieldPct;
+        nextRetest[mId] = res.current.retestPct;
+        lastResult = res;
+      }
+
+      this.set({
+        timingMode: 'physics',
+        indexTimeSec: nextIdx,
+        yieldOverride: nextYield,
+        retestOverride: nextRetest,
+      });
+      return lastResult;
+    },
+
     jumpToStage(stageIndex) {
       const count = PROCESS_STAGES.length;
       const idx = ((Math.floor(stageIndex) % count) + count) % count;
@@ -600,9 +716,20 @@ export function createSimState(initialOverrides = {}) {
 function advanceMachineBatchMetrics(machineId, currentMetrics, state, completedCycles = 1) {
   const cycles = Math.max(1, Math.floor(completedCycles));
   const batchSize = state.parallelism * cycles;
-  const tempPenalty = Math.abs(state.temperature - 25) > 100 ? 0.007 : 0;
-  const failRate = 0.011 + tempPenalty + Math.random() * 0.005;
-  const retestRate = 0.018 + Math.random() * 0.006;
+  const yieldOvr = state.yieldOverride?.[machineId];
+  const retestOvr = state.retestOverride?.[machineId];
+
+  let failRate;
+  let retestRate;
+  if (typeof yieldOvr === 'number' && typeof retestOvr === 'number') {
+    const jitter = (Math.random() - 0.5) * 0.002;
+    retestRate = Math.max(0.001, retestOvr / 100 + jitter * 0.5);
+    failRate = Math.max(0.001, (100 - yieldOvr) / 100 - retestRate * 0.35 + jitter * 0.5);
+  } else {
+    const tempPenalty = Math.abs(state.temperature - 25) > 100 ? 0.007 : 0;
+    failRate = 0.011 + tempPenalty + Math.random() * 0.005;
+    retestRate = 0.018 + Math.random() * 0.006;
+  }
 
   const failBatch = Math.round(batchSize * failRate);
   const retestBatch = Math.round(batchSize * retestRate);
@@ -722,6 +849,14 @@ function initApp() {
   sceneManager.setActiveMachine(simState.activeMachine, { animateCamera: false });
   sceneManager.setViewMode(simState.viewMode);
 
+  const mechatronics = {
+    modules: MECHATRONICS_MODULES,
+    presets: MECHATRONICS_PRESETS,
+    tiers: MECHATRONICS_TIERS,
+    tierOrder: MECHATRONICS_TIER_ORDER,
+    evaluate: evaluateMechatronicsConfig,
+  };
+
   // Build HUD & interactive controls
   const uiManager = new UIManager({
     container: uiRoot,
@@ -738,6 +873,7 @@ function initApp() {
     timingPresets: TIMING_PRESETS,
     stockerRoles: STOCKER_ROLES,
     stockerPresets: STOCKER_PRESETS,
+    mechatronics,
   });
 
   // Reactive simState -> SceneManager bindings
@@ -910,6 +1046,7 @@ function initApp() {
       sth5800: sth5800Model,
     },
     uiManager,
+    mechatronics,
     specs: {
       MACHINES,
       MODULE_CATALOG,

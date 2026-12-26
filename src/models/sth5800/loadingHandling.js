@@ -1,27 +1,31 @@
 import * as THREE from 'three';
+import {
+  buildLinearMotorPortalBeams,
+  buildArticulatedDragChain,
+  buildMultiPicker32Head,
+  buildEsdIonizerBar,
+} from './robotComponents.js';
 
 /**
  * Builds the 4 Front Ambient Loading & Unloading Subsystems of SEMES STH-5800:
  *  1. `input-loader`    — 3-Bay Front Modular Vertical Elevator Stocker (`STK1`–`STK3`)
  *                         X: -1.68..-0.24, Y: 0.12..0.98, Z: +0.62..+0.94
- *  2. `input-picker`    — High-Speed Linear-Motor XY Input Pick & Place Gantry (Cyan Loading)
- *                         X: -1.66..-0.22, Y: 1.28..1.86, Z: +0.14..+0.84
- *  3. `output-picker`   — High-Speed Linear Sorting Picker Gantry (3BIN+ across STK4–STK7)
- *                         X: -0.14..+1.66, Y: 1.28..1.86, Z: +0.14..+0.84
- *  4. `output-unloader` — 4-Bay Front Modular Vertical Elevator Stocker (`STK4`–`STK7`)
- *                         X: -0.24..+1.68, Y: 0.12..0.98, Z: +0.62..+0.94
+ *  2. `input-picker`    — Heavy Linear-Motor Portal + `4×8 = 32` Precision Z-Plunger Gang Head +
+ *                         Twin 16-ch SMC Valve Banks + Head-Mounted Auto-Teach Vision + ESD Ionizer
+ *                         X: -1.66..-0.20, Y: 1.18..1.88, Z: +0.16..+0.87
+ *  3. `output-picker`   — Heavy Linear-Motor Portal + `4×8 = 32` Selective-Vacuum 3BIN+ Gang Sorting Head +
+ *                         Twin 16-ch SMC Valve Banks + Head-Mounted Vision + ESD Ionizer
+ *                         X: -0.12..+1.66, Y: 1.18..1.88, Z: +0.16..+0.87
+ *  4. `output-unloader` — 4-Bay Front Modular Vertical Elevator Stocker (`STK4`–`STK7`) +
+ *                         Unloader Buffer Shuttle (`X=+0.22..+0.64`) + Empty C-Tray Transfer Arm (`KR101327454B1`)
  *
- * All 7 front bays (`STK1`–`STK7`) are identical modular SEMES belt-driven vertical elevator units
- * (`KR102568868B1` / `US20230010924A1`) whose role (`load` | `empty` | `pass` | `retest` | `fail`),
- * header plate, LED color, JEDEC rib tint, elevator direction (▲ rise-feed / ⇅ buffer / ▼ descend-stack),
- * and overhead picker targeting dynamically update in real time from `simState.stockerConfig.sth5800`.
+ * All 7 front bays (`STK1`–`STK7`) dynamically react in real time to `simState.stockerConfig.sth5800`.
  */
 
 const _dummy = new THREE.Object3D();
 const _tmpColor = new THREE.Color();
 
 const DEFAULT_STH_ROLES = Object.freeze(['load', 'load', 'empty', 'pass', 'pass', 'retest', 'fail']);
-
 const STH_BAY_X = Object.freeze([-1.44, -0.96, -0.48, 0.0, 0.48, 0.96, 1.44]);
 
 const ROLE_META = Object.freeze({
@@ -42,12 +46,7 @@ function getSthStockerRoles(simState) {
   return DEFAULT_STH_ROLES;
 }
 
-/**
- * Computes active right-side sorting targets (X >= -0.10 -> STK4..STK7) from current roles.
- * Shared by `output-picker` and `output-unloader` so picker drops & bay LED/elevator pulses stay locked in sync.
- */
 function getOutputSortTargets(roles) {
-  // Prefer prominent right-side sweep order: STK5 (idx 4), STK6 (idx 5), STK7 (idx 6), STK4 (idx 3)
   const rightOrder = [4, 5, 6, 3];
   const targets = [];
   for (const gIdx of rightOrder) {
@@ -55,7 +54,7 @@ function getOutputSortTargets(roles) {
     if (role === 'pass' || role === 'retest' || role === 'fail') {
       targets.push({
         globalIdx: gIdx,
-        localIdx: gIdx - 3, // 0..3 inside output-unloader
+        localIdx: gIdx - 3,
         x: STH_BAY_X[gIdx],
         role,
         color: ROLE_META[role].color,
@@ -65,9 +64,6 @@ function getOutputSortTargets(roles) {
   return targets;
 }
 
-/**
- * Computes active left-side input load bays (X <= -0.30 -> STK1..STK3) from current roles.
- */
 function getInputLoadTargets(roles) {
   const targets = [];
   for (let gIdx = 0; gIdx < 3; gIdx++) {
@@ -78,10 +74,6 @@ function getInputLoadTargets(roles) {
   return targets;
 }
 
-/**
- * Generates a crisp high-contrast CanvasTexture header plate for a STH-5800 Stocker Bay
- * showing STK index + direction glyph + role badge (e.g., "STK1  ▲ LD", "STK4  ▼ BIN1").
- */
 function createStockerHeaderTexture(stkCode, roleKey) {
   const meta = ROLE_META[normalizeRole(roleKey)];
   const canvas = document.createElement('canvas');
@@ -89,7 +81,6 @@ function createStockerHeaderTexture(stkCode, roleKey) {
   canvas.height = 64;
   const ctx = canvas.getContext('2d');
 
-  // SEMES dark slate header badge with left cobalt-blue bar & right role badge
   ctx.fillStyle = '#152030';
   ctx.fillRect(0, 0, 256, 64);
 
@@ -100,13 +91,11 @@ function createStockerHeaderTexture(stkCode, roleKey) {
   ctx.lineWidth = 2;
   ctx.strokeRect(1, 1, 254, 62);
 
-  // STK index code
   ctx.fillStyle = '#f8fafc';
   ctx.font = '800 26px "Segoe UI", Arial, sans-serif';
   ctx.textBaseline = 'middle';
   ctx.fillText(stkCode, 20, 34);
 
-  // Colored role + elevator direction pill
   ctx.fillStyle = meta.hexStr;
   ctx.beginPath();
   ctx.roundRect(114, 12, 132, 40, 6);
@@ -123,10 +112,6 @@ function createStockerHeaderTexture(stkCode, roleKey) {
   return tex;
 }
 
-/**
- * Lazily caches and returns a role-specific header CanvasTexture for a bay,
- * registering every created texture in `disposables.textures` for clean `dispose()`.
- */
 function getCachedHeaderTexture(cache, stkCode, roleKey, disposables) {
   const key = `${stkCode}:${roleKey}`;
   let tex = cache.get(key);
@@ -138,16 +123,9 @@ function getCachedHeaderTexture(cache, stkCode, roleKey, disposables) {
   return tex;
 }
 
-/**
- * Computes smooth role-dependent elevator offset and visible JEDEC tray stack count:
- *  - 'load':   ▲ rises upward to feed top JEDEC trays into the transfer slot
- *  - 'empty':  ⇅ gentle central buffer cycle
- *  - 'pass' / 'retest' / 'fail': ▼ descends downward while stacking unloaded trays
- */
 function computeElevatorMotion(roleKey, phase, bayPhaseOffset, dropPulse) {
   const meta = ROLE_META[roleKey] || ROLE_META.empty;
   if (roleKey === 'load') {
-    // Rising ramp (▲ upward feed) with smooth wrap return
     const u = (phase + bayPhaseOffset) % 1.0;
     const ramp = u < 0.88 ? u / 0.88 : 1.0 - (u - 0.88) / 0.12;
     return {
@@ -156,14 +134,12 @@ function computeElevatorMotion(roleKey, phase, bayPhaseOffset, dropPulse) {
     };
   }
   if (roleKey === 'empty') {
-    // Gentle oscillating buffer (⇅)
     const osc = Math.sin((phase + bayPhaseOffset) * Math.PI * 2);
     return {
       platY: meta.baseY + osc * 0.036,
       visibleCount: meta.trays + Math.round(osc * 2),
     };
   }
-  // Unload BIN ('pass' | 'retest' | 'fail'): descending ramp (▼ downward accumulation) + active drop micro-step
   const u = (phase + bayPhaseOffset) % 1.0;
   const desc = u < 0.88 ? u / 0.88 : 1.0 - (u - 0.88) / 0.12;
   return {
@@ -172,10 +148,6 @@ function computeElevatorMotion(roleKey, phase, bayPhaseOffset, dropPulse) {
   };
 }
 
-/**
- * Shared builder for a realistic modular SEMES STH-5800 Vertical Elevator Stocker Bay
- * (width 0.48m, height 0.86m, depth 0.31m at Z: +0.625..+0.935).
- */
 function buildStockerBayFrame(code, x, initialRole, headerTexCache, sharedMaterials, disposables) {
   const { helpers } = sharedMaterials;
   const meta = ROLE_META[normalizeRole(initialRole)];
@@ -185,7 +157,6 @@ function buildStockerBayFrame(code, x, initialRole, headerTexCache, sharedMateri
   const cz = 0.78;
   const bayW = 0.48;
 
-  // Dark recessed bay housing (back wall, bottom deck, side dividers with SEMES cleanroom white + cobalt-blue accent)
   const backWall = helpers.makeBox(bayW - 0.01, 0.84, 0.016, sharedMaterials.darkMatte);
   backWall.position.set(bx, 0.54, 0.632);
   bay.add(backWall);
@@ -194,7 +165,6 @@ function buildStockerBayFrame(code, x, initialRole, headerTexCache, sharedMateri
   floorDeck.position.set(bx, 0.135, cz);
   bay.add(floorDeck);
 
-  // Left & Right Cleanroom White bay divider walls + SEMES Cobalt Blue front vertical accent strips
   for (const side of [-1, 1]) {
     const sx = bx + side * (bayW * 0.5 - 0.014);
     const divider = helpers.makeBox(0.026, 0.84, 0.30, sharedMaterials.semesSilver);
@@ -206,7 +176,6 @@ function buildStockerBayFrame(code, x, initialRole, headerTexCache, sharedMateri
     bay.add(blueAccent);
   }
 
-  // Top auto-shuttle transfer slot bezel
   const topHeaderBack = helpers.makeBox(bayW - 0.01, 0.024, 0.12, sharedMaterials.semesWhite);
   topHeaderBack.position.set(bx, 0.96, 0.68);
   bay.add(topHeaderBack);
@@ -215,7 +184,6 @@ function buildStockerBayFrame(code, x, initialRole, headerTexCache, sharedMateri
   topHeaderFront.position.set(bx, 0.915, 0.922);
   bay.add(topHeaderFront);
 
-  // Dynamic CanvasTexture Bay Header Plate ("STK1 ▲ LD" .. "STK7 ▼ BIN3")
   const hdrTex = getCachedHeaderTexture(headerTexCache, code, initialRole, disposables);
   const hdrMat = new THREE.MeshStandardMaterial({ map: hdrTex, roughness: 0.30, metalness: 0.14 });
   disposables.materials.push(hdrMat);
@@ -224,14 +192,12 @@ function buildStockerBayFrame(code, x, initialRole, headerTexCache, sharedMateri
   hdrPlate.position.set(bx, 0.924, 0.942);
   bay.add(hdrPlate);
 
-  // Horizontal Color-Coded Bay Status LED Strip right beneath header
   const ledMat = helpers.createLedMaterial(meta.color, 1.15);
   disposables.materials.push(ledMat);
   const ledBar = helpers.makeBox(0.40, 0.016, 0.014, ledMat, `stocker-led-${code}`);
   ledBar.position.set(bx, 0.868, 0.940);
   bay.add(ledBar);
 
-  // --- Internal SEMES Belt-Driven Vertical Elevator Rails & Guide Blocks (US20230010924A1) ---
   for (const side of [-1, 1]) {
     const rx = bx + side * 0.19;
     const rail = helpers.makeBox(0.014, 0.72, 0.018, sharedMaterials.polishedChrome);
@@ -250,13 +216,11 @@ function buildStockerBayFrame(code, x, initialRole, headerTexCache, sharedMateri
     }
   }
 
-  // Bottom belt drive servo motor
   const motor = helpers.makeCyl(0.026, 0.026, 0.08, 12, sharedMaterials.anodizedBlue);
   motor.rotation.z = Math.PI / 2;
   motor.position.set(bx, 0.17, 0.67);
   bay.add(motor);
 
-  // Moving Vertical Elevator Carriage + Anodized-Blue Tray Guide Blocks
   const elevGroup = new THREE.Group();
   elevGroup.name = `stocker-elevator-${code}`;
   elevGroup.position.set(bx, meta.baseY, 0.78);
@@ -271,7 +235,6 @@ function buildStockerBayFrame(code, x, initialRole, headerTexCache, sharedMateri
   }
   bay.add(elevGroup);
 
-  // --- Front Vertical Access Door with Wide Transparent Viewing Window & Recessed Handle ---
   const doorFrameColor = sharedMaterials.semesWhite;
   const winW = 0.34;
   const winH = 0.64;
@@ -323,9 +286,6 @@ function buildStockerBayFrame(code, x, initialRole, headerTexCache, sharedMateri
   };
 }
 
-/**
- * Syncs a bay's header texture, LED color, and JEDEC rib color when its role changes (dirty-checked).
- */
 function syncBayRoleVisuals(bay, roleKey, headerTexCache, disposables) {
   if (bay.currentRole === roleKey) return;
   bay.currentRole = roleKey;
@@ -346,27 +306,16 @@ function syncBayRoleVisuals(bay, roleKey, headerTexCache, disposables) {
   }
 }
 
-/**
- * Builds an InstancedMesh pool of ribbed black ESD JEDEC Customer Trays + front rib accents.
- */
 function createTrayStackInstancedPool(totalSlots, disposables) {
   const bodyGeo = new THREE.BoxGeometry(0.332, 0.0105, 0.175);
-  const bodyMat = new THREE.MeshStandardMaterial({
-    color: 0x1b2029,
-    metalness: 0.16,
-    roughness: 0.52,
-  });
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1b2029, metalness: 0.16, roughness: 0.52 });
   disposables.materials.push(bodyMat);
   const bodyInst = new THREE.InstancedMesh(bodyGeo, bodyMat, totalSlots);
   bodyInst.castShadow = false;
   bodyInst.receiveShadow = true;
 
   const ribGeo = new THREE.BoxGeometry(0.318, 0.0042, 0.010);
-  const ribMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    metalness: 0.28,
-    roughness: 0.38,
-  });
+  const ribMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.28, roughness: 0.38 });
   disposables.materials.push(ribMat);
   const ribInst = new THREE.InstancedMesh(ribGeo, ribMat, totalSlots);
   ribInst.castShadow = false;
@@ -377,7 +326,6 @@ function createTrayStackInstancedPool(totalSlots, disposables) {
 
 /**
  * 01. `input-loader` — 3-Bay Front Modular Vertical Elevator Stocker (`STK1`–`STK3`)
- * Bounds: X: -1.68..-0.24, Y: 0.12..0.98, Z: +0.62..+0.94
  */
 export function buildInputLoaderModule(sharedMaterials, disposables) {
   const { helpers } = sharedMaterials;
@@ -390,19 +338,16 @@ export function buildInputLoaderModule(sharedMaterials, disposables) {
 
   for (let i = 0; i < 3; i++) {
     const code = `STK${i + 1}`;
-    const initialRole = DEFAULT_STH_ROLES[i];
-    const built = buildStockerBayFrame(code, STH_BAY_X[i], initialRole, headerTexCache, sharedMaterials, disposables);
+    const built = buildStockerBayFrame(code, STH_BAY_X[i], DEFAULT_STH_ROLES[i], headerTexCache, sharedMaterials, disposables);
     group.add(built.bay);
     bays.push({ ...built, globalIdx: i, phaseOffset: i * 0.28 });
   }
 
-  // InstancedMesh pool for up to 75 JEDEC trays across STK1–STK3 (2 draw calls total!)
   const { bodyInst, ribInst } = createTrayStackInstancedPool(bays.length * MAX_TRAYS_PER_BAY, disposables);
   bodyInst.name = 'input-stocker-jedec-trays';
   ribInst.name = 'input-stocker-jedec-ribs';
   group.add(bodyInst, ribInst);
 
-  // Horizontal auto-shuttle empty-tray transfer bar bridging STK1..STK3 at top slot (Y = 0.88)
   const shuttleBar = helpers.makeBox(1.36, 0.016, 0.024, sharedMaterials.machinedStainless);
   shuttleBar.position.set(-0.96, 0.875, 0.65);
   group.add(shuttleBar);
@@ -426,7 +371,6 @@ export function buildInputLoaderModule(sharedMaterials, disposables) {
         ? loadTargets[Math.floor((phase * loadTargets.length) % loadTargets.length)].globalIdx
         : -1;
 
-    // Find an empty bay within STK1–STK3 for empty-tray transfer shuttle visualization
     let emptyTargetX = -0.48;
     for (let i = 0; i < 3; i++) {
       if (normalizeRole(roles[i]) === 'empty') {
@@ -445,12 +389,7 @@ export function buildInputLoaderModule(sharedMaterials, disposables) {
       const { platY, visibleCount } = computeElevatorMotion(roleKey, phase, bay.phaseOffset, 0);
       bay.elevGroup.position.y = platY;
 
-      // Subtle slate blend for load/empty vs brighter BIN-tinted rib highlight
-      if (roleKey === 'load' || roleKey === 'empty') {
-        _ribColor.setHex(bay.ribHex).lerp(_tmpColor.setHex(0x64748b), 0.55);
-      } else {
-        _ribColor.setHex(bay.ribHex).lerp(_tmpColor.setHex(0x64748b), 0.42);
-      }
+      _ribColor.setHex(bay.ribHex).lerp(_tmpColor.setHex(0x64748b), roleKey === 'load' || roleKey === 'empty' ? 0.55 : 0.42);
 
       for (let t = 0; t < MAX_TRAYS_PER_BAY; t++) {
         if (t < visibleCount) {
@@ -483,7 +422,6 @@ export function buildInputLoaderModule(sharedMaterials, disposables) {
         instIdx++;
       }
 
-      // Pulse status LED bar dynamically based on current role & activity
       const m = bay.ledBar.material;
       if (m && m.emissive) {
         if (emo) {
@@ -502,7 +440,6 @@ export function buildInputLoaderModule(sharedMaterials, disposables) {
     ribInst.instanceMatrix.needsUpdate = true;
     if (ribInst.instanceColor) ribInst.instanceColor.needsUpdate = true;
 
-    // Empty tray transfer shuttle sweeps from active Load bay to Empty bay during Stage 0
     const srcShuttleX = activeLoadGlobalIdx >= 0 ? STH_BAY_X[activeLoadGlobalIdx] : -1.44;
     const shuttleT = stage === 0 && srcShuttleX !== emptyTargetX ? Math.sin(((phase * 9) % 1) * Math.PI) : 0;
     shuttleTray.position.x = THREE.MathUtils.lerp(srcShuttleX, emptyTargetX, shuttleT);
@@ -513,124 +450,90 @@ export function buildInputLoaderModule(sharedMaterials, disposables) {
 }
 
 /**
- * 02. `input-picker` — High-Speed Linear-Motor XY Input Pick & Place Gantry (Cyan Loading Side)
- * Bounds: X: -1.66..-0.22, Y: 1.28..1.86, Z: +0.14..+0.84
+ * 02. `input-picker` — Heavy Linear-Motor Portal + `4×8 = 32` Precision Z-Plunger Gang Head
+ * Bounds: X: -1.66..-0.20, Y: 1.18..1.88, Z: +0.16..+0.87
  */
 export function buildInputPickerModule(sharedMaterials, disposables) {
   const { helpers } = sharedMaterials;
   const group = new THREE.Group();
   group.name = 'sth5800-input-picker';
 
-  // End mounting stanchions (X = -1.64 and X = -0.22; clears output-picker left stanchion at X = -0.14)
-  for (const sx of [-1.64, -0.22]) {
-    for (const sz of [0.22, 0.80]) {
-      const bracket = helpers.makeRoundedBox(0.04, 0.22, 0.05, 0.008, 2, sharedMaterials.structuralCharcoal);
-      bracket.position.set(sx, 1.73, sz);
-      group.add(bracket);
-    }
-  }
+  // Heavy Box-Section Linear-Motor Portal Beams + Exposed Copper Magnet Stator Tracks
+  group.add(
+    buildLinearMotorPortalBeams({
+      xMin: -1.66,
+      xMax: -0.20,
+      yBeam: 1.76,
+      zFront: 0.78,
+      zRear: 0.24,
+      sharedMaterials,
+      disposables,
+      prefix: 'input',
+    })
+  );
 
-  // Dual X-Axis Linear-Motor Beams (SEMES Anodized Blue + Chrome Precision Guide Rails)
-  for (const bz of [0.24, 0.78]) {
-    const beam = helpers.makeRoundedBox(1.44, 0.075, 0.055, 0.01, 2, sharedMaterials.anodizedBlue, `input-gantry-beam-${bz}`);
-    beam.position.set(-0.93, 1.76, bz);
-    group.add(beam);
+  // Twin Wide Articulated Ribbed U-Loop Cable Drag-Chains (power + pneumatic)
+  const dragChain = buildArticulatedDragChain({
+    anchorX: -1.58,
+    direction: 1,
+    yBase: 1.828,
+    zA: 0.182,
+    zB: 0.242,
+    troughMinX: -1.62,
+    troughMaxX: -0.24,
+    sharedMaterials,
+    disposables,
+    name: 'input-drag-chain',
+  });
+  group.add(dragChain.group);
 
-    const rail = helpers.makeBox(1.40, 0.018, 0.018, sharedMaterials.polishedChrome);
-    rail.position.set(-0.93, 1.715, bz);
-    group.add(rail);
-  }
+  // Overhead ESD Ionizer Bar (left span inside front glass window)
+  group.add(
+    buildEsdIonizerBar({
+      xMin: -1.62,
+      xMax: -0.26,
+      y: 1.66,
+      z: 0.865,
+      sharedMaterials,
+      disposables,
+      name: 'input-esd-ionizer',
+    })
+  );
 
-  // Upper cable drag-chain tray along rear beam
-  const dragTray = helpers.makeBox(1.38, 0.024, 0.04, sharedMaterials.darkMatte);
-  dragTray.position.set(-0.93, 1.825, 0.20);
-  group.add(dragTray);
-
-  const dragChain = helpers.makeBox(0.65, 0.028, 0.032, sharedMaterials.cableBlack, 'input-drag-chain');
-  dragChain.position.set(-1.20, 1.842, 0.20);
-  group.add(dragChain);
-
-  // Moving X-Axis Cross-Bridge Carriage
+  // Moving X-Axis Linear-Motor Cross-Bridge Carriage
   const xCarriage = new THREE.Group();
   xCarriage.name = 'input-picker-x-carriage';
   xCarriage.position.set(-1.44, 1.68, 0.51);
 
-  const bridgeBar = helpers.makeRoundedBox(0.11, 0.065, 0.62, 0.01, 2, sharedMaterials.brushedAluminum);
+  const bridgeBar = helpers.makeRoundedBox(0.14, 0.068, 0.64, 0.010, 2, sharedMaterials.brushedAluminum);
   xCarriage.add(bridgeBar);
 
   const yLinearRail = helpers.makeBox(0.022, 0.018, 0.58, sharedMaterials.polishedChrome);
-  yLinearRail.position.set(0.055, -0.01, 0);
+  yLinearRail.position.set(0.072, -0.012, 0);
   xCarriage.add(yLinearRail);
 
-  const xServo = helpers.makeRoundedBox(0.085, 0.085, 0.11, 0.012, 2, sharedMaterials.semesBlue);
-  xServo.position.set(0, 0.06, -0.27);
-  xCarriage.add(xServo);
-
-  // Moving Y-Carriage & Z-Axis Multi-Nozzle Vacuum Picker Head
-  const yzHead = new THREE.Group();
-  yzHead.name = 'input-picker-yz-head';
-  yzHead.position.set(0, -0.06, 0);
-
-  const zBody = helpers.makeRoundedBox(0.15, 0.16, 0.18, 0.012, 2, sharedMaterials.structuralCharcoal);
-  yzHead.add(zBody);
-
-  const zServo = helpers.makeCyl(0.026, 0.026, 0.09, 14, sharedMaterials.anodizedBlue);
-  zServo.position.set(0, 0.11, 0);
-  yzHead.add(zServo);
-
-  const vacLedMat = helpers.createLedMaterial(0x38bdf8, 1.1);
-  disposables.materials.push(vacLedMat);
-  const vacLed = helpers.makeBox(0.09, 0.014, 0.012, vacLedMat, 'input-picker-vac-led');
-  vacLed.position.set(0, 0.02, 0.092);
-  yzHead.add(vacLed);
-
-  // Z-Plunger + 8-Nozzle Variable-Pitch Vacuum Manifold
-  const zPlunger = new THREE.Group();
-  zPlunger.name = 'input-picker-z-plunger';
-  zPlunger.position.set(0, -0.08, 0);
-
-  for (const gx of [-0.045, 0.045]) {
-    const rod = helpers.makeCyl(0.008, 0.008, 0.40, 10, sharedMaterials.polishedChrome);
-    rod.position.set(gx, 0.15, 0);
-    zPlunger.add(rod);
+  // Linear-motor forcer coils straddling the rear & front magnet tracks
+  for (const fz of [-0.27, 0.27]) {
+    const forcer = helpers.makeRoundedBox(0.18, 0.082, 0.088, 0.010, 2, sharedMaterials.semesBlue);
+    forcer.position.set(0, 0.048, fz);
+    xCarriage.add(forcer);
   }
 
-  const manifold = helpers.makeRoundedBox(0.16, 0.036, 0.16, 0.006, 2, sharedMaterials.pneumaticBlue);
-  manifold.position.set(0, -0.05, 0);
-  zPlunger.add(manifold);
-
-  const heldChipsGroup = new THREE.Group();
-  heldChipsGroup.name = 'input-picker-held-chips';
-  const chipMat = new THREE.MeshStandardMaterial({
-    color: 0x2a394c,
-    emissive: new THREE.Color(0x00e5ff),
-    emissiveIntensity: 0.28,
-    roughness: 0.34,
-    metalness: 0.25,
+  // Wide Flat `4×8 = 32` Precision Z-Plunger Gang Picker Head + SMC Valve Banks + Head-Mounted Vision
+  const gangHead = buildMultiPicker32Head({
+    isOutput: false,
+    sharedMaterials,
+    disposables,
+    prefix: 'input-picker32',
   });
-  disposables.materials.push(chipMat);
-
-  for (let r = 0; r < 2; r++) {
-    for (let c = 0; c < 4; c++) {
-      const nx = (c - 1.5) * 0.042;
-      const nz = (r - 0.5) * 0.052;
-      const nozzle = helpers.makeCyl(0.0045, 0.003, 0.062, 10, sharedMaterials.machinedStainless);
-      nozzle.position.set(nx, -0.095, nz);
-      zPlunger.add(nozzle);
-
-      const suctionCup = helpers.makeCyl(0.0055, 0.007, 0.008, 10, sharedMaterials.darkMatte);
-      suctionCup.position.set(nx, -0.126, nz);
-      zPlunger.add(suctionCup);
-
-      const chip = helpers.makeBox(0.022, 0.006, 0.026, chipMat);
-      chip.position.set(nx, -0.133, nz);
-      heldChipsGroup.add(chip);
-    }
-  }
-  zPlunger.add(heldChipsGroup);
-  yzHead.add(zPlunger);
-  xCarriage.add(yzHead);
+  gangHead.yzHead.position.set(0, -0.075, 0);
+  xCarriage.add(gangHead.yzHead);
   group.add(xCarriage);
+
+  const rowDropsZero = [0, 0, 0, 0];
+  const rowHoldTrue = [true, true, true, true];
+  const rowHoldFalse = [false, false, false, false];
+  const rowColorsCyan = [0x00e5ff, 0x38bdf8, 0x38bdf8, 0x00e5ff];
 
   function update(dt, simState) {
     const phase = simState?.cyclePhase ?? 0;
@@ -639,27 +542,38 @@ export function buildInputPickerModule(sharedMaterials, disposables) {
     const roles = getSthStockerRoles(simState);
 
     if (emo || autoTeaching) {
-      zPlunger.position.y = THREE.MathUtils.lerp(zPlunger.position.y, -0.08, Math.min(1, dt * 8));
-      heldChipsGroup.visible = false;
-      if (vacLed.material?.emissive) {
-        vacLed.material.emissive.setHex(emo ? 0xef4444 : 0xf59e0b);
-        vacLed.material.emissiveIntensity = emo ? 1.5 : 0.7;
-      }
+      gangHead.zPlunger.position.y = THREE.MathUtils.lerp(gangHead.zPlunger.position.y, -0.065, Math.min(1, dt * 8));
+      gangHead.updateGang({
+        pitchFactor: 0.5,
+        rowDrops: rowDropsZero,
+        rowHolding: rowHoldFalse,
+        rowColors: rowColorsCyan,
+        emo,
+      });
+      gangHead.visionPod.update(dt, {
+        active: autoTeaching,
+        autoTeaching,
+        emo,
+        worldHeadY: 1.605,
+        targetDeckY: 1.155,
+      });
+      dragChain.update(xCarriage.position.x);
       return;
     }
 
-    // Dynamically pick from whichever STK1..STK3 bays (X <= -0.30) are assigned 'load'
     const loadTargets = getInputLoadTargets(roles);
     if (loadTargets.length === 0) {
-      // Graceful standby over STK1 if user assigned zero load bays on left side
       xCarriage.position.x = THREE.MathUtils.lerp(xCarriage.position.x, -1.44, Math.min(1, dt * 6));
-      zPlunger.position.y = THREE.MathUtils.lerp(zPlunger.position.y, -0.08, Math.min(1, dt * 8));
-      heldChipsGroup.visible = false;
-      if (vacLed.material?.emissive) {
-        vacLed.material.color.setHex(0x38bdf8);
-        vacLed.material.emissive.setHex(0x38bdf8);
-        vacLed.material.emissiveIntensity = 0.45;
-      }
+      gangHead.zPlunger.position.y = THREE.MathUtils.lerp(gangHead.zPlunger.position.y, -0.065, Math.min(1, dt * 8));
+      gangHead.updateGang({
+        pitchFactor: 0,
+        rowDrops: rowDropsZero,
+        rowHolding: rowHoldFalse,
+        rowColors: rowColorsCyan,
+        emo: false,
+      });
+      gangHead.visionPod.update(dt, { active: false, autoTeaching: false, emo: false, worldHeadY: 1.605 });
+      dragChain.update(xCarriage.position.x);
       return;
     }
 
@@ -668,172 +582,153 @@ export function buildInputPickerModule(sharedMaterials, disposables) {
     const sub = tripFloat - tripIdx;
 
     const srcX = loadTargets[tripIdx % loadTargets.length].x;
-    const srcZOff = 0.24;  // Z = 0.51 + 0.24 = +0.75 (over front load stocker slot, Y≈0.86)
+    const srcZOff = 0.24;  // Z = +0.75 (front load stocker)
     const dstX = -0.52;
-    const dstZOff = -0.09; // Z = 0.51 - 0.09 = +0.42 (over elevated Loading Test Tray, Y≈1.16)
+    const dstZOff = -0.09; // Z = +0.42 (elevated Loading Test Tray)
 
     let xPos = srcX;
     let zOff = srcZOff;
     let dropStroke = 0;
+    let pitchFactor = 0; // 0 = tight JEDEC pitch, 1 = wide Test Tray pitch
     let carrying = false;
 
     if (sub < 0.22) {
       const u = sub / 0.22;
       dropStroke = Math.sin(u * Math.PI) * 0.44;
+      pitchFactor = 0;
       carrying = u > 0.5;
     } else if (sub < 0.50) {
       const u = (sub - 0.22) / 0.28;
       const smooth = u * u * (3 - 2 * u);
       xPos = THREE.MathUtils.lerp(srcX, dstX, smooth);
       zOff = THREE.MathUtils.lerp(srcZOff, dstZOff, smooth);
+      pitchFactor = smooth; // Pneumatic pitch cylinder expands smoothly in flight!
       carrying = true;
     } else if (sub < 0.72) {
       const u = (sub - 0.50) / 0.22;
       xPos = dstX;
       zOff = dstZOff;
-      dropStroke = Math.sin(u * Math.PI) * 0.24;
+      dropStroke = Math.sin(u * Math.PI) * 0.23;
+      pitchFactor = 1;
       carrying = u < 0.5;
     } else {
       const u = (sub - 0.72) / 0.28;
       const smooth = u * u * (3 - 2 * u);
       xPos = THREE.MathUtils.lerp(dstX, srcX, smooth);
       zOff = THREE.MathUtils.lerp(dstZOff, srcZOff, smooth);
+      pitchFactor = 1 - smooth;
       carrying = false;
     }
 
     xCarriage.position.x = xPos;
-    yzHead.position.z = zOff;
-    zPlunger.position.y = -0.08 - dropStroke;
-    heldChipsGroup.visible = carrying;
+    gangHead.yzHead.position.z = zOff;
+    gangHead.zPlunger.position.y = -0.065 - dropStroke;
+    dragChain.update(xPos);
 
-    const span = Math.max(0.18, xPos + 1.62);
-    dragChain.scale.x = span / 0.65;
-    dragChain.position.x = -1.62 + span * 0.5;
+    gangHead.updateGang({
+      pitchFactor,
+      rowDrops: rowDropsZero,
+      rowHolding: carrying ? rowHoldTrue : rowHoldFalse,
+      rowColors: rowColorsCyan,
+      emo: false,
+    });
 
-    if (vacLed.material?.emissive) {
-      vacLed.material.color.setHex(carrying ? 0x00e5ff : 0x38bdf8);
-      vacLed.material.emissive.setHex(carrying ? 0x00e5ff : 0x38bdf8);
-      vacLed.material.emissiveIntensity = carrying ? 1.7 : 0.85;
-    }
+    // Head-mounted Auto-Teaching laser tracks tray fiducials during Test Tray placement
+    gangHead.visionPod.update(dt, {
+      active: sub >= 0.45 && sub <= 0.76,
+      autoTeaching: false,
+      emo: false,
+      worldHeadY: 1.605,
+      targetDeckY: zOff > 0.1 ? 0.90 : 1.155,
+    });
   }
 
   return { group, update };
 }
 
 /**
- * 10. `output-picker` — High-Speed Linear Sorting Picker Gantry (3BIN+ dynamically targeting STK4–STK7)
- * Bounds: X: -0.14..+1.66, Y: 1.28..1.86, Z: +0.14..+0.84
+ * 10. `output-picker` — Heavy Linear-Motor Portal + `4×8 = 32` Selective-Vacuum 3BIN+ Gang Sorting Head
+ * Bounds: X: -0.12..+1.66, Y: 1.18..1.88, Z: +0.16..+0.87
  */
 export function buildOutputPickerModule(sharedMaterials, disposables) {
   const { helpers } = sharedMaterials;
   const group = new THREE.Group();
   group.name = 'sth5800-output-picker';
 
-  // End stanchions (X = -0.14 and X = +1.66; clears input-picker at -0.22 and centers cleanly over all STK4–STK7!)
-  for (const sx of [-0.14, 1.66]) {
-    for (const sz of [0.22, 0.80]) {
-      const bracket = helpers.makeRoundedBox(0.04, 0.22, 0.05, 0.008, 2, sharedMaterials.structuralCharcoal);
-      bracket.position.set(sx, 1.73, sz);
-      group.add(bracket);
-    }
-  }
+  // Heavy Box-Section Linear-Motor Portal Beams + Copper Magnet Stator Tracks
+  group.add(
+    buildLinearMotorPortalBeams({
+      xMin: -0.12,
+      xMax: 1.66,
+      yBeam: 1.76,
+      zFront: 0.78,
+      zRear: 0.24,
+      sharedMaterials,
+      disposables,
+      prefix: 'output',
+    })
+  );
 
-  // Dual X-Axis Linear-Motor Beams (SEMES Anodized Blue + Chrome Rails, span 1.80m centered at +0.76)
-  for (const bz of [0.24, 0.78]) {
-    const beam = helpers.makeRoundedBox(1.80, 0.075, 0.055, 0.01, 2, sharedMaterials.anodizedBlue);
-    beam.position.set(0.76, 1.76, bz);
-    group.add(beam);
+  // Twin Wide Articulated Ribbed U-Loop Cable Drag-Chains
+  const dragChain = buildArticulatedDragChain({
+    anchorX: 1.58,
+    direction: -1,
+    yBase: 1.828,
+    zA: 0.182,
+    zB: 0.242,
+    troughMinX: -0.08,
+    troughMaxX: 1.62,
+    sharedMaterials,
+    disposables,
+    name: 'output-drag-chain',
+  });
+  group.add(dragChain.group);
 
-    const rail = helpers.makeBox(1.76, 0.018, 0.018, sharedMaterials.polishedChrome);
-    rail.position.set(0.76, 1.715, bz);
-    group.add(rail);
-  }
+  // Overhead ESD Ionizer Bar (right span inside front glass window)
+  group.add(
+    buildEsdIonizerBar({
+      xMin: -0.06,
+      xMax: 1.62,
+      y: 1.66,
+      z: 0.865,
+      sharedMaterials,
+      disposables,
+      name: 'output-esd-ionizer',
+    })
+  );
 
-  // Cable drag chain
-  const dragTray = helpers.makeBox(1.74, 0.024, 0.04, sharedMaterials.darkMatte);
-  dragTray.position.set(0.76, 1.825, 0.20);
-  group.add(dragTray);
-
-  const dragChain = helpers.makeBox(0.65, 0.028, 0.032, sharedMaterials.cableBlack, 'output-drag-chain');
-  dragChain.position.set(1.20, 1.842, 0.20);
-  group.add(dragChain);
-
-  // Moving X-Bridge Carriage (starts over right-side Unloading Station at X = +0.86)
+  // Moving X-Axis Linear-Motor Cross-Bridge Carriage (starts over right-side DESOAK Exit Unloading Station @ X = +0.86)
   const xCarriage = new THREE.Group();
   xCarriage.name = 'output-picker-x-carriage';
   xCarriage.position.set(0.86, 1.68, 0.51);
 
-  const bridgeBar = helpers.makeRoundedBox(0.11, 0.065, 0.62, 0.01, 2, sharedMaterials.brushedAluminum);
+  const bridgeBar = helpers.makeRoundedBox(0.14, 0.068, 0.64, 0.010, 2, sharedMaterials.brushedAluminum);
   xCarriage.add(bridgeBar);
 
   const yRail = helpers.makeBox(0.022, 0.018, 0.58, sharedMaterials.polishedChrome);
-  yRail.position.set(-0.055, -0.01, 0);
+  yRail.position.set(-0.072, -0.012, 0);
   xCarriage.add(yRail);
 
-  const xServo = helpers.makeRoundedBox(0.085, 0.085, 0.11, 0.012, 2, sharedMaterials.semesBlue);
-  xServo.position.set(0, 0.06, -0.27);
-  xCarriage.add(xServo);
-
-  // Y/Z Sorting Head with prominent BIN RGB LED indicator bar
-  const yzHead = new THREE.Group();
-  yzHead.name = 'output-picker-yz-head';
-  yzHead.position.set(0, -0.06, 0);
-
-  const zBody = helpers.makeRoundedBox(0.15, 0.16, 0.18, 0.012, 2, sharedMaterials.structuralCharcoal);
-  yzHead.add(zBody);
-
-  const zServo = helpers.makeCyl(0.026, 0.026, 0.09, 14, sharedMaterials.anodizedBlue);
-  zServo.position.set(0, 0.11, 0);
-  yzHead.add(zServo);
-
-  const binLedMat = helpers.createLedMaterial(0x22c55e, 1.5);
-  disposables.materials.push(binLedMat);
-  const binLed = helpers.makeBox(0.135, 0.026, 0.018, binLedMat, 'output-picker-bin-led');
-  binLed.position.set(0, 0.02, 0.094);
-  yzHead.add(binLed);
-
-  // Z-Plunger & 8-Nozzle Sorting Manifold
-  const zPlunger = new THREE.Group();
-  zPlunger.name = 'output-picker-z-plunger';
-  zPlunger.position.set(0, -0.08, 0);
-
-  for (const gx of [-0.045, 0.045]) {
-    const rod = helpers.makeCyl(0.008, 0.008, 0.40, 10, sharedMaterials.polishedChrome);
-    rod.position.set(gx, 0.15, 0);
-    zPlunger.add(rod);
+  for (const fz of [-0.27, 0.27]) {
+    const forcer = helpers.makeRoundedBox(0.18, 0.082, 0.088, 0.010, 2, sharedMaterials.semesBlue);
+    forcer.position.set(0, 0.048, fz);
+    xCarriage.add(forcer);
   }
 
-  const manifold = helpers.makeRoundedBox(0.16, 0.036, 0.16, 0.006, 2, sharedMaterials.anodizedBlue);
-  manifold.position.set(0, -0.05, 0);
-  zPlunger.add(manifold);
-
-  const heldChipsGroup = new THREE.Group();
-  const heldChipMat = new THREE.MeshStandardMaterial({
-    color: 0x1e293b,
-    emissive: new THREE.Color(0x22c55e),
-    emissiveIntensity: 0.65,
-    roughness: 0.30,
-    metalness: 0.22,
+  // Wide Flat `4×8 = 32` Selective-Vacuum 3BIN+ Gang Sorting Head + SMC Valve Banks + Head-Mounted Vision
+  const gangHead = buildMultiPicker32Head({
+    isOutput: true,
+    sharedMaterials,
+    disposables,
+    prefix: 'output-picker32',
   });
-  disposables.materials.push(heldChipMat);
-
-  for (let r = 0; r < 2; r++) {
-    for (let c = 0; c < 4; c++) {
-      const nx = (c - 1.5) * 0.042;
-      const nz = (r - 0.5) * 0.052;
-      const nozzle = helpers.makeCyl(0.0045, 0.003, 0.062, 10, sharedMaterials.machinedStainless);
-      nozzle.position.set(nx, -0.095, nz);
-      zPlunger.add(nozzle);
-
-      const chip = helpers.makeBox(0.024, 0.008, 0.028, heldChipMat);
-      chip.position.set(nx, -0.132, nz);
-      heldChipsGroup.add(chip);
-    }
-  }
-  zPlunger.add(heldChipsGroup);
-  yzHead.add(zPlunger);
-  xCarriage.add(yzHead);
+  gangHead.yzHead.position.set(0, -0.075, 0);
+  xCarriage.add(gangHead.yzHead);
   group.add(xCarriage);
+
+  const rowDrops = [0, 0, 0, 0];
+  const rowHolding = [false, false, false, false];
+  const rowColors = [0x22c55e, 0x22c55e, 0xf59e0b, 0xef4444];
 
   function update(dt, simState) {
     const phase = simState?.cyclePhase ?? 0;
@@ -842,26 +737,30 @@ export function buildOutputPickerModule(sharedMaterials, disposables) {
     const roles = getSthStockerRoles(simState);
 
     if (emo || autoTeaching) {
-      zPlunger.position.y = THREE.MathUtils.lerp(zPlunger.position.y, -0.08, Math.min(1, dt * 8));
-      heldChipsGroup.visible = false;
-      if (binLed.material?.emissive) {
-        binLed.material.emissive.setHex(emo ? 0xef4444 : 0xf59e0b);
-        binLed.material.emissiveIntensity = 1.3;
-      }
+      gangHead.zPlunger.position.y = THREE.MathUtils.lerp(gangHead.zPlunger.position.y, -0.065, Math.min(1, dt * 8));
+      rowDrops.fill(0);
+      rowHolding.fill(false);
+      gangHead.updateGang({ pitchFactor: 0.5, rowDrops, rowHolding, rowColors, emo });
+      gangHead.visionPod.update(dt, {
+        active: autoTeaching,
+        autoTeaching,
+        emo,
+        worldHeadY: 1.605,
+        targetDeckY: 1.155,
+      });
+      dragChain.update(xCarriage.position.x);
       return;
     }
 
-    // Dynamically target all STK4..STK7 bays assigned 'pass' | 'retest' | 'fail'
     const sortTargets = getOutputSortTargets(roles);
     if (sortTargets.length === 0) {
       xCarriage.position.x = THREE.MathUtils.lerp(xCarriage.position.x, 0.86, Math.min(1, dt * 6));
-      zPlunger.position.y = THREE.MathUtils.lerp(zPlunger.position.y, -0.08, Math.min(1, dt * 8));
-      heldChipsGroup.visible = false;
-      if (binLed.material?.emissive) {
-        binLed.material.color.setHex(0xe2e8f0);
-        binLed.material.emissive.setHex(0xe2e8f0);
-        binLed.material.emissiveIntensity = 0.45;
-      }
+      gangHead.zPlunger.position.y = THREE.MathUtils.lerp(gangHead.zPlunger.position.y, -0.065, Math.min(1, dt * 8));
+      rowDrops.fill(0);
+      rowHolding.fill(false);
+      gangHead.updateGang({ pitchFactor: 0.5, rowDrops, rowHolding, rowColors, emo: false });
+      gangHead.visionPod.update(dt, { active: false, autoTeaching: false, emo: false, worldHeadY: 1.605 });
+      dragChain.update(xCarriage.position.x);
       return;
     }
 
@@ -871,58 +770,68 @@ export function buildOutputPickerModule(sharedMaterials, disposables) {
     const target = sortTargets[tripIdx % sortTargets.length];
 
     const pickX = 0.86;
-    const pickZOff = -0.09; // Z = +0.42 (Right-Side Unloading Test Tray in front of DESOAK exit, Y≈1.16)
-    const dropZOff = 0.24;  // Z = +0.75 (over STK4–STK7 front stockers, Y≈0.86)
+    const pickZOff = -0.09; // Z = +0.42 (Right-Side Desoak Exit Unloading Test Tray)
+    const dropZOff = 0.24;  // Z = +0.75 (over STK4–STK7 front stockers)
 
     let xPos = pickX;
     let zOff = pickZOff;
     let dropStroke = 0;
+    let pitchFactor = 1;
     let carrying = false;
+    let selectivePulse = 0;
 
     if (sub < 0.22) {
       const u = sub / 0.22;
-      dropStroke = Math.sin(u * Math.PI) * 0.24;
+      dropStroke = Math.sin(u * Math.PI) * 0.23;
+      pitchFactor = 1;
       carrying = u > 0.5;
     } else if (sub < 0.52) {
       const u = (sub - 0.22) / 0.30;
       const smooth = u * u * (3 - 2 * u);
       xPos = THREE.MathUtils.lerp(pickX, target.x, smooth);
       zOff = THREE.MathUtils.lerp(pickZOff, dropZOff, smooth);
+      pitchFactor = 1 - smooth; // Contracts from Test Tray pitch to Customer Tray pitch in flight!
       carrying = true;
     } else if (sub < 0.74) {
       const u = (sub - 0.52) / 0.22;
       xPos = target.x;
       zOff = dropZOff;
-      dropStroke = Math.sin(u * Math.PI) * 0.44;
-      carrying = u < 0.5;
+      selectivePulse = Math.sin(u * Math.PI);
+      dropStroke = selectivePulse * 0.38;
+      pitchFactor = 0;
+      carrying = u < 0.55;
     } else {
       const u = (sub - 0.74) / 0.26;
       const smooth = u * u * (3 - 2 * u);
       xPos = THREE.MathUtils.lerp(target.x, pickX, smooth);
       zOff = THREE.MathUtils.lerp(dropZOff, pickZOff, smooth);
+      pitchFactor = smooth;
       carrying = false;
     }
 
     xCarriage.position.x = xPos;
-    yzHead.position.z = zOff;
-    zPlunger.position.y = -0.08 - dropStroke;
-    heldChipsGroup.visible = carrying;
+    gangHead.yzHead.position.z = zOff;
+    gangHead.zPlunger.position.y = -0.065 - dropStroke;
+    dragChain.update(xPos);
 
-    const span = Math.max(0.18, 1.64 - xPos);
-    dragChain.scale.x = span / 0.65;
-    dragChain.position.x = 1.64 - span * 0.5;
-
-    if (binLed.material?.emissive) {
-      binLed.material.color.setHex(target.color);
-      binLed.material.emissive.setHex(target.color);
-      binLed.material.emissiveIntensity = carrying ? 2.0 : 0.9;
+    // Row-by-row Selective-Vacuum 3BIN+ Release:
+    // Matching-BIN rows extend extra stroke & flash active BIN color while non-matching rows stay retracted!
+    for (let r = 0; r < 4; r++) {
+      const isMatchingRow =
+        target.role === 'pass' ? r < 2 : target.role === 'retest' ? r === 2 : r === 3;
+      rowColors[r] = isMatchingRow ? target.color : (r < 2 ? 0x22c55e : r === 2 ? 0xf59e0b : 0xef4444);
+      rowDrops[r] = isMatchingRow ? selectivePulse * 0.048 : 0;
+      rowHolding[r] = carrying ? true : (!isMatchingRow && sub >= 0.52 && sub < 0.74);
     }
-    heldChipsGroup.children.forEach((chip) => {
-      if (chip.material?.emissive) {
-        chip.material.color.setHex(target.color).lerp(_tmpColor.setHex(0x1e293b), 0.45);
-        chip.material.emissive.setHex(target.color);
-        chip.material.emissiveIntensity = 0.68;
-      }
+
+    gangHead.updateGang({ pitchFactor, rowDrops, rowHolding, rowColors, emo: false });
+
+    gangHead.visionPod.update(dt, {
+      active: (sub >= 0.0 && sub <= 0.24) || (sub >= 0.50 && sub <= 0.76),
+      autoTeaching: false,
+      emo: false,
+      worldHeadY: 1.605,
+      targetDeckY: zOff > 0.1 ? 0.90 : 1.155,
     });
   }
 
@@ -930,12 +839,12 @@ export function buildOutputPickerModule(sharedMaterials, disposables) {
 }
 
 /**
- * 11. `output-unloader` — 4-Bay Front Modular Vertical Elevator Stocker (`STK4`–`STK7`)
- * Bounds: X: -0.24..+1.68, Y: 0.12..0.98, Z: +0.62..+0.94
- * Dynamically updates bay headers, LEDs, tray rib tints, and elevator direction (▲/⇅/▼)
- * from `simState.stockerConfig.sth5800[3..6]`.
+ * 11. `output-unloader` — 4-Bay Front Modular Vertical Elevator Stocker (`STK4`–`STK7`) +
+ *                         SEMES Unloader Buffer Shuttle (`X=+0.22..+0.64`) +
+ *                         Top Empty C-Tray Transfer Shuttle Arm (`제1/제2 언로딩암`, `KR101327454B1`)
  */
 export function buildOutputUnloaderModule(sharedMaterials, disposables) {
+  const { helpers } = sharedMaterials;
   const group = new THREE.Group();
   group.name = 'sth5800-output-unloader';
 
@@ -946,17 +855,87 @@ export function buildOutputUnloaderModule(sharedMaterials, disposables) {
   for (let i = 0; i < 4; i++) {
     const gIdx = i + 3;
     const code = `STK${gIdx + 1}`;
-    const initialRole = DEFAULT_STH_ROLES[gIdx];
-    const built = buildStockerBayFrame(code, STH_BAY_X[gIdx], initialRole, headerTexCache, sharedMaterials, disposables);
+    const built = buildStockerBayFrame(code, STH_BAY_X[gIdx], DEFAULT_STH_ROLES[gIdx], headerTexCache, sharedMaterials, disposables);
     group.add(built.bay);
     bays.push({ ...built, globalIdx: gIdx, localIdx: i, phaseOffset: i * 0.22 });
   }
 
-  // InstancedMesh pool for up to 100 JEDEC trays across STK4–STK7 (2 draw calls total!)
   const { bodyInst, ribInst } = createTrayStackInstancedPool(bays.length * MAX_TRAYS_PER_BAY, disposables);
   bodyInst.name = 'output-stocker-jedec-trays';
   ribInst.name = 'output-stocker-jedec-ribs';
   group.add(bodyInst, ribInst);
+
+  // --- A. SEMES Unloader Buffer Shuttle Table (`X = +0.22..+0.64, Y = 1.02..1.08, Z = +0.58..+0.70`) ---
+  const bufBase = helpers.makeRoundedBox(0.44, 0.024, 0.13, 0.005, 2, sharedMaterials.structuralCharcoal, 'unloader-buffer-base');
+  bufBase.position.set(0.43, 1.02, 0.64);
+  group.add(bufBase);
+
+  for (const bz of [0.595, 0.685]) {
+    const bRail = helpers.makeBox(0.42, 0.010, 0.010, sharedMaterials.polishedChrome);
+    bRail.position.set(0.43, 1.036, bz);
+    group.add(bRail);
+  }
+  const bufServo = helpers.makeRoundedBox(0.052, 0.042, 0.068, 0.006, 2, sharedMaterials.anodizedBlue);
+  bufServo.position.set(0.22, 1.042, 0.64);
+  group.add(bufServo);
+
+  const bufferShuttle = new THREE.Group();
+  bufferShuttle.name = 'unloader-buffer-shuttle';
+  bufferShuttle.position.set(0.43, 1.050, 0.64);
+
+  const shuttlePlate = helpers.makeRoundedBox(0.24, 0.014, 0.115, 0.004, 2, sharedMaterials.machinedStainless);
+  bufferShuttle.add(shuttlePlate);
+
+  // Dual BIN-staging buffer nests with color-coded staged BGA chips
+  const nestSpecs = [
+    { nx: -0.055, color: 0x22c55e },
+    { nx: 0.055, color: 0xf59e0b },
+  ];
+  for (const ns of nestSpecs) {
+    const nest = helpers.makeBox(0.095, 0.008, 0.092, sharedMaterials.esdTray);
+    nest.position.set(ns.nx, 0.010, 0);
+    bufferShuttle.add(nest);
+
+    const cMat = new THREE.MeshStandardMaterial({
+      color: ns.color,
+      emissive: new THREE.Color(ns.color),
+      emissiveIntensity: 0.35,
+      roughness: 0.35,
+      metalness: 0.2,
+    });
+    disposables.materials.push(cMat);
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 3; c++) {
+        const chip = helpers.makeBox(0.018, 0.006, 0.022, cMat);
+        chip.position.set(ns.nx + (c - 1) * 0.026, 0.017, (r - 0.5) * 0.034);
+        bufferShuttle.add(chip);
+      }
+    }
+  }
+  group.add(bufferShuttle);
+
+  // --- B. Top Empty C-Tray Transfer Shuttle Arm (`제1/제2 언로딩암` across STK4–STK7, `KR101327454B1`) ---
+  const unloadShuttleRail = helpers.makeBox(1.88, 0.016, 0.024, sharedMaterials.machinedStainless);
+  unloadShuttleRail.position.set(0.72, 0.875, 0.65);
+  group.add(unloadShuttleRail);
+
+  const unloadArmGroup = new THREE.Group();
+  unloadArmGroup.name = 'unloader-ctray-transfer-arm';
+  unloadArmGroup.position.set(0.48, 0.868, 0.72);
+
+  const armCarriage = helpers.makeRoundedBox(0.16, 0.024, 0.044, 0.005, 2, sharedMaterials.anodizedBlue);
+  armCarriage.position.set(0, 0.008, -0.06);
+  unloadArmGroup.add(armCarriage);
+
+  for (const fx of [-0.14, 0.14]) {
+    const fork = helpers.makeBox(0.014, 0.010, 0.17, sharedMaterials.brushedAluminum);
+    fork.position.set(fx, 0, 0.02);
+    unloadArmGroup.add(fork);
+  }
+  const transferCTray = helpers.makeBox(0.31, 0.011, 0.155, sharedMaterials.esdTray);
+  transferCTray.position.set(0, -0.004, 0.04);
+  unloadArmGroup.add(transferCTray);
+  group.add(unloadArmGroup);
 
   const TRAY_PITCH = 0.0175;
   const _ribColor = new THREE.Color();
@@ -967,7 +946,6 @@ export function buildOutputUnloaderModule(sharedMaterials, disposables) {
     const emo = Boolean(simState?.emoStop);
     const roles = getSthStockerRoles(simState);
 
-    // Synchronize active drop bay & step pulse directly with `output-picker`'s dynamic sort targets
     const sortTargets = getOutputSortTargets(roles);
     let activeLocalIdx = -1;
     let isDropping = false;
@@ -982,6 +960,15 @@ export function buildOutputUnloaderModule(sharedMaterials, disposables) {
       dropPulse = isDropping ? Math.sin(((sub - 0.46) / 0.32) * Math.PI) : 0;
     }
 
+    // Oscillate Unloader Buffer Shuttle cleanly between staging positions
+    bufferShuttle.position.x = 0.43 + Math.sin(phase * Math.PI * 4) * 0.075;
+
+    // Sweep top Empty C-Tray Transfer Arm (`제1/제2 언로딩암`) to feed active BIN bay
+    const armTargetX = activeLocalIdx >= 0 ? STH_BAY_X[activeLocalIdx + 3] : 0.48;
+    const armSweep = stage === 7 || stage === 8 ? Math.sin(((phase * 9) % 1) * Math.PI) : 0;
+    unloadArmGroup.position.x = THREE.MathUtils.lerp(0.00, armTargetX, armSweep);
+    transferCTray.visible = armSweep > 0.10 && armSweep < 0.92;
+
     let instIdx = 0;
 
     for (let b = 0; b < bays.length; b++) {
@@ -993,11 +980,7 @@ export function buildOutputUnloaderModule(sharedMaterials, disposables) {
       const { platY, visibleCount } = computeElevatorMotion(roleKey, phase, bay.phaseOffset, activeDrop);
       bay.elevGroup.position.y = platY;
 
-      if (roleKey === 'load' || roleKey === 'empty') {
-        _ribColor.setHex(bay.ribHex).lerp(_tmpColor.setHex(0x64748b), 0.55);
-      } else {
-        _ribColor.setHex(bay.ribHex).lerp(_tmpColor.setHex(0x64748b), 0.42);
-      }
+      _ribColor.setHex(bay.ribHex).lerp(_tmpColor.setHex(0x64748b), roleKey === 'load' || roleKey === 'empty' ? 0.55 : 0.42);
 
       for (let t = 0; t < MAX_TRAYS_PER_BAY; t++) {
         if (t < visibleCount) {

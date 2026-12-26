@@ -3,6 +3,10 @@ import {
   buildJedecTray,
   build512PTestTray,
   buildStockerBay,
+  buildPortalGantryBeam,
+  buildAdvantestGangPickerHead,
+  buildBufferShuttleTable,
+  buildIonizerBar,
   M6242P_STOCKER_ROLE_META,
   smoothstep,
   stageProgress,
@@ -205,136 +209,74 @@ export function buildLoaderStocker(sharedMaterials) {
 }
 
 // =============================================================================
-// 02. LOADING DUAL COMPLEX ARM P&P GANTRY (SIGNATURE ADVANTEST 42,200 UPH)
+// 02. LOADING DUAL COMPLEX ARM P&P GANTRY (16-SPINDLE GANG PICKER × 2 = 32 SPINDLES,
+//     REPLACE UNIT N-PITCH SH4-913993, SMC SOLENOID BANK, BUFFER UNIT & IONIZER)
 // =============================================================================
 export function buildLoadComplexArm(sharedMaterials) {
-  const { helpers } = sharedMaterials;
   const group = new THREE.Group();
   group.name = 'm6242p-load-complex-arm';
 
-  const ownedMaterials = [];
+  // Bounds: X: -1.80..-0.40, Y: 1.12..1.89, Z: +0.12..+0.88 (cleanly clears UL-1 gantry at -0.34)
+  const portal = buildPortalGantryBeam(sharedMaterials, {
+    spanW: 1.38,
+    centerX: -1.09,
+    railY: 1.81,
+    beamMat: sharedMaterials.brushedAluminum,
+    trimMat: sharedMaterials.advantestCrimson,
+    endBlockMat: sharedMaterials.advantestTrimCharcoal,
+    servoSide: 'left',
+    servoCapMat: sharedMaterials.advantestCrimson,
+    dragLinkCount: 20,
+  });
+  group.add(portal.group);
 
-  // Bounds: X: -1.80..-0.40, Y: 1.16..1.88, Z: +0.12..+0.86 (cleanly clears extended right Unload gantry at -0.34)
-  const spanW = 1.38;
-  const centerX = -1.09;
+  // Verified GATT10006 `Buffer Unit` Pre-Staging Shuttle Table between Front Stockers (Z=0.74) & Test Tray (Z=0.34)
+  const loadBuffer = buildBufferShuttleTable(sharedMaterials, {
+    centerX: -1.10,
+    y: 1.015,
+    z: 0.555,
+    width: 0.36,
+    accentMat: sharedMaterials.advantestCrimson,
+    ledHex: 0x38bdf8,
+  });
+  group.add(loadBuffer.group);
 
-  for (const bz of [0.18, 0.80]) {
-    const beam = helpers.makeRoundedBox(spanW, 0.075, 0.068, 0.008, 2, sharedMaterials.brushedAluminum);
-    beam.position.set(centerX, 1.81, bz);
-    group.add(beam);
+  // Verified GATT10006 Overhead ESD `Ionizer Kit (SH4-913885)` — Left Handling Span
+  const loadIonizer = buildIonizerBar(sharedMaterials, {
+    spanW: 1.38,
+    centerX: -1.09,
+    y: 1.66,
+    z: 0.865,
+    pinCount: 9,
+  });
+  group.add(loadIonizer.group);
 
-    const lmRail = helpers.makeBox(spanW - 0.06, 0.018, 0.022, sharedMaterials.polishedChrome);
-    lmRail.position.set(centerX, 1.765, bz);
-    group.add(lmRail);
-  }
-
-  for (const sx of [-1.77, -0.40]) {
-    const bridgeEnd = helpers.makeRoundedBox(0.048, 0.09, 0.72, 0.008, 2, sharedMaterials.advantestTrimCharcoal);
-    bridgeEnd.position.set(sx, 1.80, 0.49);
-    group.add(bridgeEnd);
-  }
-
-  const servoBody = helpers.makeRoundedBox(0.14, 0.09, 0.09, 0.01, 2, sharedMaterials.darkMatte);
-  servoBody.position.set(-1.72, 1.82, 0.16);
-  group.add(servoBody);
-
-  const servoCap = helpers.makeBox(0.025, 0.078, 0.078, sharedMaterials.advantestCrimson);
-  servoCap.position.set(-1.79, 1.82, 0.16);
-  group.add(servoCap);
-
-  const dragChain = helpers.makeBox(spanW - 0.12, 0.032, 0.028, sharedMaterials.cableBlack);
-  dragChain.position.set(centerX, 1.862, 0.18);
-  group.add(dragChain);
-
-  function createComplexArmCarriage(label, accentMat) {
-    const carriage = new THREE.Group();
-    carriage.name = label;
-
-    const yBridge = helpers.makeRoundedBox(0.13, 0.062, 0.68, 0.008, 2, sharedMaterials.advantestPanelSilver);
-    yBridge.position.set(0, 1.72, 0.49);
-    carriage.add(yBridge);
-
-    const stripe = helpers.makeBox(0.134, 0.016, 0.62, accentMat);
-    stripe.position.set(0, 1.752, 0.49);
-    carriage.add(stripe);
-
-    const yRail = helpers.makeBox(0.024, 0.016, 0.60, sharedMaterials.polishedChrome);
-    yRail.position.set(0, 1.682, 0.49);
-    carriage.add(yRail);
-
-    const headPivot = new THREE.Group();
-    headPivot.position.set(0, 1.54, 0.50);
-    carriage.add(headPivot);
-
-    const headHousing = helpers.makeRoundedBox(0.15, 0.16, 0.24, 0.012, 2, sharedMaterials.structuralCharcoal);
-    headPivot.add(headHousing);
-
-    const headPlate = helpers.makeBox(0.156, 0.032, 0.22, sharedMaterials.brushedAluminum);
-    headPlate.position.y = -0.072;
-    headPivot.add(headPlate);
-
-    const vacLedMat = helpers.createLedMaterial(0x38bdf8, 1.2);
-    ownedMaterials.push(vacLedMat);
-    const vacLed = helpers.makeBox(0.09, 0.014, 0.012, vacLedMat);
-    vacLed.position.set(0, 0.03, 0.124);
-    headPivot.add(vacLed);
-
-    const hose = helpers.makePipe(
-      [
-        [-0.04, 0.14, -0.08],
-        [-0.08, 0.08, -0.04],
-        [-0.04, 0.02, 0.0],
-      ],
-      0.0085,
-      sharedMaterials.pneumaticBlue,
-      14
-    );
-    headPivot.add(hose);
-
-    const nozzleGroup = new THREE.Group();
-    nozzleGroup.position.y = -0.095;
-    headPivot.add(nozzleGroup);
-
-    const nozzles = [];
-    const carriedChips = [];
-    for (let r = 0; r < 2; r++) {
-      for (let c = 0; c < 4; c++) {
-        const nz = new THREE.Group();
-        const barrel = helpers.makeCyl(0.0065, 0.0045, 0.095, 10, sharedMaterials.polishedChrome);
-        barrel.position.y = -0.045;
-        nz.add(barrel);
-
-        const collar = helpers.makeCyl(0.009, 0.009, 0.018, 10, sharedMaterials.brass);
-        collar.position.y = -0.01;
-        nz.add(collar);
-
-        const tip = helpers.makeCyl(0.004, 0.0055, 0.014, 10, sharedMaterials.darkMatte);
-        tip.position.y = -0.096;
-        nz.add(tip);
-
-        const chip = helpers.makeBox(0.016, 0.005, 0.013, sharedMaterials.icPackage);
-        chip.position.y = -0.106;
-        nz.add(chip);
-        carriedChips.push(chip);
-
-        nozzleGroup.add(nz);
-        nozzles.push({ node: nz, row: r - 0.5, col: c - 1.5 });
-      }
-    }
-
-    return { carriage, headPivot, nozzles, carriedChips, vacLed };
-  }
-
-  const armA = createComplexArmCarriage('Load_ComplexArm_A', sharedMaterials.advantestCrimson);
-  const armB = createComplexArmCarriage('Load_ComplexArm_B', sharedMaterials.advantestBlue);
+  // Twin Independent 16-Spindle (`2×8`) Gang Picker Complex Arms (32 spindles total on Loader!)
+  const armA = buildAdvantestGangPickerHead(sharedMaterials, {
+    label: 'Load_ComplexArm_A_16P',
+    bridgeMat: sharedMaterials.advantestPanelSilver,
+    accentMat: sharedMaterials.advantestCrimson,
+    headTrimMat: sharedMaterials.advantestCrimson,
+    bridgeY: 1.72,
+    initialLedHex: 0x38bdf8,
+    chipMode: 'load',
+  });
+  const armB = buildAdvantestGangPickerHead(sharedMaterials, {
+    label: 'Load_ComplexArm_B_16P',
+    bridgeMat: sharedMaterials.advantestChassisGray,
+    accentMat: sharedMaterials.advantestBlue,
+    headTrimMat: sharedMaterials.advantestBlue,
+    bridgeY: 1.72,
+    initialLedHex: 0x38bdf8,
+    chipMode: 'load',
+  });
   armA.carriage.position.x = -1.32;
   armB.carriage.position.x = -0.60;
-  group.add(armA.carriage);
-  group.add(armB.carriage);
+  group.add(armA.carriage, armB.carriage);
 
   function updateSingleArm(arm, localT, pickBayX, elapsed, emo) {
-    // Picks from front Loader Stockers (ST1/ST2 at Z = +0.74) and places onto
-    // 512P Test Tray Load Bed right behind them (X = -0.58, Z = +0.34)!
+    // Picks 2×8=16 DRAM chips from front Loader Stockers (Z = +0.73) and places onto
+    // 512P Test Tray Load Bed (X = -0.58, Z = +0.34) while expanding Replace Unit pitch!
     const pickZ = 0.73;
     const placeX = -0.58;
     const placeZ = 0.34;
@@ -358,7 +300,7 @@ export function buildLoadComplexArm(sharedMaterials) {
       const k = smoothstep(0.18, 0.52, localT);
       x = THREE.MathUtils.lerp(pickBayX, placeX, k);
       z = THREE.MathUtils.lerp(pickZ, placeZ, k);
-      y = highY + Math.sin(k * Math.PI) * 0.035;
+      y = highY + Math.sin(k * Math.PI) * 0.028;
       pitchFactor = k;
       carrying = true;
     } else if (localT < 0.70) {
@@ -372,24 +314,16 @@ export function buildLoadComplexArm(sharedMaterials) {
       const k = smoothstep(0.70, 1.0, localT);
       x = THREE.MathUtils.lerp(placeX, pickBayX, k);
       z = THREE.MathUtils.lerp(placeZ, pickZ, k);
-      y = highY + Math.sin(k * Math.PI) * 0.025;
+      y = highY + Math.sin(k * Math.PI) * 0.022;
       pitchFactor = 1 - k;
       carrying = false;
     }
 
     arm.carriage.position.x = x;
     arm.headPivot.position.set(0, y, z);
+    arm.updatePlungers(pitchFactor, carrying, 0x00e5ff, emo);
 
-    const pitchX = THREE.MathUtils.lerp(0.026, 0.034, pitchFactor);
-    const pitchZ = THREE.MathUtils.lerp(0.030, 0.048, pitchFactor);
-    for (const n of arm.nozzles) {
-      n.node.position.set(n.row * pitchX, 0, n.col * pitchZ);
-    }
-    for (const chip of arm.carriedChips) {
-      chip.visible = carrying;
-    }
-
-    const ledMat = arm.vacLed.material;
+    const ledMat = arm.statusLed.material;
     if (ledMat) {
       if (emo) {
         ledMat.emissive.setHex(0xef4444);
@@ -429,9 +363,17 @@ export function buildLoadComplexArm(sharedMaterials) {
       const tB = (tA + 0.5) % 1.0;
       updateSingleArm(armA, tA, pickXA, elapsed, emo);
       updateSingleArm(armB, tB, pickXB, elapsed, emo);
+
+      // Flex articulated U-loop drag-chain with primary carriage + animate Buffer & Ionizer
+      portal.updateDragChain(armA.carriage.position.x);
+      loadBuffer.update(phase, elapsed, emo);
+      loadIonizer.update(elapsed, emo);
     },
     dispose() {
-      for (const m of ownedMaterials) m.dispose();
+      armA.dispose();
+      armB.dispose();
+      loadBuffer.dispose();
+      loadIonizer.dispose();
     },
   };
 }
@@ -967,6 +909,9 @@ function createUnloaderUnitBadgeTexture(code, subtitle, accentHex) {
 
 // =============================================================================
 // 10. DUAL INDEPENDENT UNLOADER UNITS: UL-1 (PASS PRIORITY) & UL-2 (MULTI-BIN)
+//     Each with Heavy Portal X-Y Beams, Articulated U-Loop Drag-Chain,
+//     16-Spindle (`2×8`) Gang Picker (32 total!), Replace Unit N-Pitch, SMC Valve Bank,
+//     Unloader Buffer Shuttle Table & Overhead ESD Ionizer Kit!
 // =============================================================================
 export function buildUnloadComplexArm(sharedMaterials) {
   const { helpers } = sharedMaterials;
@@ -977,44 +922,23 @@ export function buildUnloadComplexArm(sharedMaterials) {
   const ownedTextures = [];
 
   // ---------------------------------------------------------------------------
-  // A. Independent Gantry Frame 1 — UNLOADER 1 (UL-1 · PASS PRIORITY)
+  // A. Independent Heavy Portal 1 — UNLOADER 1 (UL-1 · PASS PRIORITY)
   //    X: -0.34 .. +0.76 (spanW=1.10, centerX=+0.21), rail Y = 1.81
   // ---------------------------------------------------------------------------
-  const ul1Span = 1.10;
   const ul1Center = 0.21;
   const ul1RailY = 1.81;
-
-  for (const bz of [0.18, 0.80]) {
-    const beam = helpers.makeRoundedBox(ul1Span, 0.072, 0.064, 0.008, 2, sharedMaterials.brushedAluminum);
-    beam.position.set(ul1Center, ul1RailY, bz);
-    group.add(beam);
-
-    const lmRail = helpers.makeBox(ul1Span - 0.06, 0.016, 0.022, sharedMaterials.polishedChrome);
-    lmRail.position.set(ul1Center, ul1RailY - 0.044, bz);
-    group.add(lmRail);
-  }
-  const ul1Trim = helpers.makeBox(ul1Span - 0.04, 0.016, 0.010, sharedMaterials.ledGreen);
-  ul1Trim.position.set(ul1Center, ul1RailY + 0.024, 0.834);
-  group.add(ul1Trim);
-
-  for (const sx of [-0.33, 0.75]) {
-    const endBlock = helpers.makeRoundedBox(0.044, 0.09, 0.72, 0.008, 2, sharedMaterials.advantestTrimCharcoal);
-    endBlock.position.set(sx, ul1RailY - 0.01, 0.49);
-    group.add(endBlock);
-  }
-
-  // UL-1 Left Servo Motor Housing with Advantest Crimson End Cap
-  const ul1Servo = helpers.makeRoundedBox(0.12, 0.085, 0.085, 0.01, 2, sharedMaterials.darkMatte);
-  ul1Servo.position.set(-0.26, ul1RailY + 0.01, 0.16);
-  group.add(ul1Servo);
-
-  const ul1Cap = helpers.makeBox(0.024, 0.074, 0.074, sharedMaterials.advantestCrimson);
-  ul1Cap.position.set(-0.33, ul1RailY + 0.01, 0.16);
-  group.add(ul1Cap);
-
-  const ul1DragChain = helpers.makeBox(ul1Span - 0.10, 0.028, 0.026, sharedMaterials.cableBlack);
-  ul1DragChain.position.set(ul1Center, ul1RailY + 0.050, 0.18);
-  group.add(ul1DragChain);
+  const portal1 = buildPortalGantryBeam(sharedMaterials, {
+    spanW: 1.10,
+    centerX: ul1Center,
+    railY: ul1RailY,
+    beamMat: sharedMaterials.brushedAluminum,
+    trimMat: sharedMaterials.ledGreen,
+    endBlockMat: sharedMaterials.advantestTrimCharcoal,
+    servoSide: 'left',
+    servoCapMat: sharedMaterials.advantestCrimson,
+    dragLinkCount: 18,
+  });
+  group.add(portal1.group);
 
   // Crisp UL-1 Front Gantry Identification Badge Plate
   const ul1BadgeTex = createUnloaderUnitBadgeTexture('UL-1', 'PASS PRIORITY', '#22C55E');
@@ -1029,44 +953,23 @@ export function buildUnloadComplexArm(sharedMaterials) {
   group.add(ul1BadgeFace);
 
   // ---------------------------------------------------------------------------
-  // B. Independent Gantry Frame 2 — UNLOADER 2 (UL-2 · MULTI-BIN / RT & NG)
+  // B. Independent Heavy Portal 2 — UNLOADER 2 (UL-2 · MULTI-BIN / RT & NG)
   //    X: +0.82 .. +1.80 (spanW=0.98, centerX=+1.31), stepped rail Y = 1.85
   // ---------------------------------------------------------------------------
-  const ul2Span = 0.98;
   const ul2Center = 1.31;
   const ul2RailY = 1.85;
-
-  for (const bz of [0.18, 0.80]) {
-    const beam = helpers.makeRoundedBox(ul2Span, 0.072, 0.064, 0.008, 2, sharedMaterials.advantestPanelSilver);
-    beam.position.set(ul2Center, ul2RailY, bz);
-    group.add(beam);
-
-    const lmRail = helpers.makeBox(ul2Span - 0.06, 0.016, 0.022, sharedMaterials.polishedChrome);
-    lmRail.position.set(ul2Center, ul2RailY - 0.044, bz);
-    group.add(lmRail);
-  }
-  const ul2Trim = helpers.makeBox(ul2Span - 0.04, 0.016, 0.010, sharedMaterials.ledAmber);
-  ul2Trim.position.set(ul2Center, ul2RailY + 0.024, 0.834);
-  group.add(ul2Trim);
-
-  for (const sx of [0.83, 1.79]) {
-    const endBlock = helpers.makeRoundedBox(0.044, 0.09, 0.72, 0.008, 2, sharedMaterials.structuralCharcoal);
-    endBlock.position.set(sx, ul2RailY - 0.01, 0.49);
-    group.add(endBlock);
-  }
-
-  // UL-2 Right Servo Motor Housing with Cobalt Blue End Cap
-  const ul2Servo = helpers.makeRoundedBox(0.12, 0.085, 0.085, 0.01, 2, sharedMaterials.darkMatte);
-  ul2Servo.position.set(1.72, ul2RailY + 0.01, 0.16);
-  group.add(ul2Servo);
-
-  const ul2Cap = helpers.makeBox(0.024, 0.074, 0.074, sharedMaterials.advantestBlue);
-  ul2Cap.position.set(1.79, ul2RailY + 0.01, 0.16);
-  group.add(ul2Cap);
-
-  const ul2DragChain = helpers.makeBox(ul2Span - 0.10, 0.028, 0.026, sharedMaterials.cableBlack);
-  ul2DragChain.position.set(ul2Center, ul2RailY + 0.050, 0.18);
-  group.add(ul2DragChain);
+  const portal2 = buildPortalGantryBeam(sharedMaterials, {
+    spanW: 0.98,
+    centerX: ul2Center,
+    railY: ul2RailY,
+    beamMat: sharedMaterials.advantestPanelSilver,
+    trimMat: sharedMaterials.ledAmber,
+    endBlockMat: sharedMaterials.structuralCharcoal,
+    servoSide: 'right',
+    servoCapMat: sharedMaterials.advantestBlue,
+    dragLinkCount: 18,
+  });
+  group.add(portal2.group);
 
   // Crisp UL-2 Front Gantry Identification Badge Plate
   const ul2BadgeTex = createUnloaderUnitBadgeTexture('UL-2', 'MULTI-BIN RT/NG', '#F59E0B');
@@ -1080,106 +983,51 @@ export function buildUnloadComplexArm(sharedMaterials) {
   ul2BadgeFace.position.set(ul2Center, ul2RailY + 0.005, 0.846);
   group.add(ul2BadgeFace);
 
+  // Verified GATT10006 Unloader `Buffer Unit` Shuttle Table (X=+0.90, Y=1.015, Z=+0.555)
+  const unloadBuffer = buildBufferShuttleTable(sharedMaterials, {
+    centerX: 0.90,
+    y: 1.015,
+    z: 0.555,
+    width: 0.42,
+    accentMat: sharedMaterials.advantestBlue,
+    ledHex: 0x22c55e,
+  });
+  group.add(unloadBuffer.group);
+
+  // Verified GATT10006 Overhead ESD `Ionizer Kit (SH4-913885)` — Right Unloading Span
+  const unloadIonizer = buildIonizerBar(sharedMaterials, {
+    spanW: 2.08,
+    centerX: 0.74,
+    y: 1.66,
+    z: 0.865,
+    pinCount: 12,
+  });
+  group.add(unloadIonizer.group);
+
   // ---------------------------------------------------------------------------
-  // C. Independent Carriages (UL-1 Emerald/Crimson vs UL-2 Amber/Cobalt)
+  // C. Independent 16-Spindle (`2×8`) Gang Picker Units (UL-1 & UL-2 = 32 Spindles!)
   // ---------------------------------------------------------------------------
-  function createSortArm(label, bridgeMat, accentMat, headTrimMat, bridgeY) {
-    const carriage = new THREE.Group();
-    carriage.name = label;
-
-    const yBridge = helpers.makeRoundedBox(0.13, 0.062, 0.68, 0.008, 2, bridgeMat);
-    yBridge.position.set(0, bridgeY, 0.49);
-    carriage.add(yBridge);
-
-    const stripe = helpers.makeBox(0.134, 0.018, 0.62, accentMat);
-    stripe.position.set(0, bridgeY + 0.032, 0.49);
-    carriage.add(stripe);
-
-    const headPivot = new THREE.Group();
-    headPivot.position.set(0, 1.54, 0.50);
-    carriage.add(headPivot);
-
-    const headHousing = helpers.makeRoundedBox(0.15, 0.16, 0.24, 0.012, 2, sharedMaterials.structuralCharcoal);
-    headPivot.add(headHousing);
-
-    const headCap = helpers.makeBox(0.154, 0.022, 0.244, headTrimMat);
-    headCap.position.y = 0.074;
-    headPivot.add(headCap);
-
-    const binLedMat = helpers.createLedMaterial(0x22c55e, 1.4);
-    ownedMaterials.push(binLedMat);
-    const binLed = helpers.makeBox(0.12, 0.022, 0.016, binLedMat);
-    binLed.position.set(0, 0.028, 0.125);
-    headPivot.add(binLed);
-
-    const hose = helpers.makePipe(
-      [
-        [0.04, 0.14, -0.08],
-        [0.08, 0.08, -0.04],
-        [0.04, 0.02, 0.0],
-      ],
-      0.0085,
-      sharedMaterials.pneumaticBlue,
-      14
-    );
-    headPivot.add(hose);
-
-    const nozzleGroup = new THREE.Group();
-    nozzleGroup.position.y = -0.095;
-    headPivot.add(nozzleGroup);
-
-    const nozzles = [];
-    const carriedChips = [];
-    for (let r = 0; r < 2; r++) {
-      for (let c = 0; c < 4; c++) {
-        const nz = new THREE.Group();
-        const barrel = helpers.makeCyl(0.0065, 0.0045, 0.095, 10, sharedMaterials.polishedChrome);
-        barrel.position.y = -0.045;
-        nz.add(barrel);
-
-        const tip = helpers.makeCyl(0.004, 0.0055, 0.014, 10, sharedMaterials.darkMatte);
-        tip.position.y = -0.096;
-        nz.add(tip);
-
-        const chipMat = new THREE.MeshStandardMaterial({
-          color: 0x22c55e,
-          emissive: new THREE.Color(0x22c55e),
-          emissiveIntensity: 0.72,
-          roughness: 0.28,
-          metalness: 0.18,
-        });
-        ownedMaterials.push(chipMat);
-        const chip = helpers.makeBox(0.018, 0.006, 0.015, chipMat);
-        chip.position.y = -0.106;
-        nz.add(chip);
-        carriedChips.push(chip);
-
-        nozzleGroup.add(nz);
-        nozzles.push({ node: nz, row: r - 0.5, col: c - 1.5 });
-      }
-    }
-
-    return { carriage, headPivot, nozzles, carriedChips, binLed };
-  }
-
-  const unloader1 = createSortArm(
-    'Unloader_1_PassPriority',
-    sharedMaterials.advantestPanelSilver,
-    sharedMaterials.ledGreen,
-    sharedMaterials.advantestCrimson,
-    1.72
-  );
-  const unloader2 = createSortArm(
-    'Unloader_2_MultiBin',
-    sharedMaterials.advantestChassisGray,
-    sharedMaterials.ledAmber,
-    sharedMaterials.advantestBlue,
-    1.76
-  );
+  const unloader1 = buildAdvantestGangPickerHead(sharedMaterials, {
+    label: 'Unloader_1_PassPriority_16P',
+    bridgeMat: sharedMaterials.advantestPanelSilver,
+    accentMat: sharedMaterials.ledGreen,
+    headTrimMat: sharedMaterials.advantestCrimson,
+    bridgeY: 1.72,
+    initialLedHex: 0x22c55e,
+    chipMode: 'bin',
+  });
+  const unloader2 = buildAdvantestGangPickerHead(sharedMaterials, {
+    label: 'Unloader_2_MultiBin_16P',
+    bridgeMat: sharedMaterials.advantestChassisGray,
+    accentMat: sharedMaterials.ledAmber,
+    headTrimMat: sharedMaterials.advantestBlue,
+    bridgeY: 1.76,
+    initialLedHex: 0xf59e0b,
+    chipMode: 'bin',
+  });
   unloader1.carriage.position.x = 0.62;
   unloader2.carriage.position.x = 1.18;
-  group.add(unloader1.carriage);
-  group.add(unloader2.carriage);
+  group.add(unloader1.carriage, unloader2.carriage);
 
   function updateSortArm(arm, localT, pickX, target, minX, maxX, highY, elapsed, emo) {
     const pickZ = 0.34;
@@ -1204,7 +1052,7 @@ export function buildUnloadComplexArm(sharedMaterials) {
       const kz = smoothstep(0.18, 0.34, localT);
       x = THREE.MathUtils.lerp(pickX, clampedTargetX, kx);
       z = THREE.MathUtils.lerp(pickZ, target.z, kz);
-      y = highY + Math.sin(kx * Math.PI) * 0.032;
+      y = highY + Math.sin(kx * Math.PI) * 0.028;
       pitchFactor = 1 - kx;
       carrying = true;
     } else if (localT < 0.70) {
@@ -1219,30 +1067,16 @@ export function buildUnloadComplexArm(sharedMaterials) {
       const kz = smoothstep(0.84, 1.0, localT);
       x = THREE.MathUtils.lerp(clampedTargetX, pickX, kx);
       z = THREE.MathUtils.lerp(target.z, pickZ, kz);
-      y = highY + Math.sin(kx * Math.PI) * 0.025;
+      y = highY + Math.sin(kx * Math.PI) * 0.022;
       pitchFactor = kx;
       carrying = false;
     }
 
     arm.carriage.position.x = THREE.MathUtils.clamp(x, minX, maxX);
     arm.headPivot.position.set(0, y, z);
+    arm.updatePlungers(pitchFactor, carrying, target.color, emo);
 
-    const pitchX = THREE.MathUtils.lerp(0.024, 0.034, pitchFactor);
-    const pitchZ = THREE.MathUtils.lerp(0.028, 0.048, pitchFactor);
-    for (const n of arm.nozzles) {
-      n.node.position.set(n.row * pitchX, 0, n.col * pitchZ);
-    }
-    for (const chip of arm.carriedChips) {
-      chip.visible = carrying;
-      const cMat = chip.material;
-      if (carrying && cMat) {
-        cMat.color.setHex(target.color);
-        cMat.emissive.setHex(target.color);
-        cMat.emissiveIntensity = emo ? 0.25 : 0.80;
-      }
-    }
-
-    const ledMat = arm.binLed.material;
+    const ledMat = arm.statusLed.material;
     if (ledMat) {
       if (emo) {
         ledMat.emissive.setHex(0xef4444);
@@ -1268,8 +1102,18 @@ export function buildUnloadComplexArm(sharedMaterials) {
       updateSortArm(unloader1, sortState.tA, 0.62, sortState.targetA, -0.24, 0.68, 1.54, elapsed, emo);
       // UL-2: picks from Unload Bed 2 (+1.18), strictly bounded X in [+0.94, +1.68] (ST7..ST8)
       updateSortArm(unloader2, sortState.tB, 1.18, sortState.targetB, 0.94, 1.68, 1.57, elapsed, emo);
+
+      // Flex both articulated U-loop drag-chains + animate Unloader Buffer & Ionizer
+      portal1.updateDragChain(unloader1.carriage.position.x);
+      portal2.updateDragChain(unloader2.carriage.position.x);
+      unloadBuffer.update(phase + 0.25, elapsed, emo);
+      unloadIonizer.update(elapsed, emo);
     },
     dispose() {
+      unloader1.dispose();
+      unloader2.dispose();
+      unloadBuffer.dispose();
+      unloadIonizer.dispose();
       for (const t of ownedTextures) t.dispose();
       for (const m of ownedMaterials) m.dispose();
     },

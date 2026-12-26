@@ -1,5 +1,6 @@
 import { buildCompareModalHTML, buildEncyclopediaModalHTML } from './modals.js';
 import { SubsystemDetailModal, DETAIL_ZONES, resolveDetailZone } from './SubsystemDetailModal.js';
+import { InnovationConceptModal } from './InnovationConceptModal.js';
 
 const SPEED_PRESETS = [0.5, 1.0, 2.0, 5.0, 10.0, 20.0];
 const SPEED_KEY_STEPS = [0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0, 7.5, 10.0, 15.0, 20.0];
@@ -187,6 +188,7 @@ export class UIManager {
     timingPresets,
     stockerRoles,
     stockerPresets,
+    mechatronics,
   }) {
     this.container = container;
     this.labelsLayer = labelsLayer;
@@ -199,6 +201,7 @@ export class UIManager {
     this.cameraPresets = cameraPresets || {};
     this.comparisonMatrix = comparisonMatrix || [];
     this.encyclopedia = encyclopedia || [];
+    this.mechatronics = mechatronics || null;
     this.timingPresets =
       Array.isArray(timingPresets) && timingPresets.length > 0
         ? timingPresets
@@ -233,10 +236,13 @@ export class UIManager {
     this._lastCameraMode = '';
     this._lastInspectorSignature = '';
 
-    // 3D Close-Up Subsystem Detail Modal
+    // 3D Close-Up Subsystem Detail Modal & Next-Gen Innovation Concept Modal
     this.detailModal = new SubsystemDetailModal({
       simState: this.simState,
       machines: this.machines,
+    });
+    this.innovationModal = new InnovationConceptModal({
+      simState: this.simState,
     });
 
     // 60fps floating 3D label pool
@@ -309,6 +315,8 @@ export class UIManager {
             </div>
 
             <div class="topbar-refs">
+              <button type="button" class="ref-btn ref-btn-innovation" id="btn-open-innovation-modal" data-action="open-innovation-modal" title="차세대 혁신 설비 컨셉 (Project HYPER-H1: 무챔버 열제어 · 능동 컨택 · MagLev 100k+ UPH)">🚀 혁신 컨셉</button>
+              <button type="button" class="ref-btn ref-btn-upgrade" id="btn-open-upgrade-modal" data-action="open-upgrade-analyzer" title="4-Tier 모터·센서 업그레이드/제거 Before→After UPEH·품질 비교 분석기">⚡ 모터·센서 비교</button>
               <button type="button" class="ref-btn ref-btn-compare" data-open-modal="compare">설비 비교표</button>
               <button type="button" class="ref-btn ref-btn-enc" data-open-modal="encyclopedia">핸들러 사양 백과</button>
             </div>
@@ -1078,7 +1086,10 @@ export class UIManager {
         document.activeElement?.isContentEditable;
 
       if (e.key === 'Escape') {
-        if (this.detailModal?.isOpen()) {
+        if (this.innovationModal?.isOpen()) {
+          e.preventDefault();
+          this.innovationModal.close();
+        } else if (this.detailModal?.isOpen()) {
           e.preventDefault();
           this.detailModal.close();
         } else if (this._activeModal) {
@@ -1153,6 +1164,21 @@ export class UIManager {
         if (state.selectedId) {
           this._maybeOpenDetailPopupForModule(state.selectedId, { force: true });
         }
+        break;
+      case 'open-upgrade-for-selected':
+        if (state.selectedId) {
+          this._maybeOpenDetailPopupForModule(state.selectedId, { force: true, tab: 'upgrade' });
+        }
+        break;
+      case 'open-upgrade-analyzer': {
+        const selZone = state.selectedId ? resolveDetailZone(state.selectedId) : null;
+        const activeZone = selZone || resolveDetailZone(state.activeSubsystemKey || '') || 'contact';
+        const mod = state.selectedId ? this._moduleMap.get(state.selectedId) : null;
+        this._openDetailZone(activeZone, mod?.machineId || null, { tab: 'upgrade' });
+        break;
+      }
+      case 'open-innovation-modal':
+        this._openInnovationModal('overview');
         break;
       case 'toggle-play':
         this._togglePlay();
@@ -1295,9 +1321,19 @@ export class UIManager {
     }
   }
 
-  _openDetailZone(zoneKey, machineId = null) {
+  _openInnovationModal(pillarKey = 'overview') {
+    if (!this.innovationModal) return;
+    if (this._activeModal) this._closeModal();
+    if (this.detailModal?.isOpen()) this.detailModal.close();
+    if (this._timingPopoverOpen) this._setTimingPopoverOpen(false);
+    if (this._stockerPopoverOpen) this._setStockerPopoverOpen(false);
+    this.innovationModal.open(pillarKey);
+  }
+
+  _openDetailZone(zoneKey, machineId = null, opts = {}) {
     if (!this.detailModal || !zoneKey) return;
     if (this._activeModal) this._closeModal();
+    if (this.innovationModal?.isOpen()) this.innovationModal.close();
     if (this._timingPopoverOpen) this._setTimingPopoverOpen(false);
     if (this._stockerPopoverOpen) this._setStockerPopoverOpen(false);
     const state = this.simState.get();
@@ -1308,10 +1344,10 @@ export class UIManager {
         : state.activeMachine === 'compare'
           ? this._compareExplorerMachine
           : 'm6242p');
-    this.detailModal.open(zoneKey, resolvedMachine);
+    this.detailModal.open(zoneKey, resolvedMachine, opts);
   }
 
-  _maybeOpenDetailPopupForModule(modId, { force = false } = {}) {
+  _maybeOpenDetailPopupForModule(modId, { force = false, tab = undefined } = {}) {
     if (!modId || !this.detailModal) return false;
     if (!force && !this._autoPopupOnClick) return false;
     const zoneKey = resolveDetailZone(modId);
@@ -1324,13 +1360,16 @@ export class UIManager {
       else if (modId.startsWith('m6242p-')) machineId = 'm6242p';
       else machineId = this.simState.activeMachine === 'sth5800' ? 'sth5800' : 'm6242p';
     }
-    this._openDetailZone(zoneKey, machineId);
+    this._openDetailZone(zoneKey, machineId, tab ? { tab } : {});
     return true;
   }
 
   _openModal(type) {
     if (this.detailModal?.isOpen()) {
       this.detailModal.close();
+    }
+    if (this.innovationModal?.isOpen()) {
+      this.innovationModal.close();
     }
     if (this._timingPopoverOpen) this._setTimingPopoverOpen(false);
     if (this._stockerPopoverOpen) this._setStockerPopoverOpen(false);
@@ -1450,10 +1489,13 @@ export class UIManager {
       const sthSnap = computePhysicsSnapshot(state, 'sth5800');
       if (state.activeMachine === 'm6242p') {
         this._els.quickSpec.innerHTML = `<span class="qs-m62">${formatUphCompact(m62Snap.theoreticalUph)} UPH</span><span class="qs-sep">·</span><span>${para}P</span>`;
+        this._els.quickSpec.title = `Advantest M6242P · -10~+100°C (확장 -40~+125°C / 냉각 -55°C)`;
       } else if (state.activeMachine === 'sth5800') {
-        this._els.quickSpec.innerHTML = `<span class="qs-sth">${formatUphCompact(sthSnap.theoreticalUph)} UPH</span><span class="qs-sep">·</span><span>${para}P · -60~160°C</span>`;
+        this._els.quickSpec.innerHTML = `<span class="qs-sth">${formatUphCompact(sthSnap.theoreticalUph)} UPH</span><span class="qs-sep">·</span><span>${para}P</span>`;
+        this._els.quickSpec.title = `SEMES STH-5800 · -60°C ~ +160°C 광대역 Tri-Temp`;
       } else {
         this._els.quickSpec.innerHTML = `<span class="qs-m62">${(m62Snap.theoreticalUph / 1000).toFixed(1)}k</span><span class="qs-sep">vs</span><span class="qs-sth">${(sthSnap.theoreticalUph / 1000).toFixed(1)}k</span>`;
+        this._els.quickSpec.title = `M6242P vs STH-5800 실시간 이론 UPH 비교 (${para}P)`;
       }
     }
 
@@ -1709,24 +1751,23 @@ export class UIManager {
       </section>
 
       ${
-        mappedZone && isStockerMod
+        mappedZone
           ? `<div class="insp-dual-cta">
                <button type="button" class="insp-detail-popup-btn" data-action="open-detail-for-selected">
                  🔍 상세 3D 팝업 보기
                </button>
-               <button type="button" class="insp-stocker-cta-btn" data-action="open-stocker-popover">
-                 🗄 베이 역할 재할당
+               <button type="button" class="insp-upgrade-cta-btn" data-action="open-upgrade-for-selected">
+                 ⚡ 모터·센서 업그레이드
                </button>
              </div>`
-          : mappedZone
-            ? `<button type="button" class="insp-detail-popup-btn" data-action="open-detail-for-selected">
-                 🔍 상세 3D 팝업 보기
-               </button>`
-            : isStockerMod
-              ? `<button type="button" class="insp-stocker-cta-btn" data-action="open-stocker-popover">
-                   🗄 베이 역할 재할당
-                 </button>`
-              : ''
+          : ''
+      }
+      ${
+        isStockerMod
+          ? `<button type="button" class="insp-stocker-cta-btn" data-action="open-stocker-popover">
+               🗄 베이 역할 재할당
+             </button>`
+          : ''
       }
 
       <div class="insp-actions">
@@ -2202,7 +2243,13 @@ export class UIManager {
     if (!this.labelsLayer) return;
 
     // Hide all labels cleanly when any modal is open or empty list
-    if (!projectedPositions || projectedPositions.length === 0 || this._activeModal || this.detailModal?.isOpen()) {
+    if (
+      !projectedPositions ||
+      projectedPositions.length === 0 ||
+      this._activeModal ||
+      this.detailModal?.isOpen() ||
+      this.innovationModal?.isOpen()
+    ) {
       for (const node of this._labelNodes.values()) {
         if (node.style.display !== 'none') node.style.display = 'none';
       }
@@ -2367,6 +2414,7 @@ export class UIManager {
   dispose() {
     this._unsub?.();
     this.detailModal?.dispose?.();
+    this.innovationModal?.dispose?.();
     if (this.container) {
       this.container.removeEventListener('click', this._onClick);
       this.container.removeEventListener('input', this._onInput);

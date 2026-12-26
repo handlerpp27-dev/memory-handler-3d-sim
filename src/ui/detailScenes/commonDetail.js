@@ -696,6 +696,177 @@ export function applyExplodeFactor(root, factor) {
 }
 
 /**
+ * Builds an industrial top-mounted SMC/CKD micro-solenoid valve & vacuum manifold bank
+ * with black solenoid coils, orange manual override buttons, brass push-in fittings,
+ * and per-channel emissive status LEDs.
+ */
+export function buildSmcValveBank({
+  channels = 8,
+  length = 1.24,
+  axis = 'z',
+  mats,
+  initialLedHex = 0x38bdf8,
+} = {}) {
+  const group = new THREE.Group();
+  const isZ = axis === 'z';
+
+  const manifold = isZ
+    ? makeRoundedBox(0.18, 0.085, length, 0.012, 2, mats.stainless)
+    : makeRoundedBox(length, 0.085, 0.18, 0.012, 2, mats.stainless);
+  group.add(manifold);
+
+  const orangeMat = new THREE.MeshStandardMaterial({
+    color: 0xf97316,
+    emissive: new THREE.Color(0xc2410c),
+    emissiveIntensity: 0.25,
+    metalness: 0.15,
+    roughness: 0.35,
+  });
+
+  const ledMats = [];
+  const span = length * 0.84;
+
+  for (let i = 0; i < channels; i++) {
+    const offset = channels > 1 ? -span / 2 + (i / (channels - 1)) * span : 0;
+    const ch = new THREE.Group();
+    if (isZ) ch.position.set(0, 0, offset);
+    else ch.position.set(offset, 0, 0);
+
+    // Black solenoid coil block
+    const coil = isZ
+      ? makeRoundedBox(0.13, 0.095, Math.min(0.1, (span / channels) * 0.78), 0.008, 2, mats.darkMatte)
+      : makeRoundedBox(Math.min(0.1, (span / channels) * 0.78), 0.095, 0.13, 0.008, 2, mats.darkMatte);
+    coil.position.y = 0.088;
+    ch.add(coil);
+
+    // Signature SMC orange manual override button
+    const overrideBtn = makeBox(0.032, 0.024, 0.032, orangeMat);
+    overrideBtn.position.set(isZ ? 0.055 : 0, 0.142, isZ ? 0 : 0.055);
+    ch.add(overrideBtn);
+
+    // Per-channel vacuum / BIN status LED
+    const ledMat = makeEmissiveMat(initialLedHex, 0.55);
+    ledMats.push(ledMat);
+    const led = makeBox(0.028, 0.018, 0.028, ledMat);
+    led.position.set(isZ ? -0.045 : 0, 0.142, isZ ? 0 : -0.045);
+    ch.add(led);
+
+    // Brass push-in pneumatic air fitting on side
+    const fitting = makeCyl(0.016, 0.018, 0.048, 10, mats.brass);
+    if (isZ) {
+      fitting.rotation.z = Math.PI / 2;
+      fitting.position.set(-0.105, 0.0, 0);
+    } else {
+      fitting.rotation.x = Math.PI / 2;
+      fitting.position.set(0, 0.0, 0.105);
+    }
+    ch.add(fitting);
+
+    group.add(ch);
+  }
+
+  return { group, ledMats };
+}
+
+/**
+ * Builds an articulated ribbed U-loop cable drag-chain (igus E-Chain style)
+ * using a single InstancedMesh that smoothly rolls as the gantry carriage moves along X.
+ */
+export function buildArticulatedDragChain({
+  xMin = -2.0,
+  xMax = 2.0,
+  yBottom = 2.5,
+  yTop = 2.72,
+  z = -0.82,
+  width = 0.12,
+  linkCount = 28,
+  mats,
+} = {}) {
+  const linkGeo = new THREE.BoxGeometry(0.095, 0.042, width);
+  const inst = new THREE.InstancedMesh(linkGeo, mats.rubberBlack, linkCount);
+  inst.castShadow = true;
+  inst.receiveShadow = true;
+
+  const dummy = new THREE.Object3D();
+  const radius = Math.max(0.05, (yTop - yBottom) * 0.5);
+  const yMid = (yBottom + yTop) * 0.5;
+  const anchorX = xMin + 0.18;
+
+  function update(carriageX) {
+    const cx = THREE.MathUtils.clamp(carriageX, xMin + 0.28, xMax - 0.18);
+    // U-bend sits cleanly ahead of carriage or centered along travel
+    const loopCenterX = Math.max(cx + 0.22, anchorX + 0.55);
+    const botLen = Math.max(0.15, loopCenterX - anchorX);
+    const arcLen = Math.PI * radius;
+    const topLen = Math.max(0.12, loopCenterX - cx);
+    const totalLen = botLen + arcLen + topLen;
+
+    for (let i = 0; i < linkCount; i++) {
+      const s = (i / Math.max(1, linkCount - 1)) * totalLen;
+      if (s <= botLen) {
+        dummy.position.set(anchorX + s, yBottom, z);
+        dummy.rotation.set(0, 0, 0);
+      } else if (s <= botLen + arcLen) {
+        const a = -Math.PI / 2 + ((s - botLen) / arcLen) * Math.PI;
+        dummy.position.set(loopCenterX + Math.cos(a) * radius, yMid + Math.sin(a) * radius, z);
+        dummy.rotation.set(0, 0, a + Math.PI / 2);
+      } else {
+        const topD = s - botLen - arcLen;
+        dummy.position.set(loopCenterX - topD, yTop, z);
+        dummy.rotation.set(0, 0, 0);
+      }
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+  }
+
+  update(0);
+  return { mesh: inst, update };
+}
+
+/**
+ * Builds a head-mounted Downward Vision Auto-Teaching CMOS Camera + Telecentric Lens
+ * + Coaxial Ring LED + Green Triangulation Laser Dot pod.
+ */
+export function buildAutoTeachCameraPod({ mats, laserLength = 1.15 } = {}) {
+  const group = new THREE.Group();
+
+  const body = makeRoundedBox(0.18, 0.22, 0.16, 0.016, 2, mats.chassisDark);
+  const accent = makeBox(0.19, 0.036, 0.17, mats.brandAccent);
+  accent.position.y = 0.05;
+  const lens = makeCyl(0.052, 0.044, 0.14, 18, mats.stainless);
+  lens.position.y = -0.16;
+
+  const ringMat = makeEmissiveMat(0x10b981, 1.4);
+  const ringLed = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.014, 10, 24), ringMat);
+  ringLed.rotation.x = Math.PI / 2;
+  ringLed.position.y = -0.22;
+
+  const laserMat = new THREE.MeshBasicMaterial({
+    color: 0x22c55e,
+    transparent: true,
+    opacity: 0.75,
+    depthWrite: false,
+  });
+  const laserBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.009, laserLength, 10), laserMat);
+  laserBeam.position.y = -0.23 - laserLength * 0.5;
+
+  const dotMat = new THREE.MeshBasicMaterial({
+    color: 0x4ade80,
+    transparent: true,
+    opacity: 0.9,
+    side: THREE.DoubleSide,
+  });
+  const laserDot = new THREE.Mesh(new THREE.RingGeometry(0.014, 0.048, 20), dotMat);
+  laserDot.rotation.x = -Math.PI / 2;
+  laserDot.position.y = -0.23 - laserLength;
+
+  group.add(body, accent, lens, ringLed, laserBeam, laserDot);
+  return { group, ringMat, laserMat, dotMat, laserBeam, laserDot };
+}
+
+/**
  * Smoothstep interpolation helper.
  */
 export function smoothstep(edge0, edge1, x) {
