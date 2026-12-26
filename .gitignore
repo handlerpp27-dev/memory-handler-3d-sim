@@ -1,0 +1,13 @@
+# Dependencies & build output
+node_modules/
+dist/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs & temporary files
+*.log
+*.tmp
+*.bak

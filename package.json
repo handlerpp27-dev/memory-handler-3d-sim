@@ -1,0 +1,18 @@
+{
+  "name": "memory-handler-3d-sim",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dual Memory Test Handler 3D Operating Simulator (Advantest M6242P & SEMES STH-5800)",
+  "scripts": {
+    "dev": "vite --port 5880 --open",
+    "build": "vite build",
+    "preview": "vite preview --port 5880"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}
