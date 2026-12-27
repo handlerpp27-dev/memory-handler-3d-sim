@@ -1548,6 +1548,94 @@ const SDM_STYLES = `
   color: #94a3b8;
 }
 
+/* Future Innovation Terminology & Verified Sources Block (shown when tier === 'future') */
+.sdm-future-meta {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(88, 28, 135, 0.24), rgba(15, 23, 42, 0.82));
+  border: 1px solid rgba(167, 139, 250, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sdm-future-meta-title {
+  font-size: 10.6px;
+  font-weight: 800;
+  color: #ddd6fe;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sdm-future-terms {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sdm-future-term-item {
+  font-size: 10.6px;
+  line-height: 1.42;
+  color: #cbd5e1;
+}
+
+.sdm-future-term-key {
+  font-weight: 800;
+  color: #7dd3fc;
+}
+
+.sdm-future-source {
+  font-size: 10.3px;
+  line-height: 1.4;
+  color: #a7f3d0;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(167, 139, 250, 0.28);
+}
+
+.sdm-future-source strong {
+  color: #6ee7b7;
+  font-weight: 800;
+}
+
+.sdm-struct-future-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(88, 28, 135, 0.28), rgba(14, 24, 44, 0.88));
+  border: 1px solid rgba(167, 139, 250, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sdm-struct-future-head {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #e9d5ff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.sdm-struct-future-item {
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: rgba(8, 13, 24, 0.62);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sdm-struct-future-mod {
+  font-size: 11px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
 @media (max-width: 1080px) {
   .sdm-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2309,6 +2397,50 @@ export class SubsystemDetailModal {
     const content = ZONE_CONTENT[this._zoneKey] || ZONE_CONTENT.loader;
     const isM62 = this._machineId === 'm6242p';
     const chips = content.specChips?.[this._machineId] || [];
+    const tierMap = this._getTierMap(this._machineId);
+    const activeFutureZoneMods = MECHATRONICS_MODULES.filter((mod) => {
+      const zks = getModZoneKeys(mod);
+      return zks.includes(this._zoneKey) && (tierMap[getModKey(mod)] || 'baseline') === 'future';
+    });
+
+    const futureStructHtml =
+      activeFutureZoneMods.length > 0
+        ? `
+      <div class="sdm-struct-future-box" data-sdm="structure-future-refs">
+        <div class="sdm-struct-future-head">
+          <span>🚀 미래 혁신 적용 기술 — 용어 풀이 & 검증 출처</span>
+          <span class="sdm-trl-pill tier-future">${activeFutureZoneMods.length}개 모듈</span>
+        </div>
+        ${activeFutureZoneMods
+          .map((mod) => {
+            const fst = getModState(mod, 'future');
+            const terms = Array.isArray(fst.termsKo) ? fst.termsKo : [];
+            const src = fst.sourceKo || '';
+            return `
+            <div class="sdm-struct-future-item">
+              <div class="sdm-struct-future-mod">${escapeHtml(mod.nameKo)} · <span style="color:#c4b5fd;font-weight:700;">${escapeHtml(fst.shortSpecKo || '')}</span></div>
+              ${
+                terms.length > 0
+                  ? `<div class="sdm-future-terms">
+                      ${terms
+                        .map(
+                          (t) =>
+                            `<div class="sdm-future-term-item">📖 <span class="sdm-future-term-key">${escapeHtml(t.term)}</span>: ${escapeHtml(t.desc)}</div>`
+                        )
+                        .join('')}
+                    </div>`
+                  : ''
+              }
+              ${
+                src
+                  ? `<div class="sdm-future-source">📚 <strong>출처:</strong> ${escapeHtml(src)}</div>`
+                  : ''
+              }
+            </div>`;
+          })
+          .join('')}
+      </div>`
+        : '';
 
     this._infoPanel.innerHTML = `
       <div class="sdm-summary">
@@ -2321,6 +2453,8 @@ export class SubsystemDetailModal {
             .join('')}
         </div>
       </div>
+
+      ${futureStructHtml}
 
       <div>
         <div class="sdm-sec-title">
@@ -2708,6 +2842,30 @@ export class SubsystemDetailModal {
 
                 <div class="sdm-impact-row">${chips.join('')}</div>
                 ${whyText ? `<div class="sdm-why-line">${escapeHtml(whyText)}</div>` : ''}
+                ${
+                  activeTier === 'future' && ((Array.isArray(curSt.termsKo) && curSt.termsKo.length > 0) || curSt.sourceKo)
+                    ? `<div class="sdm-future-meta" data-sdm-future-ref="${escapeHtml(key)}">
+                        <div class="sdm-future-meta-title">📖 용어 풀이 & 📚 검증 출처 (미래 혁신)</div>
+                        ${
+                          Array.isArray(curSt.termsKo) && curSt.termsKo.length > 0
+                            ? `<div class="sdm-future-terms">
+                                ${curSt.termsKo
+                                  .map(
+                                    (t) =>
+                                      `<div class="sdm-future-term-item">• <span class="sdm-future-term-key">${escapeHtml(t.term)}</span>: ${escapeHtml(t.desc)}</div>`
+                                  )
+                                  .join('')}
+                              </div>`
+                            : ''
+                        }
+                        ${
+                          curSt.sourceKo
+                            ? `<div class="sdm-future-source">📚 <strong>출처:</strong> ${escapeHtml(curSt.sourceKo)}</div>`
+                            : ''
+                        }
+                      </div>`
+                    : ''
+                }
               </article>
             `;
           })
