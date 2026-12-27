@@ -89,6 +89,12 @@ const PILLAR_CONTENT = {
           '단일 대형 트레이·강체 푸셔로 1,024P를 누르면 50~110 kN(5~11톤) 휨과 mm급 열팽창이 발생하므로, 256P×4 또는 512P×2 분할 능동 프레스 + 1.0~1.5s Ping-Pong 스왑으로 하중·열응력을 분산 (1,024P 시 ATE 2× CapEx 투명 고려).',
         effects: ['256P×4 / 512P×2 분할 가압', '기계 스왑 1.0~1.5s', '3BIN 손실 0%'],
         challenge: '1,024P 구성 시 ATE 2× CapEx 대비 CoT($/chip) 최적화 및 분할 모듈 간 고속 도킹·열차폐 정밀도',
+        terms: [
+          { term: 'PARA', meaning: '1회 동시 전기 테스트 소자 수(512P→1,024P)' },
+          { term: 'CoT', meaning: 'Cost of Test, 칩 1개당 테스트 총원가' },
+          { term: 'ATE', meaning: '메모리 전기 패턴 측정 메인 테스터 장비' },
+        ],
+        sources: ['Advantest SEC Form 20-F (768P)', 'Techwing TW-S7 (768P) · Mirae MH7 (768P)', 'SEMI E79 OEE'],
       },
       {
         horizon: 'mid',
@@ -97,6 +103,12 @@ const PILLAR_CONTENT = {
           '대형 1,024P 일체형 트레이 대신 4~16칩 MagLev 모듈러 캐리어를 테스트 존에 조합·집결시켜 mm급 CTE 열팽창을 국소화하고, 압착 시 정밀 하드스톱 착지(MagLev 14kg 한계 우회) + 직결 2상 ATC로 고밀도 발열을 분산 제어.',
         effects: ['풋프린트 -45%', '트레이 열팽창 국소화', '하중·열 완전 격리'],
         challenge: 'SmCo 내열 자석(80~120°C+ 감자 방지), 하드스톱 ±5µm 반복 착지 및 고밀도 SI 임피던스 정합',
+        terms: [
+          { term: '6-DOF MagLev', meaning: '6자유도(X·Y·Z·롤·피치·요) 무접촉 자기부상 평면 이송' },
+          { term: '키네마틱 하드스톱', meaning: '가압 직전 캐리어가 착지해 55kN 하중을 프레임으로 전달하는 기계 정지좌' },
+          { term: 'SmCo 자석', meaning: '사마륨-코발트 초내열 영구자석(150°C+ 감자 방지)' },
+        ],
+        sources: ['Beckhoff XPlanar / B&R ACOPOS 6D 공식 데이터시트', 'Jansen et al. (IEEE T-Mag 2007 / T-IE 2012)', 'TFE COK KR101794775B1'],
       },
       {
         horizon: 'moonshot',
@@ -105,6 +117,12 @@ const PILLAR_CONTENT = {
           '장시간 NAND/AI 메모리 테스트의 ATE 핀 채널 비용 벽을 넘기 위해 칩 내장 MBIST/DFT 저핀수(Low-Pin-Count) 병렬 프로토콜과 Strip/KGD(Known Good Die) 일괄 캐리어를 결합, 2,048P+ 초병렬과 SEMI E79 OEE 93~95% 자율 팹 실현.',
         effects: ['2,048P+ Strip/KGD 확장', 'MBIST/DFT 핀 비용 절감', 'SEMI E79 OEE 94%'],
         challenge: 'DRAM/NAND 고속 AC 타이밍 커버리지와 저핀수 DFT 간 테스트 품질 트레이드오프 및 Strip 평탄도 제어',
+        terms: [
+          { term: 'KGD', meaning: 'Known Good Die, 패키징·적층 전 양품 검증된 개별 다이(HBM 핵심)' },
+          { term: 'MBIST / DFT', meaning: '칩 내장 메모리 자가진단 회로·저핀수 테스트 설계' },
+          { term: 'SEMI E79 OEE', meaning: '가동률×성능×수율의 반도체 설비 종합효율 국제표준' },
+        ],
+        sources: ['Techwing Cube Prober (256P HBM KGD)', 'SEMI E10 / E79 Standards', 'Advantest M5241 HM360 예지보전'],
       },
     ],
   },
@@ -130,6 +148,12 @@ const PILLAR_CONTENT = {
           '상온(+25°C)에서 -40°C로 단독 Bi₂Te₃ TEC를 구동하면 COP가 0.08~0.20으로 붕괴하므로, 프리칠드 액랭 루프(-20°C)로 기저 열부하를 제거하고 다단 TEC + 온다이 TSD 센서로 ±0.5°C 초고속 트림 제어 수행.',
         effects: ['온도 정밀도 ±0.5°C', 'Tj 램프 10~25°C/s', 'LN₂ 소비 -55%'],
         challenge: '건조 접촉 열저항(R_TIM 0.15~2.0 cm²K/W) 편차 저감 및 노점 -70~-80°C 국부 결로 차단 Dry-Air 커튼',
+        terms: [
+          { term: 'TEC', meaning: 'Thermoelectric Cooler, 전류 방향에 따라 냉각·가열하는 펠티어 열전소자' },
+          { term: 'COP', meaning: '성능계수(소비전력 대비 냉각열량; 상온→-40°C 단독 TEC는 0.08~0.20 급락)' },
+          { term: 'TSD', meaning: 'Thermal Sense Diode, 메모리 칩 내부 접합온도(Tj)를 직접 읽는 다이오드' },
+        ],
+        sources: ['Cohu T-Core / T-Core X (800W~6kW)', 'Advantest M4841 ATC 2.0', 'Hon. Precision ATC5.3 (LN₂-Free)', 'Ferrotec Bi₂Te₃ Curves'],
       },
       {
         horizon: 'mid',
@@ -138,6 +162,11 @@ const PILLAR_CONTENT = {
           '푸셔 내부 미세유로 비등 열전달(IEEE T-CPMT/ITherm 526~1,000 W/cm² 검증)로 512P DDR5/LPDDR5X(0.5~3 W/DUT) 자가발열을 완전 보상하고, 32~64P HBM3E/HBM4(10~40 W/stack) 고발열 스파이크를 밀리초 단위로 흡수.',
         effects: ['DDR5 512P 0.5~3W 완전보상', 'HBM 10~40W/stack 대응', '풋프린트 -45%'],
         challenge: '다채널 512P 배열의 Ledinegg 2상 유량 불균일(Maldistribution) 억제 및 고속 Z-스트로크 내압 씰링',
+        terms: [
+          { term: '2상 ATC', meaning: '액체 냉매가 미세유로에서 기화(비등 잠열)하며 초고열유속을 흡수하는 능동 열제어' },
+          { term: 'R_TIM', meaning: '푸셔와 칩 표면 간 건조 접촉 열저항(0.15~2.0 cm²K/W)' },
+        ],
+        sources: ['Hou et al. (IEEE T-CPMT, 526 W/cm²)', 'Jung & Goodson (Stanford, IEEE ITherm/ECTC 1 kW/cm²)', 'TNO IN-IHS (0.045 K/W)', 'Pfahnl et al. (IEEE T-CPMT 1998)'],
       },
       {
         horizon: 'moonshot',
@@ -146,39 +175,55 @@ const PILLAR_CONTENT = {
           '카본블랙 EMC 몰드는 NIR 투과율 ≈ 0%이고 실리콘은 >1100nm를 투과하므로, 808–980nm 흡수형 레이저 급속 가열(0.5~1.5s)은 Exposed-Die HBM·SoC 전용으로 적용하고 EMC 몰드 패키지는 전도형 2상 ATC·저-GWP 칠러(-55°C)로 분리 운영.',
         effects: ['Exposed-Die Tj 0.5~1.5s', 'EMC/Bare-Die 물리 분리', '저-GWP HFO 폐루프'],
         challenge: '자기열량(Magnetocaloric) -60°C 냉각은 다합금 AMR 회전 유체 루프가 필요한 TRL 2–3 탐색 연구단계(무진동 고체 소자 아님)',
+        terms: [
+          { term: 'EMC', meaning: 'Epoxy Mold Compound, 카본블랙 포함 검은 반도체 봉지재(NIR 투과율 ≈ 0%)' },
+          { term: 'AMR (자기열량)', meaning: 'Active Magnetic Regenerator, 다합금 자성체+회전 유체 루프 극저온 냉각(TRL 2–3)' },
+        ],
+        sources: ['Optica Silicon Bandgap (1107nm) & EMC IR Opacity', 'Hon. Precision ATC5.3 (-55~+175°C)', 'MDPI / IEA HPT Magnetocaloric Reviews'],
       },
     ],
   },
 
   contact: {
-    kicker: 'PILLAR 02 · 512P HIGH-FORCE PRESS, SELECTIVE LASER & NON-CONTACT LIMITS',
-    title: '512P 컨택 난제 해결 — 30~60kN 다구역 피에조 레벨링 · 선별 레이저 세정 · 하이브리드 비접촉',
+    kicker: 'PILLAR 02 · 512P HIGH-FORCE PRESS, ISC RUBBER vs POGO & SELECTIVE CLEANING',
+    title: '512P 컨택 난제 해결 — 30~60kN 다구역 피에조 · ISC 러버/포고 맞춤 세정 · 하이브리드 비접촉',
     painPoint:
-      '512P 동시 압착은 JEDEC 볼 수에 따라 6.2~17.9 kN(DDR5)에서 23.7~55.4 kN(LPDDR5X 315B)에 달해 보드 휨·JEDEC 워페이지(≤0.08~0.10mm) 오불량(False-Fail)과 소켓 핀 산화 세정 다운타임이 막대.',
+      '512P 동시 압착은 ISC 실리콘 러버(10~25gf/ball)부터 포고핀(20~40gf/pin)까지 6.2~55.4 kN에 달해 JEDEC 워페이지(>0.08mm) 오불량(False-Fail)과 소켓 오염·마모 정지가 막대.',
     breakthrough:
-      '30~60 kN 매크로 서보프레스 + 16~32구역 피에조 액티브 레벨링으로 실하중과 공면도를 동시 확보하고, CRES AI 이상 핀 0.5~2s 선별 레이저 세정으로 무정지 고신뢰 컨택 실현.',
+      '30~60 kN 매크로 서보프레스 + 16~32구역 피에조 액티브 레벨링으로 TFE 플로팅 인서트·ISC 러버/포고 공면도를 확보하고, 소켓 타입별 맞춤 자동 세정(포고 선별 레이저 / 러버 비연마 패드+AOI)으로 무정지 컨택 실현.',
     kpis: [
-      { label: '512P 가압 용량', value: '6.2~55.4kN', delta: 'DDR5 ~ LPDDR5X 315B', tone: 'good' },
+      { label: '512P 가압 용량', value: '6.2~55.4kN', delta: 'ISC 10~25gf · 포고 20~40gf', tone: 'good' },
       { label: 'False-Fail 복구', value: '-70~80%', delta: '과검출 0.4~0.8%p 회수', tone: 'good' },
-      { label: '선별 레이저 세정', value: '0.5~2.0s', delta: '전체 512P 10~25s', tone: 'cyan' },
-      { label: '하중 균일도', value: '±0.5%', delta: '16~32구역 피에조', tone: 'violet' },
+      { label: '맞춤 세정 다운타임', value: '-85%', delta: '포고 0.5~2s 레이저 · 러버 패드', tone: 'cyan' },
+      { label: '하중 균일도', value: '±0.5%', delta: '16~32구역 피에조 + FBG', tone: 'violet' },
     ],
     cards: [
       {
         horizon: 'short',
         title: '30~60 kN 매크로 서보프레스 + 16~32구역 피에조 액티브 레벨링 + CRES AI',
         principle:
-          '소형 VCM은 1~5 N 한계로 칩당 25~62 N 압착이 물리적으로 불가하므로, 30~60 kN 매크로 서보프레스(하드스톱 착지) 위에 16~32구역 피에조/유압 액티브 레벨링과 10 kHz 로드셀·접촉저항(CRES) AI를 결합해 하중 편차 ±0.5% 달성.',
-        effects: ['하중 편차 ±0.5%', '과검출(Overkill) -75%', 'BGA 크랙·워페이지 억제'],
-        challenge: '고온(+150°C) 환경 16~32구역 피에조 스택 열드리프트 보상 및 512P 소켓 핀 접촉저항 실시간 ATE 연계',
+          '소형 VCM은 1~5 N 한계로 칩당 25~62 N 압착이 불가하므로, 30~60 kN 매크로 서보프레스(하드스톱 착지) 위에 16~32구역 피에조 레벨링과 FBG 광섬유·CRES AI를 결합해 ISC 실리콘 러버(iSC, 스트로크 0.10~0.25mm)와 TFE 6층 인서트 공면도를 ±0.5%로 균일화.',
+        effects: ['하중 편차 ±0.5%', 'ISC 러버 저하중(-35%) 시너지', 'BGA 크랙·워페이지 억제'],
+        challenge: '고온(+150°C) 16~32구역 피에조 열드리프트 보상 및 512P 사이트별 접촉저항(CRES) 실시간 ATE 연계',
+        terms: [
+          { term: 'ISC iSC / iSP', meaning: 'iSC=자장배향 Ni/Au 실리콘 러버 소켓(저하중·무손상), iSP=금속 스프링 포고핀' },
+          { term: 'CRES', meaning: 'Contact Resistance, 소켓-솔더볼 접촉저항(산화·오염 시 상승→오불량 유발)' },
+          { term: 'FBG 광섬유', meaning: 'Fiber Bragg Grating, 고온·EMI에 강한 광학 변형률/하중 분포 센서' },
+        ],
+        sources: ['ISC iSC 특허 KR101366171B1 · CN104884964A', 'TFE 6층 COK KR101794775B1 · WO2025211526A1', 'JEDEC JESD22-B112 / JEITA ED-7306'],
       },
       {
         horizon: 'mid',
-        title: 'CRES AI 연동 인라인 레이저 소켓 세정 (선별 0.5~2s / 전체 10~25s)',
+        title: '소켓 타입별 맞춤 자동 세정 — 포고(iSP) CRES 0.5~2s 레이저 / 러버(iSC) 비연마 클리닝·AOI',
         principle:
-          '512P 전체(52k~161k 핀)를 0.3초에 스캔하는 것은 물리적으로 불가하므로, 유휴 존 교대 시 CRES AI가 산화·오염을 감지한 이상 사이트만 0.5~2.0초 선별 레이저 세정하고 전체 보드는 로트간 10~25초 무분해 자동 스캔 (BiTS 2015 300회 금도금 보존 검증).',
-        effects: ['이상 핀 0.5~2s 즉시 복구', '전체 512P 10~25s 무분해', '연마 시트 소모품 -85%'],
-        challenge: '금(Au) 도금 손상 없는 레이저 플루언스 공정창 유지 및 증발 산화물 국소 진공 집진 설계',
+          '금속 포고핀(iSP)은 유휴 교대 시 CRES AI 이상 사이트만 0.5~2s 선별 UV 레이저 세정(전체 512P 10~25s)을 수행하고, 실리콘 탄성체 기반 ISC 러버 소켓(iSC)은 레이저 열손상 방지를 위해 비연마 점착/마이크로브러시 자동 클리닝 + 패드 손상 광학 AOI + 모듈 퀵스왑으로 이원화.',
+        effects: ['포고 이상 핀 0.5~2s 레이저', 'ISC 러버 열손상 0 · 수명 +2×', '세정 다운타임 -85%'],
+        challenge: '포고 Au 도금 보존 레이저 플루언스 제어 및 ISC 러버 시트 국부 마모 시 단일 사이트 신속 교체 카트리지화',
+        terms: [
+          { term: '선별 레이저 세정', meaning: '52k~161k핀 전체 대신 CRES 이상 소켓만 0.5~2초 펄스 레이저로 산화물 제거' },
+          { term: '비연마 클리닝', meaning: '실리콘 러버 탄성체 손상 없이 점착 시트·CO₂ 눈으로 산화 분진만 제거' },
+        ],
+        sources: ['Lee, Kim & Amkor (BiTS 2015, 300-cycle Laser vs Brush)', 'TestConX "Package Test is a Dirty Business"', 'ISC iSC-WiDER / WO2024025237A1'],
       },
       {
         horizon: 'moonshot',
@@ -187,6 +232,11 @@ const PILLAR_CONTENT = {
           'Kuroda/Miura(IEEE ISSCC/JSSC) 유도결합 비접촉 링크는 10~30µm 초근접 공극과 온다이 DfT 코일이 필수이며 BGA 솔더볼 DC Open/Short·µA 누설검사는 물리적 접점이 반드시 필요하므로, 고속 I/O만 비접촉 커플링하고 소수 저하중 DC 핀과 하이브리드 결합.',
         effects: ['고속 I/O 32Gbps+ SI 확보', '물리 핀 수 70%+ 감축', '웨이퍼 KGD 완전 비접촉'],
         challenge: '메모리 칩 내부 초소형 DfT 인덕티브/광 커플러 표준화 및 패키지 몰드 두께(10~30µm) 공극 제약 극복',
+        terms: [
+          { term: '유도결합(Inductive)', meaning: '물리 접촉 없이 10~30µm 공극 너머 온다이 미세 코일 간 자기장으로 신호 전송' },
+          { term: 'SI (신호무결성)', meaning: 'Signal Integrity, 10~224Gbps 초고속 전송 시 반사·손실·크로스토크 억제 성능' },
+        ],
+        sources: ['Miura & Kuroda (IEEE ISSCC 2006 / JSSC 2007)', 'Yoshida & Kuroda (IEEE ISSCC 2009)', 'Smiths DaVinci Gen V (>84 GHz) · ISC WiDER-Coax (224 Gbps)'],
       },
     ],
   },
@@ -212,6 +262,11 @@ const PILLAR_CONTENT = {
           '정지(Stop-and-Shoot) 정렬을 제거하고 칩 이송 중 200fps 3D 라인레이저로 ΔX·ΔY·Δθ·볼 공면도를 동시 계측하며, 듀얼 언로더(UL-1/UL-2) 병렬 분배로 3BIN 손실을 5% 미만으로 축소.',
         effects: ['비전 정지시간 0초', '3BIN 손실 < 5%', '로딩 사이클 -30%'],
         challenge: '고속 주행(2~3 m/s) 중 모션 블러 없는 ±5µm 광학 캘리브레이션 및 3D 포인트클라우드 실시간 연산',
+        terms: [
+          { term: '3BIN 손실', meaning: '양품·재검·불량 혼재 시 갱피커가 여러 스토커를 추가 왕복하며 생기는 UPH 하락(-27.5%)' },
+          { term: '코어리스 리니어', meaning: '철심이 없어 코깅·백래시 0, 5m/s·5G 초고속 가감속이 가능한 직선 모터' },
+        ],
+        sources: ['SEMES STH-5800 (29k@3BIN) vs STH-5700F (40k@1BIN)', 'Advantest M5241 / Techwing TW350 (46k)', 'Yaskawa SGLGW / Keyence LJ-X8000'],
       },
       {
         horizon: 'mid',
@@ -220,6 +275,11 @@ const PILLAR_CONTENT = {
           'Beckhoff XPlanar / ACOPOS 6D급(2~3 m/s, 2g, ±5µm, 0.4~14 kg) 미니 팔레트가 테스트 직후 PASS(녹색)·RETEST(황색 루프)·FAIL(적색)로 자율 분기해 3BIN 다중 방문 손실(-27.5%)을 0%로 완전 제거 (컨택 시 하드스톱 착지).',
         effects: ['3BIN UPH 손실 0%', '재검(Retest) 즉시 루프백', '무마모·파티클 제로'],
         challenge: '고정자 타일 발열(15~50 W/셔틀) 수랭 냉각, 다수 셔틀 충돌 회피 제어 및 테스트존 열차폐 설계',
+        terms: [
+          { term: 'Halbach 배열', meaning: '한쪽 면으로 자기장을 집중시켜 부상력·추력을 극대화하는 영구자석 배열' },
+          { term: '3BIN 루프백', meaning: '재검(BIN2) 칩을 언로드 없이 평면 데크 위에서 테스트 존으로 즉시 재순환' },
+        ],
+        sources: ['Kim, Trumper & Lang (IEEE T-IA 1998)', 'Compter (Prec. Eng. 2004)', 'Beckhoff XPlanar & B&R ACOPOS 6D 공식 사양'],
       },
       {
         horizon: 'moonshot',
@@ -228,6 +288,11 @@ const PILLAR_CONTENT = {
           '마이크로 LED용 PDMS 스탬프는 거칠고 무거운(0.2~0.5g) FBGA에서 탈락하며, 정전 척(ESC, 500~2000V)은 DRAM의 250~500V CDM ESD 파괴 위험과 피치 변환 불가가 치명적이므로, 노즐 팁 0.4ms 피에조 밸브 기반 64~128ch 가변피치 진공 어레이로 안전하게 병렬 고속화.',
         effects: ['CDM ESD 리스크 0', '단일 512P 42~65k UPH', '듀얼 셀 85~110k UPH'],
         challenge: '128채널 독립 노즐 Z-컴플라이언스·가변피치 캠 경량화 및 고객/테스트 트레이 간 고속 동기화',
+        terms: [
+          { term: 'CDM ESD', meaning: 'Charged Device Model 정전기 파괴(DRAM 250~500V 한계→고전압 ESC 위험)' },
+          { term: 'PDMS μTP', meaning: '마이크로 LED용 점착 스탬프 전사(0.2~0.5g 패키지 FBGA에는 탈락 한계)' },
+        ],
+        sources: ['JEDEC JS-002 (CDM ESD Standard)', 'SMC VQ100 / Piezo Micro-Valve Physics', 'Advantest US9776334 (Auto Variable-Pitch)'],
       },
     ],
   },
@@ -253,14 +318,26 @@ const PILLAR_CONTENT = {
           '엔코더 동기 1~2.5µs 스트로브 CXP-12(IMX530) OTF 비전으로 기계식 Set Plate COK를 제거(-0.32s)하고, 다방향 DFP/64kHz 블루레이저(1µm Z)로 >80µm 휜 패키지를 소켓 진입 전 차단하며 4~8레인 병렬 광학 브리지로 언로더 2D DPM·3D 포켓 안착 Zero-Mixup 감사 수행.',
         effects: ['Set Plate COK 제거 (-0.32s)', '>80µm 휨 소켓 손상 사전차단', '0 ppm BIN 혼입 감사'],
         challenge: 'SAC305 볼 경면 반사(Specular Glare) 억제를 위한 다방향 조명·교차 편광 및 4~8레인 병렬 광학 캘리브레이션',
+        terms: [
+          { term: 'OTF 비전', meaning: 'On-the-Fly, 칩을 세우지 않고 2~4m/s 비행 중 1~2.5µs 스트로브로 촬상·정렬' },
+          { term: 'DFP 3D', meaning: 'Digital Fringe Projection, 위상 격자 투영으로 BGA 볼 높이·휨을 1µm급 계측' },
+          { term: '2D DPM', meaning: 'Direct Part Marking, 칩 표면에 레이저 각인된 2D 데이터매트릭스 추적 코드' },
+        ],
+        sources: ['Song Zhang (Opt. Lasers Eng. 2010/2018)', 'Basler boost CXP-12 (IMX530)', 'Keyence LJ-X8000 (64kHz)', 'Cohu 3D Flex® / Neon (45k–50k UPH)'],
       },
       {
         horizon: 'mid',
         title: '언로더 BGA 접촉흔(Witness Mark) → 512P 소켓 역추적 폐루프 AI + In-Situ 광학 + Invar 열보정',
         principle:
-          '언로더에서 BGA 볼당 20~60µm 접촉흔 편심·면적 기울기를 Site_ID[1..512]로 역매핑해 수율 저하 전에 16~32구역 피에조 레벨링과 0.5~2s 선택 UV 레이저 세정을 자동 트리거하고, 4점 Invar 피듀셜로 -55↔+150°C CTE 드리프트(180~2,100µm)를 실시간 보정.',
+          '언로더에서 BGA 볼당 20~60µm 접촉흔 편심·면적 기울기를 Site_ID[1..512]로 역매핑해 수율 저하 전에 16~32구역 피에조 레벨링과 소켓 맞춤 세정을 자동 트리거하고, 4점 Invar-36 피듀셜로 -55↔+150°C CTE 드리프트(180~2,100µm)를 실시간 보정.',
         effects: ['False-Fail -65~80%', '소켓 수명 1.8~2.5× 연장', '수동 열티칭 0분'],
         challenge: '고속(5µm/px) 접촉흔 계측 시 서브마이크로초 스트로브 광량 확보 및 저온(-55°C) 가열 석영 광학창 김서림 차단',
+        terms: [
+          { term: 'Witness Mark', meaning: '테스트 소켓 접촉 시 BGA 솔더볼에 남는 20~60µm 미세 접촉흔(편심·마모 지표)' },
+          { term: 'Invar-36', meaning: '열팽창계수(CTE)가 1.2 ppm/K로 극히 낮은 철-니켈 합금 기준 타깃 소재' },
+          { term: 'WLI (샘플링)', meaning: '백색광 간섭계(0.01~0.1µm Z); 전수 인라인은 느려 1~5% 정밀 검증에 활용' },
+        ],
+        sources: ['TestConX / Johnstech Witness-Mark Studies', 'IEEE SWTest Scrub-Mark & Thermal Drift', 'WO2012173285A1 (Post-Contact Vision)', 'Gao et al. (IEEE TIM 2025/2026)'],
       },
       {
         horizon: 'moonshot',
@@ -269,6 +346,11 @@ const PILLAR_CONTENT = {
           '1µs 타임스탬프·>120dB HDR 이벤트 센서(Sony-Prophesee IMX636)를 프레임 카메라와 융합해 4m/s 비행 중 노즐 미세 슬립·진동 잼 전조를 <100µs 내 포착하고, TensorRT Edge NPU(<4ms)로 6면 5µm 외관·Exposed-Die HBM SWIR(1µm 내부 크랙)·LWIR 열화상 박리를 통합 판정.',
         effects: ['1µs 블러프리 슬립·잼 예지', 'Edge NPU <4ms 멀티태스크', 'Bare-Die SWIR 1µm 크랙 검출'],
         challenge: 'DVS는 정적 절대 치수 계측 불가(프레임 CMOS 융합 필수) 및 SWIR은 카본블랙 EMC 투과 불가(Bare-Die/HBM 전용)',
+        terms: [
+          { term: 'DVS 이벤트캠', meaning: 'Dynamic Vision Sensor, 프레임 없이 밝기 변화만 1µs 단위로 포착(모션블러 0)' },
+          { term: 'SWIR / LWIR', meaning: 'SWIR(1150~1550nm)=Bare-Die 실리콘 투과 크랙검사, LWIR(8~14µm)=열화상 박리검사' },
+        ],
+        sources: ['Finateu et al. (Sony-Prophesee IMX636, IEEE ISSCC 2020)', 'Gallego et al. (IEEE TPAMI 2022)', 'Cohu Aquilae™ HR/IR', 'Teledyne FLIR A8580-SLS & YOLO11 Edge'],
       },
     ],
   },
@@ -288,16 +370,16 @@ const COMPARISON_ROWS = [
     hyper: '전환 3~8분 / ±0.5°C (온다이 TSD 폐루프 · 10~25°C/s)',
   },
   {
-    metric: '512P 컨택 · 공면도',
-    m6242p: '수평 하부 일괄 푸셔 (10~30 kN)',
-    sth5800: '90° 수직 일괄 푸셔 (수평 압착)',
-    hyper: '30~60 kN 매크로 서보 + 16~32구역 피에조 + 하드스톱 착지',
+    metric: '512P 컨택 · 소켓',
+    m6242p: '수평 일괄 푸셔 · ISC iSC 러버/포고 (TFE COK)',
+    sth5800: '90° 수직 일괄 푸셔 · ISC iSC 러버/포고 (TFE COK)',
+    hyper: '30~60kN 서보 + 16~32구역 피에조 + 하드스톱 + FBG',
   },
   {
-    metric: '소켓 핀 세정',
-    m6242p: '주기적 생산 정지 + 연마 시트 (15~30분)',
+    metric: '소켓 세정 전략',
+    m6242p: '주기적 생산 정지 + 연마/점착 시트 (15~30분)',
     sth5800: '주기적 정지 + 반자동 시트 세정',
-    hyper: 'CRES AI 선별 레이저 (0.5~2s) + 로트간 전체 10~25s 무분해',
+    hyper: '포고(iSP) 0.5~2s 선별 레이저 / 러버(iSC) 비연마 패드+AOI',
   },
   {
     metric: '이송 · 3BIN 분류',
@@ -394,6 +476,53 @@ const WHITE_SPACE_PILLS = [
     desc: 'Cohu 3D/IR급 비전 + BGA 접촉흔 → 512P 소켓 피에조·레이저 자동 제어',
     tone: 'cyan',
   },
+];
+
+const GLOSSARY_CATEGORIES = [
+  { key: 'all', label: '전체 (26)' },
+  { key: 'thermal', label: '🔥 열제어' },
+  { key: 'contact', label: '⚡ 컨택·소켓·트레이' },
+  { key: 'motion', label: '🚀 이송·PARA·표준' },
+  { key: 'vision', label: '👁️ 비전·광학 AI' },
+  { key: 'comp', label: '🌐 경쟁사' },
+];
+
+const MASTER_GLOSSARY = [
+  // 열제어 (6)
+  { cat: 'thermal', term: 'TEC (펠티어 열전소자)', meaning: '전류 방향에 따라 한쪽 면을 냉각·가열하는 고체 열전소자(Bi₂Te₃).', source: 'Ferrotec Bi₂Te₃ Curves · Advantest US20080106293' },
+  { cat: 'thermal', term: 'COP (성능계수)', meaning: '투입 전력 대비 이동 열량 비율. 상온→-40°C 단독 TEC는 0.08~0.20으로 급락해 프리칠드 루프 필수.', source: 'Ferrotec Cascade TEC · deep-audit-papers-physics.md' },
+  { cat: 'thermal', term: '2-Phase ATC (2상 직결 열제어)', meaning: '미세유로 내부 냉매가 액체→기체로 비등(잠열)하며 526~1,000 W/cm² 고열을 즉각 흡수하는 직결 열제어.', source: 'Hou et al. (IEEE T-CPMT) · Jung/Goodson (IEEE ITherm/ECTC) · TNO' },
+  { cat: 'thermal', term: 'TSD (Thermal Sense Diode)', meaning: '반도체 다이 내부에 내장돼 실제 접합온도(Tj)를 밀리초 단위로 측정하는 온도 다이오드.', source: 'Cohu T-Core · Advantest M4841 ATC 2.0 · Chroma 3260' },
+  { cat: 'thermal', term: 'EMC (에폭시 몰드 컴파운드)', meaning: '실리카+카본블랙으로 칩을 감싼 검은 패키지 외장. NIR 투과율≈0%라 레이저 직접 가열 불가.', source: 'EMC Optical Properties · JEDEC JEP95' },
+  { cat: 'thermal', term: 'AMR (자기열량 냉각)', meaning: 'Active Magnetic Regenerator. 다합금 자성체+회전 유체 루프 기반 무냉매 극저온 연구 기술(TRL 2–3).', source: 'MDPI / IEA HPT Magnetocaloric Refrigeration Reviews' },
+
+  // 컨택·소켓·트레이 (6)
+  { cat: 'contact', term: 'ISC iSC / iSP 소켓', meaning: 'iSC=자장배향 Ni/Au 실리콘 러버 소켓(10~25gf·무손상·메모리 주력), iSP=금속 스프링 포고핀 소켓.', source: 'ISC 공식(isc21.kr) · KR101366171B1 · CN104884964A · WO2024025237A1' },
+  { cat: 'contact', term: 'TFE 6층 인서트 COK', meaning: 'Al 프레임·지지필름·금속링·PEEK 플로팅 인서트·매립 후크래치·오프너로 구성된 파인피치 테스트 트레이.', source: 'TFE 공식(tfe.co.kr) · KR101794775B1 · WO2025211526A1' },
+  { cat: 'contact', term: 'CRES (접촉저항)', meaning: 'Contact Resistance(mΩ). 소켓 핀 산화·플럭스 오염 시 상승해 정상 칩을 불량(False-Fail)으로 오판.', source: 'TestConX (BiTS) "Package Test is a Dirty Business" · Lee/Amkor (2015)' },
+  { cat: 'contact', term: 'FBG 광섬유 센서', meaning: 'Fiber Bragg Grating. 광섬유 내 빛 파장 변화로 고온(+150°C)·강EMI 환경에서도 다점 하중을 계측.', source: 'Optical Force Sensing · 16–32 Zone Piezo Leveling' },
+  { cat: 'contact', term: '키네마틱 하드스톱', meaning: 'MagLev 부상력 한계(≤14kg)를 우회하기 위해 가압 직전 캐리어가 정밀 착지해 55kN 하중을 프레임으로 바이패스하는 정지좌.', source: 'Beckhoff XPlanar / B&R ACOPOS 6D Payload Limits vs 512P Press' },
+  { cat: 'contact', term: '유도결합 비접촉 테스트', meaning: '10~30µm 초근접 공극 너머 온다이 코일 간 자기장으로 고속 I/O 전송(DC Open/Short는 물리 핀 필수).', source: 'Miura & Kuroda (IEEE ISSCC 2006/2009 · JSSC 2007)' },
+
+  // 이송·PARA·표준 (6)
+  { cat: 'motion', term: '6-DOF MagLev (자기부상)', meaning: '평면 전자기 코일 데크 위에서 캐리어가 6자유도로 무접촉·무파티클 비행하며 BIN별로 자율 분기.', source: 'Kim/Trumper/Lang (IEEE T-IA 1998) · Jansen (IEEE T-IE 2012) · XPlanar' },
+  { cat: 'motion', term: 'SmCo 내열 자석', meaning: '사마륨-코발트 영구자석. 일반 NdFeB가 80~120°C에서 자력을 잃는(감자) 문제를 150°C+까지 해결.', source: 'High-Temp Halbach Array MagLev Thermal Shielding' },
+  { cat: 'motion', term: 'CDM ESD (정전기 파괴)', meaning: 'Charged Device Model. 칩 자체 대전 방전 규격(DRAM 250~500V 한계)으로 고전압 정전척(ESC) 사용 제약.', source: 'JEDEC JS-002 Standard' },
+  { cat: 'motion', term: 'MBIST / DFT', meaning: 'Memory Built-In Self-Test / Design for Test. 칩 내부 자가진단으로 ATE 핀 수를 줄여 2,048P+ 확장 가능.', source: 'IEEE High-Parallel Memory DFT / Strip & KGD Testing' },
+  { cat: 'motion', term: 'KGD (Known Good Die)', meaning: '패키징 또는 HBM 적층 전에 다이 레벨에서 전기·열 검증을 완료한 양품 베어 다이.', source: 'Techwing Cube Prober (256P HBM KGD, TheElec)' },
+  { cat: 'motion', term: 'SEMI E79 OEE & TRL', meaning: 'OEE=설비 종합효율(가동률×성능×수율), TRL 1~9=기술 성숙도 등급(TRL 8~9 즉시 양산, 3~5 선행 R&D).', source: 'SEMI E10 / E79 Standards · NASA/ISO 16290 TRL' },
+
+  // 비전·광학 AI (6)
+  { cat: 'vision', term: 'OTF 비전 (On-the-Fly)', meaning: '이송 헤드를 멈추지 않고 2~4m/s 이동 중 1~2.5µs 스트로브로 촬상·정렬해 기계식 Set Plate COK를 제거.', source: 'IEEE T-ASE Flying Vision · Basler boost CXP-12 (Sony IMX530)' },
+  { cat: 'vision', term: 'DVS (뉴로모픽 이벤트캠)', meaning: 'Dynamic Vision Sensor. 프레임 대신 픽셀 밝기 변화만 1µs 단위 출력(>120dB HDR, 모션블러 0).', source: 'Finateu et al. (Sony-Prophesee IMX636, IEEE ISSCC 2020) · Gallego (TPAMI 2022)' },
+  { cat: 'vision', term: 'DFP 3D / WLI', meaning: 'DFP=위상 격자 투영 고속 인라인 3D 워페이지 계측(1µm Z), WLI=백색광 간섭계(0.01µm, 1~5% 샘플링용).', source: 'Song Zhang (Opt. Lasers Eng. 2010/2018) · Cohu 3D Flex® · SPIE' },
+  { cat: 'vision', term: 'Witness Mark (접촉흔)', meaning: '소켓 접촉 후 BGA 솔더볼에 남는 20~60µm 미세 흔적. 편심·면적 역추적으로 512P 소켓 편심·마모를 선제 진단.', source: 'TestConX / Johnstech Witness-Mark · IEEE SWTest · WO2012173285A1' },
+  { cat: 'vision', term: 'Invar-36 열보정 타깃', meaning: '열팽창계수가 1.2 ppm/K로 극히 낮은 기준 합금. -55↔+150°C에서 발생하는 180~2,100µm 열드리프트를 광학 보정.', source: 'IEEE SWTest High-Temp Probing · SEMES/Cohu Thermal Auto-Teach' },
+  { cat: 'vision', term: '2D DPM · SWIR · LWIR', meaning: 'DPM=칩 레이저 2D 코드(0 ppm 혼입 감사), SWIR=Bare-Die 실리콘 투과 크랙, LWIR=열화상 내부 박리 검사.', source: 'Cohu Aquilae™ HR/IR · Teledyne FLIR A8580-SLS · YOLO11 Edge' },
+
+  // 경쟁사 벤치마크 (2)
+  { cat: 'comp', term: 'M5241 · TW-S7 · MH7', meaning: '글로벌 차세대 메모리 핸들러 수직 도킹 삼각편대: Advantest M5241(512P 46k), Techwing TW-S7(768P), Mirae MH7(768P).', source: 'Advantest(2025.12) · Techwing · Mirae 공식 사양' },
+  { cat: 'comp', term: 'T-Core X · ATC5.3 · Neon', meaning: '무챔버 직결 ATC(Cohu 6kW, Hon. Precision LN₂-Free 1.6kW) 및 50k UPH 3D/6면 AOI(Cohu Neon) 분야별 정점 모델.', source: 'Cohu · Hon. Precision · Chroma 공식 데이터시트' },
 ];
 
 const ROADMAP_STAGES = [
@@ -1170,6 +1299,148 @@ const ICM_STYLES = `
   white-space: nowrap;
 }
 
+/* Per-Card Term Definitions & Verified Citations */
+.icm-terms-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: rgba(30, 41, 59, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.icm-term-pill {
+  font-size: 10.4px;
+  line-height: 1.35;
+  color: #cbd5e1;
+}
+
+.icm-term-pill strong {
+  font-family: var(--font-mono, 'JetBrains Mono', 'Consolas', monospace);
+  font-size: 10px;
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.16);
+  border: 1px solid rgba(96, 165, 250, 0.34);
+  border-radius: 4px;
+  padding: 0.5px 5px;
+  margin-right: 4px;
+}
+
+.icm-sources-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 10.2px;
+  line-height: 1.35;
+  color: #94a3b8;
+  padding-top: 2px;
+}
+
+.icm-sources-tag {
+  font-weight: 800;
+  color: #7dd3fc;
+  white-space: nowrap;
+}
+
+/* Master Glossary & Primary Citations Directory (Tab 6) */
+.icm-gloss-card {
+  border-radius: 10px;
+  border: 1px solid rgba(168, 85, 247, 0.32);
+  background: rgba(11, 18, 34, 0.94);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.icm-gloss-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  background: linear-gradient(90deg, rgba(88, 28, 135, 0.28), rgba(14, 116, 144, 0.22));
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  flex-wrap: wrap;
+}
+
+.icm-gloss-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.icm-gloss-filters {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.icm-gloss-btn {
+  padding: 2.5px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #94a3b8;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.icm-gloss-btn:hover {
+  color: #f8fafc;
+  border-color: rgba(168, 85, 247, 0.5);
+}
+
+.icm-gloss-btn.is-active {
+  color: #ffffff;
+  background: rgba(147, 51, 234, 0.38);
+  border-color: rgba(192, 132, 252, 0.72);
+}
+
+.icm-gloss-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.4px;
+}
+
+.icm-gloss-table th {
+  padding: 6px 8px;
+  text-align: left;
+  font-weight: 800;
+  color: #94a3b8;
+  background: rgba(15, 23, 42, 0.9);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.icm-gloss-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.11);
+  color: #cbd5e1;
+  line-height: 1.35;
+  vertical-align: top;
+}
+
+.icm-gloss-table tr:last-child td {
+  border-bottom: none;
+}
+
+.icm-gloss-term {
+  font-family: var(--font-mono, 'JetBrains Mono', 'Consolas', monospace);
+  font-weight: 800;
+  color: #93c5fd;
+  line-height: 1.28;
+}
+
+.icm-gloss-src {
+  color: #7dd3fc;
+  font-size: 9.8px;
+  line-height: 1.3;
+}
+
 /* Tab 5: Live UPEH Simulator + Comparison Table + Roadmap */
 .icm-sim-card {
   padding: 11px 13px;
@@ -1607,9 +1878,10 @@ export class InnovationConceptModal {
     this._showCallouts = true;
     this._temperature = this._readInitialTemp();
 
-    // Roadmap interactive calculator state (40s DRAM baseline)
+    // Roadmap interactive calculator & glossary state (40s DRAM baseline)
     this._calcTestTime = 40;
     this._calcHyperPara = 1024;
+    this._glossaryCat = 'all';
 
     // Three.js resources (allocated on open, cleanly disposed on close)
     this._renderer = null;
@@ -1811,6 +2083,13 @@ export class InnovationConceptModal {
       if (paraBtn) {
         this._calcHyperPara = Number(paraBtn.dataset.hyperPara) || 1024;
         this._updateRoadmapCalculatorDOM();
+        return;
+      }
+
+      const glossBtn = e.target.closest('[data-gloss-cat]');
+      if (glossBtn) {
+        this._glossaryCat = glossBtn.dataset.glossCat || 'all';
+        this._updateGlossaryDOM();
       }
     });
 
@@ -1994,6 +2273,31 @@ export class InnovationConceptModal {
                 <span class="icm-challenge-tag">해결 과제</span>
                 <span>${escapeHtml(c.challenge)}</span>
               </div>
+              ${
+                Array.isArray(c.terms) && c.terms.length
+                  ? `
+                <div class="icm-terms-box" aria-label="핵심 용어 풀이">
+                  ${c.terms
+                    .map(
+                      (tm) => `
+                    <span class="icm-term-pill"><strong>${escapeHtml(tm.term)}</strong>${escapeHtml(tm.meaning)}</span>
+                  `
+                    )
+                    .join('')}
+                </div>
+              `
+                  : ''
+              }
+              ${
+                Array.isArray(c.sources) && c.sources.length
+                  ? `
+                <div class="icm-sources-line">
+                  <span class="icm-sources-tag">📚 출처</span>
+                  <span>${escapeHtml(c.sources.join(' · '))}</span>
+                </div>
+              `
+                  : ''
+              }
             </article>
           `;
           })
@@ -2191,8 +2495,62 @@ export class InnovationConceptModal {
         `
         ).join('')}
       </div>
+
+      <div class="icm-gloss-card" aria-label="미래 전략 핵심 용어 사전 및 1차 출처 총람">
+        <div class="icm-gloss-head">
+          <span class="icm-gloss-title">📚 미래 전략 핵심 용어 사전 &amp; 1차 출처 총람</span>
+          <div class="icm-gloss-filters" role="group" aria-label="용어 카테고리 필터">
+            ${GLOSSARY_CATEGORIES.map(
+              (gc) => `
+              <button type="button" class="icm-gloss-btn ${this._glossaryCat === gc.key ? 'is-active' : ''}" data-gloss-cat="${escapeHtml(gc.key)}">
+                ${escapeHtml(gc.label)}
+              </button>
+            `
+            ).join('')}
+          </div>
+        </div>
+        <table class="icm-gloss-table">
+          <thead>
+            <tr>
+              <th style="width:24%">약어 / 용어</th>
+              <th style="width:46%">쉬운 풀이 (무엇인지)</th>
+              <th style="width:30%">검증 1차 출처 (논문·특허·공식)</th>
+            </tr>
+          </thead>
+          <tbody data-gloss-tbody>
+            ${this._buildGlossaryRowsHTML()}
+          </tbody>
+        </table>
+      </div>
     `;
     this._contentPane.scrollTop = 0;
+  }
+
+  _buildGlossaryRowsHTML() {
+    const items =
+      this._glossaryCat === 'all'
+        ? MASTER_GLOSSARY
+        : MASTER_GLOSSARY.filter((g) => g.cat === this._glossaryCat);
+    return items
+      .map(
+        (g) => `
+      <tr>
+        <td class="icm-gloss-term">${escapeHtml(g.term)}</td>
+        <td>${escapeHtml(g.meaning)}</td>
+        <td class="icm-gloss-src">${escapeHtml(g.source)}</td>
+      </tr>
+    `
+      )
+      .join('');
+  }
+
+  _updateGlossaryDOM() {
+    if (!this._contentPane) return;
+    this._contentPane.querySelectorAll('[data-gloss-cat]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.glossCat === this._glossaryCat);
+    });
+    const tbody = this._contentPane.querySelector('[data-gloss-tbody]');
+    if (tbody) tbody.innerHTML = this._buildGlossaryRowsHTML();
   }
 
   _updateRoadmapCalculatorDOM() {
