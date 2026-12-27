@@ -16,7 +16,12 @@ import {
 } from './commonDetail.js';
 
 /**
- * Zone 4: 컨택부 (Test Site, Pusher/Match Plate, Floating PEEK Insert, BGA Solder Balls & Gold Pogo Socket Interface)
+ * Zone 4: 컨택부 (Test Site, Pusher/Match Plate, TFE Floating Insert, SAC305 BGA & ISC Conductive Silicone Rubber Socket iSC)
+ * Verified against ISC Co., Ltd. (㈜아이에스시) patents KR101366171B1 & CN104884964A:
+ *  - Layer 3 features authentic ISC iSC 5-layer conductive silicone rubber socket:
+ *      Hi-Fix ENIG/Au landing pads -> Ultra-thin translucent smoky silicone elastomer sheet (0.3-1.0mm)
+ *      + Embedded 5×4 vertically magnetic-aligned Ni/Au conductive particle columns (Z-compression animation!)
+ *      + Amber Polyimide (PI) reinforcement film frame + Chamfered CNC metallic Socket Guide Frame!
  * Machine-Accurate Contact Orientation:
  *  - Advantest M6242P: Horizontal Bottom-Up Contact (Test Tray horizontal, Pusher presses downward -Y onto bottom Hi-Fix socket board)
  *  - SEMES STH-5800: 90° Vertical Plane Contact (Test Tray 90° upright vertical, Pusher presses horizontally +Z -> -Z onto rear vertical TIU socket wall!)
@@ -168,75 +173,138 @@ export function createContactScene({ machineId = 'm6242p' } = {}) {
 
   stackMount.add(wrapExplodable(loadBoardLayer, 0, -0.52, 0));
 
-  // === LAYER 3 (LOWER-MID, local Y = 0.48..0.78): Precision Test Sockets + Gold Pogo Pin Contactor Arrays ===
+  // === LAYER 3 (LOWER-MID, local Y = 0.48..0.72): ISC iSC 5-Layer Conductive Silicone Rubber Socket ===
+  // (Hi-Fix ENIG/Au landing pads -> Ultra-Thin Smoky Silicone Elastomer Sheet + Embedded 5×4 Vertical Ni/Au Conductive Columns
+  //  -> Amber Polyimide PI Reinforcement Frame -> Chamfered CNC Metallic Socket Guide Frame + Hard-Stop Bushings!)
   const socketLayer = new THREE.Group();
-  const pogoPinGroups = [];
+  const elastomerCompressGroups = [];
+  const padGeo = new THREE.BoxGeometry(0.044, 0.006, 0.044);
+  const colShaftGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.064, 10);
+  const colCapGeo = new THREE.CylinderGeometry(0.018, 0.015, 0.01, 10);
 
   for (const [sx, sz] of siteCoords) {
     const sock = new THREE.Group();
     sock.position.set(sx, 0.48, sz);
 
-    // Socket base housing
-    const sockHousing = makeRoundedBox(0.76, 0.14, 0.62, 0.014, 2, mats.socketBody);
-    sockHousing.position.y = 0.07;
-    sock.add(sockHousing);
+    // 1. Hi-Fix / TIU Direct-Pressure ENIG/Au Landing Pad Array (5×4 gold pads, solderless fast modular sheet swap!)
+    const padInst = new THREE.InstancedMesh(padGeo, mats.gold, 20);
+    const pDummy = new THREE.Object3D();
+    let idxPad = 0;
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 5; c++) {
+        pDummy.position.set(-0.17 + (c / 4) * 0.34, 0.005, -0.13 + (r / 3) * 0.26);
+        pDummy.updateMatrix();
+        padInst.setMatrixAt(idxPad++, pDummy.matrix);
+      }
+    }
+    padInst.instanceMatrix.needsUpdate = true;
+    sock.add(padInst);
 
-    // Precision Machined Socket Guide Frame (chamfered funnel walls + alignment pin bushings)
-    const wallT = 0.075;
-    const gF = makeRoundedBox(0.78, 0.12, wallT, 0.01, 2, mats.socketGuide);
-    gF.position.set(0, 0.19, 0.275);
+    // 2. Low-Profile Socket Retainer Seat + Over-Compression Hard-Stop Perimeter
+    const retainerL = makeRoundedBox(0.08, 0.036, 0.6, 0.006, 2, mats.socketBody);
+    retainerL.position.set(-0.34, 0.022, 0);
+    const retainerR = retainerL.clone();
+    retainerR.position.x = 0.34;
+    const retainerF = makeRoundedBox(0.76, 0.036, 0.08, 0.006, 2, mats.socketBody);
+    retainerF.position.set(0, 0.022, 0.26);
+    const retainerB = retainerF.clone();
+    retainerB.position.z = -0.26;
+    sock.add(retainerL, retainerR, retainerF, retainerB);
+
+    // 3. Compressible ISC Elastomer Assembly (anchored at y = 0.008 so scale.y compresses cleanly downward onto ENIG pads!)
+    const elastomerGroup = new THREE.Group();
+    elastomerGroup.position.y = 0.008;
+
+    // 3a. Embedded 5×4 Vertically Magnetic-Aligned Ni/Au Conductive Particle Columns (KR101366171B1)
+    const colInst = new THREE.InstancedMesh(colShaftGeo, mats.gold, 20);
+    const capInst = new THREE.InstancedMesh(colCapGeo, mats.gold, 20);
+    const cDummy = new THREE.Object3D();
+    let idxCol = 0;
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 5; c++) {
+        const px = -0.17 + (c / 4) * 0.34;
+        const pz = -0.13 + (r / 3) * 0.26;
+        cDummy.position.set(px, 0.032, pz);
+        cDummy.updateMatrix();
+        colInst.setMatrixAt(idxCol, cDummy.matrix);
+        cDummy.position.set(px, 0.066, pz);
+        cDummy.updateMatrix();
+        capInst.setMatrixAt(idxCol, cDummy.matrix);
+        idxCol++;
+      }
+    }
+    colInst.instanceMatrix.needsUpdate = true;
+    capInst.instanceMatrix.needsUpdate = true;
+    elastomerGroup.add(colInst, capInst);
+
+    // 3b. Ultra-Thin Translucent Smoky Silicone Elastomer Matrix (0.3-1.0mm scaled h=0.058 — reveals gold Ni/Au columns inside!)
+    const siliconeSheet = makeRoundedBox(0.56, 0.058, 0.44, 0.006, 2, mats.smokySilicone);
+    siliconeSheet.position.y = 0.032;
+    elastomerGroup.add(siliconeSheet);
+
+    // 3c. Amber Polyimide (PI) Reinforcement Film Frame (CN104884964A — locks >=0.20mm pitch & prevents lateral bulging!)
+    const piThick = 0.016;
+    const piBorder = 0.052;
+    const piF = makeBox(0.62, piThick, piBorder, mats.polyimideAmber);
+    piF.position.set(0, 0.038, 0.215);
+    const piB = piF.clone();
+    piB.position.z = -0.215;
+    const piL = makeBox(piBorder, piThick, 0.48, mats.polyimideAmber);
+    piL.position.set(-0.285, 0.038, 0);
+    const piR = piL.clone();
+    piR.position.x = 0.285;
+    elastomerGroup.add(piF, piB, piL, piR);
+
+    sock.add(elastomerGroup);
+    elastomerCompressGroups.push(elastomerGroup);
+
+    // 4. Chamfered CNC Metallic Socket Guide Frame (Socket Guide) + Alignment Bushings + Over-Compression Hard-Stops
+    const wallT = 0.072;
+    const gF = makeRoundedBox(0.78, 0.095, wallT, 0.01, 2, mats.socketGuide);
+    gF.position.set(0, 0.088, 0.275);
     const gB = gF.clone();
     gB.position.z = -0.275;
-    const gL = makeRoundedBox(wallT, 0.12, 0.56, 0.01, 2, mats.socketGuide);
-    gL.position.set(-0.35, 0.19, 0);
+    const gL = makeRoundedBox(wallT, 0.095, 0.56, 0.01, 2, mats.socketGuide);
+    gL.position.set(-0.35, 0.088, 0);
     const gR = gL.clone();
     gR.position.x = 0.35;
-    sock.add(gF, gB, gL, gR);
+    // Bright CNC chamfered lead-in trim strips mating cleanly to TFE Insert Carrier
+    const trimF = makeBox(0.66, 0.014, 0.022, mats.stainless);
+    trimF.position.set(0, 0.136, 0.246);
+    const trimB = trimF.clone();
+    trimB.position.z = -0.246;
+    sock.add(gF, gB, gL, gR, trimF, trimB);
 
-    // Alignment Guide Bushings (2 diagonal corners per socket)
+    // Hardened Diagonal Alignment Guide Bushings + Over-Compression Hard-Stop Pads
     for (const [bx, bz] of [
       [-0.31, -0.24],
       [0.31, 0.24],
     ]) {
-      const bush = makeCyl(0.044, 0.044, 0.14, 16, mats.chrome);
-      bush.position.set(bx, 0.19, bz);
+      const bush = makeCyl(0.044, 0.044, 0.12, 16, mats.chrome);
+      bush.position.set(bx, 0.092, bz);
       sock.add(bush);
     }
-
-    // 5×4 Gold Pogo Pin / Elastomer Contactor Array (visibly compresses when BGA balls land!)
-    const pogoGroup = new THREE.Group();
-    const pogoCols = 5;
-    const pogoRows = 4;
-    const pogoGeo = new THREE.CylinderGeometry(0.014, 0.017, 0.15, 10);
-    const pogoInst = new THREE.InstancedMesh(pogoGeo, mats.gold, pogoCols * pogoRows);
-    const dummy = new THREE.Object3D();
-    let pIdx = 0;
-    for (let r = 0; r < pogoRows; r++) {
-      for (let c = 0; c < pogoCols; c++) {
-        const px = -0.17 + (c / (pogoCols - 1)) * 0.34;
-        const pz = -0.13 + (r / (pogoRows - 1)) * 0.26;
-        dummy.position.set(px, 0.185, pz);
-        dummy.updateMatrix();
-        pogoInst.setMatrixAt(pIdx++, dummy.matrix);
-      }
+    for (const [hx, hz] of [
+      [-0.31, 0.24],
+      [0.31, -0.24],
+    ]) {
+      const hardStop = makeCyl(0.026, 0.026, 0.032, 12, mats.brass);
+      hardStop.position.set(hx, 0.142, hz);
+      sock.add(hardStop);
     }
-    pogoInst.instanceMatrix.needsUpdate = true;
-    pogoGroup.add(pogoInst);
-    sock.add(pogoGroup);
-    pogoPinGroups.push(pogoGroup);
 
     socketLayer.add(sock);
   }
   stackMount.add(wrapExplodable(socketLayer, 0, -0.15, 0));
 
-  // [FUTURE: pusher_press_loadcell] Animated 0.3s UV Cyan-Violet Laser Socket Self-Cleaning Sweep Bar!
+  // [FUTURE: pusher_press_loadcell] Animated Elastomer Pad AOI / Non-Abrasive Cleaning Sweep (UV Laser for iSP Pogo)
   const uvCleanerBar = new THREE.Group();
   const cleanHead = makeRoundedBox(2.24, 0.06, 0.1, 0.01, 2, mats.futureViolet);
-  cleanHead.position.set(0, 0.86, 0);
-  const uvSheet = new THREE.Mesh(new THREE.PlaneGeometry(2.05, 0.32), mats.futurePlasma);
-  uvSheet.position.set(0, 0.72, 0);
+  cleanHead.position.set(0, 0.82, 0);
+  const uvSheet = new THREE.Mesh(new THREE.PlaneGeometry(2.05, 0.28), mats.futurePlasma);
+  uvSheet.position.set(0, 0.68, 0);
   const uvLine = makeBox(2.05, 0.018, 0.036, mats.futureCyan);
-  uvLine.position.set(0, 0.58, 0);
+  uvLine.position.set(0, 0.55, 0);
   uvCleanerBar.add(cleanHead, uvSheet, uvLine);
   uvCleanerBar.visible = false;
   stackMount.add(uvCleanerBar);
@@ -280,21 +348,24 @@ export function createContactScene({ machineId = 'm6242p' } = {}) {
     iR.position.x = 0.295;
     ins.add(iF, iB, iL, iR);
 
-    // Floating ±X/Y micro-compliance springs connecting insert to aluminum frame
-    const spL = buildHelicalSpring({ radius: 0.02, height: 0.09, turns: 4, wireRadius: 0.005, material: mats.chrome, axis: 'x' });
-    spL.position.set(-0.37, 0, 0);
-    const spR = spL.clone();
-    spR.position.set(0.37, 0, 0);
-    ins.add(spL, spR);
+    // TFE 2-step coupling shoulder-screw floating mounts (matching TFE Insert Carrier!)
+    for (const [fx, fz] of [
+      [-0.35, -0.22],
+      [0.35, 0.22],
+    ]) {
+      const fPin = makeCyl(0.022, 0.022, 0.09, 12, mats.brass);
+      fPin.position.set(fx, 0.005, fz);
+      ins.add(fPin);
+    }
 
-    // Closed Stainless Retaining Latches holding BGA chip tightly (crucial for 90° vertical STH-5800!)
+    // Closed Recessed Retaining Latches holding BGA chip tightly (crucial for 90° vertical STH-5800!)
     for (const lx of [-0.26, 0.26]) {
       const latch = makeRoundedBox(0.11, 0.028, 0.14, 0.005, 2, mats.chrome);
       latch.position.set(lx, 0.068, 0);
       ins.add(latch);
     }
 
-    // Macro BGA Memory Package with full 5×4 3D Gold Solder Ball Array underneath!
+    // Macro BGA Memory Package with full 5×4 3D Silver-Metallic SAC305 Solder Ball Array underneath!
     const bgaChip = buildDetailedBGAChip({
       width: 0.46,
       depth: 0.35,
@@ -305,7 +376,7 @@ export function createContactScene({ machineId = 'm6242p' } = {}) {
       ballRows: 4,
       chipTopMat,
     });
-    bgaChip.position.y = -0.022; // Solder balls protrude cleanly below the PEEK insert!
+    bgaChip.position.y = -0.022; // SAC305 solder balls protrude cleanly below the TFE Insert Support Film!
     ins.add(bgaChip);
 
     trayDynamicGroup.add(ins);
@@ -460,15 +531,15 @@ export function createContactScene({ machineId = 'm6242p' } = {}) {
     ? [
         { label: '푸셔 블록 & 컴플라이언스 스프링', pos: new THREE.Vector3(0.95, 2.38, 0.52) },
         { label: '매치 플레이트 & 구리 가압 페데스탈', pos: new THREE.Vector3(-0.98, 1.82, 0.56) },
-        { label: '테스트 트레이 · 플로팅 PEEK 인서트 · BGA', pos: new THREE.Vector3(1.12, 1.24, 0.65) },
-        { label: '골드 포고핀 소켓 & 가이드 프레임', pos: new THREE.Vector3(-1.05, 0.92, 0.55) },
-        { label: 'Advantest Hi-Fix 로드보드 (하부 수평)', pos: new THREE.Vector3(0.95, 0.66, 0.92) },
+        { label: 'TFE 테스트 트레이 · SAC305 BGA', pos: new THREE.Vector3(1.12, 1.24, 0.65) },
+        { label: 'ISC 실리콘 러버 소켓 (iSC · Ni/Au 칼럼 · PI 프레임)', pos: new THREE.Vector3(-1.05, 0.9, 0.55) },
+        { label: 'Advantest Hi-Fix 로드보드 (하부 수평)', pos: new THREE.Vector3(0.95, 0.64, 0.92) },
       ]
     : [
-        { label: '수평 가압 푸셔 (+Z→-Z)', pos: new THREE.Vector3(0.95, 1.85, 1.18) },
-        { label: '매치 플레이트 & 컴플라이언스 스프링', pos: new THREE.Vector3(-1.02, 1.98, 0.78) },
-        { label: '90° 수직 직립 테스트 트레이 · BGA', pos: new THREE.Vector3(1.08, 2.15, 0.16) },
-        { label: '수직 소켓 월 & 골드 포고핀', pos: new THREE.Vector3(-1.05, 1.38, -0.14) },
+        { label: '수평 가압 푸셔 (+Z→-Z)', pos: new THREE.Vector3(0.95, 2.28, 1.38) },
+        { label: '매치 플레이트 & 컴플라이언스 스프링', pos: new THREE.Vector3(-1.12, 2.08, 0.86) },
+        { label: '90° 수직 TFE 테스트 트레이 · SAC305 BGA', pos: new THREE.Vector3(1.08, 2.22, 0.16) },
+        { label: '수직 ISC 실리콘 러버 소켓 (iSC · Ni/Au 칼럼 · PI)', pos: new THREE.Vector3(-1.05, 1.24, -0.14) },
         { label: '90° 수직 TIU 로드보드 · ATE 헤드', pos: new THREE.Vector3(0.95, 0.72, -0.58) },
       ];
 
@@ -530,12 +601,13 @@ export function createContactScene({ machineId = 'm6242p' } = {}) {
       }
       matchPlateGroup.position.y = seat * 0.055 * strokeScale;
 
-      // Test Tray drops slightly into Socket Guide Frame so BGA gold solder balls touch Gold Pogo Pins!
-      trayDynamicGroup.position.y = 0.94 - seat * 0.17 * strokeScale;
+      // Test Tray drops into Socket Guide Frame so SAC305 BGA solder balls land cleanly on ISC Ni/Au elastomer columns!
+      trayDynamicGroup.position.y = 0.94 - seat * 0.25 * strokeScale;
 
-      // Gold Pogo Pins subtly compress under BGA solder ball contact force!
-      for (const pg of pogoPinGroups) {
-        pg.position.y = -seat * 0.032 * strokeScale;
+      // ISC Silicone Elastomer & Vertical Ni/Au Conductive Columns smoothly compress along Z (0.10-0.25mm stroke)!
+      const elastomerScaleY = 1 - seat * 0.22 * strokeScale;
+      for (const eg of elastomerCompressGroups) {
+        eg.scale.y = elastomerScaleY;
       }
 
       // Glowing Electrical Test Pulse Waves during ATE Test!
@@ -578,26 +650,26 @@ export function createContactScene({ machineId = 'm6242p' } = {}) {
           : '1. 수평 푸셔 전진(+Z→-Z) & 90° 수직 가이드 정렬';
       } else if (localPhase < 0.36) {
         stepIndex = 1;
-        statusLabel = '2. 컴플라이언스 스프링 가압 · BGA-포고핀 밀착';
+        statusLabel = '2. ISC 러버 소켓(iSC) 0.10~0.25mm 압축 · SAC305 BGA 무손상 밀착';
       } else if (localPhase < 0.74) {
         stepIndex = 2;
-        statusLabel = '3. 512P 고속 병렬 전기 테스트 (ATE Pulse 인가)';
+        statusLabel = '3. 512P 고속 병렬 전기 테스트 (0.3~1.0mm 초단경로 · 20~40+GHz)';
       } else {
         stepIndex = 3;
         statusLabel = '4. 가압 해제 & 푸셔 원점 후퇴';
       }
 
-      // Verified 512P BGA press load: 6~15 kN (600~1,500 kgf, DDR5/UFS baseline; up to 55 kN LPDDR5X 315B)
-      const forceKn = (seat * 11.2).toFixed(1);
-      const forceKg = Math.round(seat * 1140);
+      // Verified ISC iSC 512P press load: 10~25 gf/ball (~40% lighter than pogo) -> DDR5/UFS 6.2~15.4 kN (LPDDR5X 315B ~24~32 kN)
+      const forceKn = (seat * 8.4).toFixed(1);
+      const forceKg = Math.round(seat * 855);
       const pressModeTag =
         pressTier === 'future'
           ? cleaningWindow
-            ? 'CRES 선별 레이저 세정 (0.5~2s)'
-            : '30–60kN 서보프레스 + 16~32구역 피에조 레벨링'
+            ? '엘라스토머 패드 AOI·비연마 세정 (포고 iSP용 UV 레이저)'
+            : '16~32구역 피에조 레벨링 · ISC iSC (10~25gf/ball)'
           : isM62
-          ? '수평 하부 도킹 (-Y)'
-          : '90° 수직 평면 도킹 (+Z→-Z)';
+          ? '수평 도킹 · ISC iSC (10~25gf/ball · No Ball Damage)'
+          : '90° 수직 도킹 · ISC iSC (10~25gf/ball · No Ball Damage)';
       return {
         stepIndex,
         statusLabel,

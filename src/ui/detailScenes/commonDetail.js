@@ -75,6 +75,26 @@ export function createDetailMaterials(machineId = 'm6242p') {
       metalness: 0.94,
       roughness: 0.16,
     }),
+    solderSac305: new THREE.MeshStandardMaterial({
+      color: 0xd4dde8,
+      metalness: 0.9,
+      roughness: 0.18,
+    }),
+    smokySilicone: new THREE.MeshPhysicalMaterial({
+      color: 0x453220,
+      metalness: 0.04,
+      roughness: 0.28,
+      transparent: true,
+      opacity: 0.44,
+      depthWrite: false,
+    }),
+    polyimideAmber: new THREE.MeshStandardMaterial({
+      color: 0xd97706,
+      emissive: new THREE.Color(0x78350f),
+      emissiveIntensity: 0.16,
+      metalness: 0.18,
+      roughness: 0.24,
+    }),
     copper: new THREE.MeshStandardMaterial({
       color: 0xc97438,
       metalness: 0.86,
@@ -373,7 +393,7 @@ export function createCarrierTagTexture(machineId = 'm6242p') {
 
   ctx.fillStyle = '#475569';
   ctx.font = '700 20px "Consolas", monospace';
-  ctx.fillText(isM62 ? 'PEEK FLOAT · -55/+125°C' : 'PEEK FLOAT · -60/+160°C', 196, 86);
+  ctx.fillText(isM62 ? 'TFE COK · -55/+125°C' : 'TFE COK · -60/+160°C', 196, 86);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -443,7 +463,7 @@ export function createDetailedPcbTexture(machineId = 'm6242p') {
 /**
  * Builds a realistic FBGA / BGA semiconductor memory package with epoxy mold cap,
  * laser-marked top face, green PCB substrate rim, optional BIN indicator cap,
- * and a 3D gold solder ball grid array underneath.
+ * and a 3D silver-metallic SAC305 (Sn-Ag-Cu) solder ball grid array underneath.
  */
 export function buildDetailedBGAChip({
   width = 0.34,
@@ -487,12 +507,12 @@ export function buildDetailedBGAChip({
     group.add(pin1);
   }
 
-  // 3D Gold / Tin-Silver Solder Ball Grid Array underneath!
+  // 3D Silver-Metallic SAC305 (Sn-Ag-Cu) Solder Ball Grid Array underneath!
   if (showBalls) {
     const ballRadius = Math.min(width / (ballCols * 3.1), depth / (ballRows * 3.1), 0.022);
     const ballGeo = new THREE.SphereGeometry(ballRadius, 10, 8);
     const count = ballCols * ballRows;
-    const inst = new THREE.InstancedMesh(ballGeo, mats.gold, count);
+    const inst = new THREE.InstancedMesh(ballGeo, mats.solderSac305 || mats.chrome, count);
     const dummy = new THREE.Object3D();
     let idx = 0;
     const spanX = width * 0.76;

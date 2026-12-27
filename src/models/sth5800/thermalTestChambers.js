@@ -501,7 +501,7 @@ export function buildTestSiteChamberModule(sharedMaterials, disposables) {
     group.add(pin);
   }
 
-  // True 512-site (32 x 16 = 512) VERTICAL InstancedMesh Gold Socket Matrix (1 draw call, facing +Z!)
+  // True 512-site (32 x 16 = 512) VERTICAL InstancedMesh Gold Ni/Au Conductive Particle Column Matrix (1 draw call, facing +Z!)
   const SOCK_COLS = 32;
   const SOCK_ROWS = 16;
   const SOCK_COUNT = SOCK_COLS * SOCK_ROWS;
@@ -532,6 +532,64 @@ export function buildTestSiteChamberModule(sharedMaterials, disposables) {
   socketsInst.instanceMatrix.needsUpdate = true;
   if (socketsInst.instanceColor) socketsInst.instanceColor.needsUpdate = true;
   group.add(socketsInst);
+
+  // --- Authentic ISC `iSC` Conductive Silicone Rubber Socket Layers (`KR101366171B1`, `CN104884964A`) ---
+  const iscSocketGroup = new THREE.Group();
+  iscSocketGroup.name = 'test-site-isc-silicone-socket';
+
+  // 1. Low-profile vertical Translucent Smoky Silicone Elastomer Sheet embedding the 512P Ni/Au columns
+  const smokySiliconeMat = new THREE.MeshPhysicalMaterial({
+    color: 0x3b2f26,
+    roughness: 0.42,
+    metalness: 0.04,
+    transparent: true,
+    opacity: 0.50,
+    depthWrite: false,
+  });
+  disposables.materials.push(smokySiliconeMat);
+  const siliconeSheet = new THREE.Mesh(new THREE.BoxGeometry(0.476, 0.286, 0.011), smokySiliconeMat);
+  siliconeSheet.name = 'isc-silicone-elastomer-sheet';
+  siliconeSheet.position.set(0, 1.38, -0.8155);
+  iscSocketGroup.add(siliconeSheet);
+
+  // 2. Amber Polyimide (PI) Reinforcement Film Border locking pitch & preventing lateral elastomer bulge
+  const polyimideMat = new THREE.MeshStandardMaterial({
+    color: 0xd97706,
+    emissive: new THREE.Color(0x78350f),
+    emissiveIntensity: 0.18,
+    roughness: 0.28,
+    metalness: 0.14,
+  });
+  disposables.materials.push(polyimideMat);
+  for (const sy of [-0.151, 0.151]) {
+    const piH = helpers.makeBox(0.520, 0.026, 0.008, polyimideMat);
+    piH.position.set(0, 1.38 + sy, -0.811);
+    iscSocketGroup.add(piH);
+  }
+  for (const sx of [-0.247, 0.247]) {
+    const piV = helpers.makeBox(0.026, 0.278, 0.008, polyimideMat);
+    piV.position.set(sx, 1.38, -0.811);
+    iscSocketGroup.add(piV);
+  }
+
+  // 3. Chamfered CNC Metallic Socket Guide Perimeter Frame + Over-Compression Hard-Stop Bushings
+  for (const sy of [-0.175, 0.175]) {
+    const gH = helpers.makeRoundedBox(0.576, 0.032, 0.020, 0.004, 2, sharedMaterials.machinedStainless);
+    gH.position.set(0, 1.38 + sy, -0.806);
+    iscSocketGroup.add(gH);
+  }
+  for (const sx of [-0.272, 0.272]) {
+    const gV = helpers.makeRoundedBox(0.032, 0.320, 0.020, 0.004, 2, sharedMaterials.machinedStainless);
+    gV.position.set(sx, 1.38, -0.806);
+    iscSocketGroup.add(gV);
+  }
+  for (const [bx, by] of [[-0.25, 1.24], [0.25, 1.24], [-0.25, 1.52], [0.25, 1.52]]) {
+    const bush = helpers.makeCyl(0.015, 0.016, 0.018, 12, sharedMaterials.polishedChrome);
+    bush.rotation.x = Math.PI / 2;
+    bush.position.set(bx, by, -0.804);
+    iscSocketGroup.add(bush);
+  }
+  group.add(iscSocketGroup);
 
   // --- 90° Vertical Tilt / Flipper Carrier Cradle (rotates incoming tray upright for Vertical Contact) ---
   for (const tx of [-0.34, 0.34]) {

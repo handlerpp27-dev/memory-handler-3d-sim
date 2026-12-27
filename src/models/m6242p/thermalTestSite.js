@@ -423,7 +423,70 @@ export function buildTestSiteContact(sharedMaterials) {
     }
   }
 
-  // 512P Precision Socket Matrix (16 rows × 32 cols = 512 sockets matched to unified 0.50m×0.32m tray!)
+  // ---------------------------------------------------------------------------
+  // Authentic ISC `iSC` Conductive Silicone Rubber Socket (512P Horizontal Matrix)
+  // Layers: Hi-Fix ENIG PCB -> Translucent Smoky Silicone Elastomer -> 32×16 Vertical
+  // Gold Ni/Au Conductive Columns -> Amber Polyimide (PI) Reinforcement Border ->
+  // Chamfered CNC Metallic Socket Guide Frame + Hardened Alignment Bushings
+  // ---------------------------------------------------------------------------
+  const iscSocketGroup = new THREE.Group();
+  iscSocketGroup.name = 'ISC_iSC_512P_Rubber_Socket';
+
+  // 1. Translucent Smoky Silicone Elastomer Sheet (0.3-1.0mm scaled low-profile elastomer matrix)
+  const smokySiliconeMat = new THREE.MeshStandardMaterial({
+    color: 0x3b2f26,
+    roughness: 0.42,
+    metalness: 0.05,
+    transparent: true,
+    opacity: 0.62,
+    depthWrite: false,
+  });
+  ownedMaterials.push(smokySiliconeMat);
+  const siliconeSheet = helpers.makeRoundedBox(0.465, 0.015, 0.285, 0.003, 2, smokySiliconeMat);
+  siliconeSheet.position.set(0, 1.003, cz);
+  iscSocketGroup.add(siliconeSheet);
+
+  // 2. Amber Polyimide (PI) Reinforcement Border locking fine pitch & preventing lateral bulge
+  const polyimideAmberMat = new THREE.MeshStandardMaterial({
+    color: 0xd97706,
+    emissive: new THREE.Color(0x78350f),
+    emissiveIntensity: 0.22,
+    roughness: 0.28,
+    metalness: 0.14,
+  });
+  ownedMaterials.push(polyimideAmberMat);
+  for (const dz of [-0.152, 0.152]) {
+    const piLong = helpers.makeBox(0.505, 0.016, 0.020, polyimideAmberMat);
+    piLong.position.set(0, 1.004, cz + dz);
+    iscSocketGroup.add(piLong);
+  }
+  for (const dx of [-0.242, 0.242]) {
+    const piShort = helpers.makeBox(0.020, 0.016, 0.284, polyimideAmberMat);
+    piShort.position.set(dx, 1.004, cz);
+    iscSocketGroup.add(piShort);
+  }
+
+  // 3. Chamfered CNC Metallic Socket Guide Perimeter Frame + Hardened Corner Alignment Bushings
+  for (const dz of [-0.175, 0.175]) {
+    const guideLong = helpers.makeRoundedBox(0.556, 0.026, 0.026, 0.005, 2, sharedMaterials.machinedStainless);
+    guideLong.position.set(0, 1.012, cz + dz);
+    iscSocketGroup.add(guideLong);
+  }
+  for (const dx of [-0.265, 0.265]) {
+    const guideShort = helpers.makeRoundedBox(0.026, 0.026, 0.324, 0.005, 2, sharedMaterials.machinedStainless);
+    guideShort.position.set(dx, 1.012, cz);
+    iscSocketGroup.add(guideShort);
+  }
+  for (const bx of [-0.252, 0.252]) {
+    for (const bz of [-0.162, 0.162]) {
+      const bushing = helpers.makeCyl(0.009, 0.009, 0.030, 12, sharedMaterials.structuralCharcoal);
+      bushing.position.set(bx, 1.015, cz + bz);
+      iscSocketGroup.add(bushing);
+    }
+  }
+  group.add(iscSocketGroup);
+
+  // 4. 512P Vertically Magnetic-Aligned Ni/Au Conductive Particle Column Matrix (32×16 = 512 sites)
   const cols = 32;
   const rows = 16;
   const totalSites = cols * rows;
