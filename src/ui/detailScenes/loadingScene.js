@@ -13,6 +13,7 @@ import {
   buildSmcValveBank,
   buildArticulatedDragChain,
   buildAutoTeachCameraPod,
+  buildMagLevDeck,
   buildDioramaPedestal,
   wrapExplodable,
   applyExplodeFactor,
@@ -22,14 +23,12 @@ import {
 
 /**
  * Zone 2: 로딩부 (OEM 2×4 = 8-Plunger Variable-Pitch Gang Picker + Dual Vision Auto-Teaching + Test Tray Loading)
- * - Left: JEDEC Customer Tray (2×4 tight pitch)
- * - Center: Deck-Mounted Bottom-Up Telecentric Vision Station (dual blue/red coaxial dome LED + scan crosshair)
- * - Right: Bright Metallic 512P Test Tray Carrier (2×4 Floating PEEK Inserts + Animated Latch Openers)
- * - Overhead:
- *   * M6242P: Crimson Complex Arm + Replace Unit (SH4-913993) brass scissor linkage + gold optical scale + Ionizer Kit
- *   * STH-5800: Cobalt Linear-Motor Portal (exposed copper/dark magnet stator track) + pneumatic pitch cylinder & cam rails + Ionizer Bar
- *   * Both: 2×4 = 8 spring-compliance Z-plungers, 8-channel top SMC solenoid valve bank (orange override tabs),
- *     fanned alternating blue/black pneumatic hoses, articulated ribbed U-loop drag-chain, and head-mounted Downward Auto-Teach Camera + Green Laser!
+ * Live 4-Tier Mechatronics Hardware Morphing (removed / baseline / available / future):
+ *  - gantry_drive: belt-stepper vs OEM vs emerald coreless linear motor vs violet-cyan 6-DOF MagLev deck & hovering head!
+ *  - nozzle_z_pitch: chunky pneumatic Z cylinders (locked pitch) vs OEM vs emerald VCM coils vs violet µN smart piezo tips!
+ *  - vacuum_valve_sensor: single grey shared switch vs OEM SMC bank vs emerald MEMS bar vs 0.4ms nozzle-tip piezo collars!
+ *  - preciser_align: hidden (or emerald DIRECT BYPASS chevrons with fast vision) vs OEM vs ESD white ceramic vs 6-DOF holo grid!
+ *  - vision_autoteach: hidden cover + red manual-jig tag vs OEM vs 200fps emerald strobe vs AI 3D violet volumetric scan + NPU!
  */
 export function createLoadingScene({ machineId = 'm6242p' } = {}) {
   const isM62 = machineId === 'm6242p';
@@ -38,14 +37,19 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
   const chipTopMat = new THREE.MeshStandardMaterial({ map: chipTex, roughness: 0.34, metalness: 0.16 });
 
   const root = new THREE.Group();
-  root.add(buildDioramaPedestal(3.48, 0));
+  root.add(buildDioramaPedestal(3.52, 0));
 
   // Rigid machine deck plate
-  const deck = makeRoundedBox(4.9, 0.14, 1.98, 0.025, 3, mats.chassisDark);
+  const deck = makeRoundedBox(4.94, 0.14, 2.02, 0.025, 3, mats.chassisDark);
   deck.position.set(0, 0.07, 0);
   root.add(deck);
 
-  // Tight JEDEC vs Wide Test Tray pitch (both X and Z expand!)
+  // [FUTURE: gantry_drive] Illuminated Violet-Cyan 6-DOF MagLev Planar Stator Deck across working plane!
+  const magLevDeck = buildMagLevDeck({ width: 4.78, depth: 1.88, y: 0.155, mats });
+  magLevDeck.visible = false;
+  root.add(magLevDeck);
+
+  // Tight JEDEC vs Wide Test Tray pitch
   const tightPitchX = 0.35;
   const widePitchX = 0.43;
   const tightPitchZ = 0.265;
@@ -75,20 +79,30 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
   jedecStage.add(jedecTray);
   root.add(wrapExplodable(jedecStage, -0.42, 0, 0.22));
 
-  // === STATION 2 (CENTER, X = 0): Deck-Mounted Bottom-Up Telecentric Vision Alignment Station ===
+  // === STATION 2 (CENTER, X = 0): Vision Alignment Station + Preciser (Set Plate) Tier Modules ===
   const visionGroup = new THREE.Group();
   const visionHousing = makeRoundedBox(0.92, 0.36, 1.38, 0.02, 2, mats.chassisDark);
   visionHousing.position.set(0, 0.32, 0);
   visionGroup.add(visionHousing);
 
-  // Optical cooling louvers on front face of vision housing
+  // [REMOVED: vision_autoteach] Bare dark cover plate + red manual-jig warning tag
+  const visionRemovedCover = new THREE.Group();
+  const blankPlate = makeRoundedBox(0.84, 0.05, 1.28, 0.01, 2, mats.removedGrey);
+  blankPlate.position.set(0, 0.52, 0);
+  const redJigLed = makeRoundedBox(0.32, 0.04, 0.12, 0.008, 2, mats.removedWarn);
+  redJigLed.position.set(0, 0.56, 0.42);
+  visionRemovedCover.add(blankPlate, redJigLed);
+  visionRemovedCover.visible = false;
+  visionGroup.add(visionRemovedCover);
+
+  // Active Vision Optics Group (baseline / available / future)
+  const visionOpticsGroup = new THREE.Group();
   for (let i = 0; i < 4; i++) {
     const slot = makeBox(0.56, 0.022, 0.03, mats.darkMatte);
     slot.position.set(0, 0.22 + i * 0.055, 0.69);
-    visionGroup.add(slot);
+    visionOpticsGroup.add(slot);
   }
 
-  // Dual upward-looking Telecentric Camera Lens barrels (matching 2 columns of gang head!)
   const ringLedMat = mats.ledCyan.clone();
   const redRingMat = mats.ledRed.clone();
   redRingMat.emissiveIntensity = 0.75;
@@ -98,24 +112,21 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
     camBarrel.position.set(lx, 0.54, 0);
     const camLens = makeCyl(0.1, 0.1, 0.036, 20, mats.glassClear);
     camLens.position.set(lx, 0.68, 0);
-    visionGroup.add(camBarrel, camLens);
+    visionOpticsGroup.add(camBarrel, camLens);
   }
 
-  // Dual Coaxial Blue + Red Dome Ring LEDs
   const ringBlue = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.028, 12, 36), ringLedMat);
   ringBlue.rotation.x = Math.PI / 2;
   ringBlue.position.set(0, 0.685, 0);
   const ringRed = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.018, 10, 32), redRingMat);
   ringRed.rotation.x = Math.PI / 2;
   ringRed.position.set(0, 0.665, 0);
-  visionGroup.add(ringBlue, ringRed);
+  visionOpticsGroup.add(ringBlue, ringRed);
 
-  // Recessed AR Optical Glass Window
   const scanWindow = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.02, 1.24), mats.glassClear);
   scanWindow.position.set(0, 0.72, 0);
-  visionGroup.add(scanWindow);
+  visionOpticsGroup.add(scanWindow);
 
-  // Animated Cyan Laser Crosshair + Upward Optical FOV Projection Frustum
   const scanMat = new THREE.MeshBasicMaterial({
     color: 0x38bdf8,
     transparent: true,
@@ -138,7 +149,90 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
   });
   const scanCone = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.24, 0.62, 24, 1, true), scanConeMat);
   scanCone.position.set(0, 1.04, 0);
-  visionGroup.add(scanCrossX, scanCrossZ, scanCone);
+  visionOpticsGroup.add(scanCrossX, scanCrossZ, scanCone);
+
+  // [AVAILABLE: vision_autoteach] 200fps CoaXPress Emerald Strobe Ring-Lights + Rapid Scan Sheet
+  const visionAvailExtras = new THREE.Group();
+  const strobeRing = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.024, 10, 36), mats.availGlow);
+  strobeRing.rotation.x = Math.PI / 2;
+  strobeRing.position.set(0, 0.735, 0);
+  const rapidSweepSheet = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.48), mats.availLaserSheet);
+  rapidSweepSheet.position.set(0, 0.98, 0);
+  visionAvailExtras.add(strobeRing, rapidSweepSheet);
+  visionAvailExtras.visible = false;
+  visionOpticsGroup.add(visionAvailExtras);
+
+  // [FUTURE: vision_autoteach] AI Edge 3D Volumetric Violet-Cyan Scan Planes + Holographic Defect Wireframe + Edge NPU Pod!
+  const visionFutureExtras = new THREE.Group();
+  const npuPod = makeRoundedBox(0.34, 0.22, 0.26, 0.018, 2, mats.futureViolet);
+  npuPod.position.set(0, 0.36, 0.78);
+  const npuLed = makeBox(0.26, 0.04, 0.02, mats.futureCyan);
+  npuLed.position.set(0, 0.4, 0.915);
+  const volPlane1 = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.68), mats.futureHoloViolet);
+  volPlane1.position.set(0, 1.06, 0);
+  const volPlane2 = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.68), mats.futurePlasma);
+  volPlane2.rotation.y = Math.PI / 2;
+  volPlane2.position.set(0, 1.06, 0);
+  // Floating wireframe AI bounding-box defect hologram
+  const holoWireGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(0.76, 0.34, 1.16));
+  const holoWireMat = new THREE.LineBasicMaterial({ color: 0xa78bfa, transparent: true, opacity: 0.9 });
+  const aiHoloBox = new THREE.LineSegments(holoWireGeo, holoWireMat);
+  aiHoloBox.position.set(0, 1.12, 0);
+  visionFutureExtras.add(npuPod, npuLed, volPlane1, volPlane2, aiHoloBox);
+  visionFutureExtras.visible = false;
+  visionOpticsGroup.add(visionFutureExtras);
+
+  visionGroup.add(visionOpticsGroup);
+
+  // --- Preciser (Set Plate) Hardware Mounted at Station 2 Front Deck ---
+  // Baseline metallic Set Plate
+  const preciserBasePlate = new THREE.Group();
+  const setPlateMetal = makeRoundedBox(0.84, 0.06, 0.32, 0.01, 2, mats.brushedAlum);
+  setPlateMetal.position.set(0, 0.74, 0.74);
+  for (let i = 0; i < 4; i++) {
+    const pocket = makeBox(0.15, 0.024, 0.2, mats.chassisDark);
+    pocket.position.set(-0.27 + i * 0.18, 0.775, 0.74);
+    preciserBasePlate.add(pocket);
+  }
+  preciserBasePlate.add(setPlateMetal);
+  visionGroup.add(preciserBasePlate);
+
+  // [AVAILABLE: preciser_align] White ESD Ceramic Preciser + Emerald-Cyan Ionizer Aura
+  const preciserCeramic = new THREE.Group();
+  const cerPlate = makeRoundedBox(0.86, 0.065, 0.34, 0.012, 2, mats.ceramicWhite);
+  cerPlate.position.set(0, 0.74, 0.74);
+  const ionAura = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.36), mats.availLaserSheet);
+  ionAura.rotation.x = -Math.PI / 2;
+  ionAura.position.set(0, 0.785, 0.74);
+  preciserCeramic.add(cerPlate, ionAura);
+  preciserCeramic.visible = false;
+  visionGroup.add(preciserCeramic);
+
+  // [REMOVED + Fast Vision Synergy: preciser_align] Glowing Emerald "DIRECT BYPASS" Flow Chevrons!
+  const preciserBypassChevrons = new THREE.Group();
+  const chevGeo = new THREE.ConeGeometry(0.085, 0.18, 4);
+  chevGeo.rotateZ(-Math.PI / 2);
+  const bypassCones = [];
+  for (let i = 0; i < 4; i++) {
+    const cone = new THREE.Mesh(chevGeo, mats.availGlow);
+    cone.position.set(-0.48 + i * 0.32, 0.88, 0.62);
+    preciserBypassChevrons.add(cone);
+    bypassCones.push(cone);
+  }
+  preciserBypassChevrons.visible = false;
+  visionGroup.add(preciserBypassChevrons);
+
+  // [FUTURE: preciser_align] Floating 6-DOF Violet-Cyan Holographic Virtual Alignment Grid!
+  const preciserHoloGrid = new THREE.Group();
+  const holoGridHelper = new THREE.GridHelper(1.18, 8, 0x22d3ee, 0xa78bfa);
+  holoGridHelper.position.set(0, 0.92, 0);
+  const holoRing = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.014, 8, 36), mats.futureCyan);
+  holoRing.rotation.x = Math.PI / 2;
+  holoRing.position.set(0, 0.92, 0);
+  preciserHoloGrid.add(holoGridHelper, holoRing);
+  preciserHoloGrid.visible = false;
+  visionGroup.add(preciserHoloGrid);
+
   root.add(wrapExplodable(visionGroup, 0, -0.15, 0.35));
 
   // === STATION 3 (RIGHT, X = +1.64): Metallic 512P Test Tray (2×4 PEEK Inserts + Animated Latch Opener) ===
@@ -171,7 +265,6 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
   const testTrayGroup = new THREE.Group();
   const trayY = 0.56;
 
-  // Bright anodized aluminum 512P carrier frame
   const fL = makeRoundedBox(0.1, 0.085, 1.72, 0.012, 2, mats.brightAlum);
   fL.position.set(testTrayX - 0.58, trayY, 0);
   const fR = fL.clone();
@@ -183,7 +276,6 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
   const brandStripe = makeBox(1.16, 0.025, 0.032, mats.brandAccent);
   brandStripe.position.set(testTrayX, trayY + 0.044, 0.82);
 
-  // Corner gold fiducial alignment target for Head-Mounted Auto-Teach Green Laser!
   const fiducialRing = new THREE.Mesh(new THREE.RingGeometry(0.024, 0.044, 18), mats.gold);
   fiducialRing.rotation.x = -Math.PI / 2;
   fiducialRing.position.set(testTrayX + 0.42, trayY + 0.046, 0.64);
@@ -235,13 +327,14 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
   }
   root.add(wrapExplodable(testTrayGroup, 0.38, 0.14, 0.18));
 
-  // === 4. Overhead OEM Portal Gantry + Linear-Motor Stator / Replace Unit + Drag-Chain + Ionizer Bar ===
+  // === 4. Overhead OEM Portal Gantry (Hidden cleanly in Future MagLev Mode!) ===
   const gantryGroup = new THREE.Group();
+  const mechanicalPortalStructure = new THREE.Group();
 
   for (const gx of [-2.26, 2.26]) {
     const col = makeRoundedBox(0.16, 2.52, 0.22, 0.018, 2, mats.chassisDark);
     col.position.set(gx, 1.32, -0.8);
-    gantryGroup.add(col);
+    mechanicalPortalStructure.add(col);
   }
 
   const mainBeam = makeRoundedBox(4.72, 0.26, 0.28, 0.02, 2, isM62 ? mats.chassisLight : mats.brushedAlum);
@@ -249,7 +342,6 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
   const beamStripe = makeBox(4.62, 0.048, 0.29, mats.brandAccent);
   beamStripe.position.set(0, 2.55, -0.78);
 
-  // Twin Chrome LM Guide Rails + Gold Optical Linear Scale Strip!
   const railTop = buildLinearRail({ length: 4.44, width: 0.065, height: 0.045, mats });
   railTop.position.set(0, 2.52, -0.65);
   railTop.rotation.x = Math.PI / 2;
@@ -258,19 +350,38 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
   railBot.rotation.x = Math.PI / 2;
   const goldScale = makeBox(4.36, 0.022, 0.012, mats.gold);
   goldScale.position.set(0, 2.43, -0.635);
-  gantryGroup.add(mainBeam, beamStripe, railTop, railBot, goldScale);
+  mechanicalPortalStructure.add(mainBeam, beamStripe, railTop, railBot, goldScale);
 
-  // Machine-Specific Drive Hardware along Main Beam!
+  // [REMOVED: gantry_drive] Simple Matte Belt-Stepper Block + Amber Warning Beacon
+  const gantryRemovedGroup = new THREE.Group();
+  const stepperBox = makeRoundedBox(0.42, 0.28, 0.32, 0.016, 2, mats.removedGrey);
+  stepperBox.position.set(-2.32, 2.46, -0.78);
+  const beltBand = makeBox(4.3, 0.055, 0.035, mats.rubberBlack);
+  beltBand.position.set(0, 2.44, -0.62);
+  const warnBeacon = makeCyl(0.055, 0.055, 0.14, 14, mats.ledAmber);
+  warnBeacon.position.set(-2.32, 2.68, -0.78);
+  gantryRemovedGroup.add(stepperBox, beltBand, warnBeacon);
+  gantryRemovedGroup.visible = false;
+  mechanicalPortalStructure.add(gantryRemovedGroup);
+
+  // [AVAILABLE: gantry_drive] Glowing Emerald Coreless Linear-Motor Stator Track + Emerald Drive LEDs!
+  const gantryAvailGroup = new THREE.Group();
+  const emTrack = makeBox(4.36, 0.095, 0.036, mats.availEmerald);
+  emTrack.position.set(0, 2.43, -0.632);
+  const emGlowStrip = makeBox(4.48, 0.032, 0.024, mats.availGlow);
+  emGlowStrip.position.set(0, 2.6, -0.65);
+  gantryAvailGroup.add(emTrack, emGlowStrip);
+  gantryAvailGroup.visible = false;
+  mechanicalPortalStructure.add(gantryAvailGroup);
+
   if (isM62) {
-    // Advantest M6242P: Servo Motor + Brake Housing + Ball-Screw Shaft
     const servo = makeRoundedBox(0.32, 0.2, 0.2, 0.02, 2, mats.chassisDark);
     servo.position.set(-2.46, 2.46, -0.78);
     const brake = makeCyl(0.085, 0.085, 0.14, 16, mats.darkMatte);
     brake.rotation.z = Math.PI / 2;
     brake.position.set(-2.22, 2.46, -0.78);
-    gantryGroup.add(servo, brake);
+    mechanicalPortalStructure.add(servo, brake);
   } else {
-    // SEMES STH-5800: Exposed Alternating Copper/Dark Linear-Motor Magnet Stator Track!
     const poleCount = 26;
     const poleGeo = new THREE.BoxGeometry(0.11, 0.075, 0.028);
     const copperInst = new THREE.InstancedMesh(poleGeo, mats.copper, poleCount);
@@ -281,22 +392,21 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
       copperInst.setMatrixAt(i, pDummy.matrix);
     }
     copperInst.instanceMatrix.needsUpdate = true;
-    gantryGroup.add(copperInst);
+    mechanicalPortalStructure.add(copperInst);
   }
 
-  // Overhead ESD Ionizer Bar (SH4-913885 on M6242P / SEMES Ionizer Bar on STH-5800)
+  // Overhead ESD Ionizer Bar
   const ionizerBar = makeRoundedBox(4.1, 0.065, 0.075, 0.012, 2, mats.chassisLight);
   ionizerBar.position.set(0, 2.38, 0.82);
   const ionLed = makeBox(0.24, 0.025, 0.08, mats.ledGreen);
   ionLed.position.set(-1.75, 2.38, 0.82);
-  gantryGroup.add(ionizerBar, ionLed);
+  mechanicalPortalStructure.add(ionizerBar, ionLed);
   for (let i = 0; i < 12; i++) {
     const pin = makeCyl(0.008, 0.003, 0.04, 8, mats.chrome);
     pin.position.set(-1.65 + i * 0.3, 2.33, 0.82);
-    gantryGroup.add(pin);
+    mechanicalPortalStructure.add(pin);
   }
 
-  // Articulated Ribbed U-Loop Cable Drag-Chain riding on top of mainBeam!
   const dragChain = buildArticulatedDragChain({
     xMin: -2.2,
     xMax: 2.2,
@@ -307,20 +417,22 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
     linkCount: 30,
     mats,
   });
-  gantryGroup.add(dragChain.mesh);
+  mechanicalPortalStructure.add(dragChain.mesh);
+  gantryGroup.add(mechanicalPortalStructure);
 
   // Moving X-Carriage + Y-Arm + 2×4 (8-Plunger) Gang Picker Head
   const pickerCarriage = new THREE.Group();
+  const carriageMechArm = new THREE.Group();
   const carriageBlock = makeRoundedBox(0.62, 0.36, 0.34, 0.02, 2, mats.chassisDark);
   carriageBlock.position.set(0, 2.44, -0.58);
-  pickerCarriage.add(carriageBlock);
+  carriageMechArm.add(carriageBlock);
 
   if (isM62) {
     const armBeam = makeRoundedBox(0.46, 0.14, 0.9, 0.02, 2, mats.brandAccent);
     armBeam.position.set(0, 2.4, -0.18);
     const pivotDrum = makeCyl(0.13, 0.13, 0.22, 20, mats.stainless);
     pivotDrum.position.set(0, 2.38, -0.46);
-    pickerCarriage.add(armBeam, pivotDrum);
+    carriageMechArm.add(armBeam, pivotDrum);
   } else {
     const armL = makeRoundedBox(0.11, 0.14, 0.96, 0.015, 2, mats.brightAlum);
     armL.position.set(-0.22, 2.42, -0.16);
@@ -328,8 +440,9 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
     armR.position.x = 0.22;
     const servoTrim = makeBox(0.54, 0.042, 0.88, mats.brandAccent);
     servoTrim.position.set(0, 2.5, -0.16);
-    pickerCarriage.add(armL, armR, servoTrim);
+    carriageMechArm.add(armL, armR, servoTrim);
   }
+  pickerCarriage.add(carriageMechArm);
 
   // Z-Axis 2×4 (8-Plunger) Variable-Pitch Gang Head
   const zHead = new THREE.Group();
@@ -337,13 +450,41 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
   headSpine.position.set(0, 2.02, 0);
   zHead.add(headSpine);
 
-  // Top-Mounted 8-Channel SMC Solenoid Valve Bank (silver manifold, black coils, orange override tabs, cyan LEDs!)
+  // [FUTURE: gantry_drive] Hovering Contactless 6-DOF MagLev Levitation Thruster Pod & Plasma Glow Halo!
+  const magLevHeadPod = new THREE.Group();
+  const mlCap = makeRoundedBox(0.84, 0.16, 1.66, 0.028, 3, mats.futureViolet);
+  mlCap.position.set(0, 2.12, 0);
+  const mlRing = makeRoundedBox(0.92, 0.045, 1.72, 0.02, 2, mats.futureCyan);
+  mlRing.position.set(0, 2.04, 0);
+  const mlField = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 1.88), mats.futurePlasma);
+  mlField.rotation.x = -Math.PI / 2;
+  mlField.position.set(0, 1.96, 0);
+  magLevHeadPod.add(mlCap, mlRing, mlField);
+  magLevHeadPod.visible = false;
+  zHead.add(magLevHeadPod);
+
+  // Top-Mounted 8-Channel SMC Solenoid Valve Bank (OEM / Available)
   const smcBank = buildSmcValveBank({ channels: 8, length: 1.38, axis: 'z', mats, initialLedHex: 0x38bdf8 });
   smcBank.group.position.set(0, 2.13, 0);
   zHead.add(smcBank.group);
 
-  // Machine-specific variable-pitch actuator:
-  // M6242P: Brass Replace Unit (N Pitch) scissor linkage | STH-5800: Pneumatic pitch cylinder + slotted chrome cam rails
+  // [REMOVED: vacuum_valve_sensor] Single bulky grey shared pressure switch + red warning LED
+  const vacRemovedSwitch = new THREE.Group();
+  const sharedBox = makeRoundedBox(0.32, 0.18, 0.34, 0.016, 2, mats.removedGrey);
+  sharedBox.position.set(0, 2.18, 0);
+  const sharedRed = makeBox(0.24, 0.036, 0.08, mats.removedWarn);
+  sharedRed.position.set(0, 2.28, 0.12);
+  vacRemovedSwitch.add(sharedBox, sharedRed);
+  vacRemovedSwitch.visible = false;
+  zHead.add(vacRemovedSwitch);
+
+  // [AVAILABLE: vacuum_valve_sensor] Glowing Emerald MEMS Pressure/Flow Bar-LED along SMC Bank
+  const vacAvailBar = makeBox(0.04, 0.045, 1.34, mats.availGlow);
+  vacAvailBar.position.set(0.11, 2.22, 0);
+  vacAvailBar.visible = false;
+  zHead.add(vacAvailBar);
+
+  // Pitch linkage
   const scissorLinks = [];
   if (isM62) {
     for (let r = 0; r < rows - 1; r++) {
@@ -353,7 +494,6 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
       scissorLinks.push({ linkA, linkB });
     }
   } else {
-    // KR20160001004A Pneumatic pitch cylinder & twin slotted cam rails
     const pitchCyl = makeCyl(0.042, 0.042, 0.42, 16, mats.pneumaticBlue);
     pitchCyl.rotation.x = Math.PI / 2;
     pitchCyl.position.set(0.28, 2.13, -0.45);
@@ -370,9 +510,10 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
   autoTeachPod.group.position.set(0.38, 1.94, 0.64);
   zHead.add(autoTeachPod.group);
 
-  // 2×4 = 8 Spring-Compliance Z-Plungers + Alternating Blue/Black Pneumatic Tubing + Carried BGA Chips (Gold Balls!)
+  // 2×4 = 8 Spring-Compliance Z-Plungers with 4-tier visual sleeves!
   const nozzles = [];
   const vacuumLedMat = mats.ledCyan.clone();
+  const piezoTipLedMat = mats.futureCyan.clone();
 
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -385,7 +526,6 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
       bushing.position.y = 1.81;
       const barrel = makeCyl(0.026, 0.022, 0.46, 14, mats.chrome);
       barrel.position.y = 1.59;
-      // Visible helical compliance spring coil around Z-plunger shaft!
       const coil = buildHelicalSpring({
         radius: 0.036,
         height: 0.22,
@@ -396,6 +536,37 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
       });
       coil.position.y = 1.66;
 
+      // [REMOVED: nozzle_z_pitch] Chunky matte grey pneumatic cylinder sleeve
+      const pneumSleeve = makeCyl(0.056, 0.056, 0.34, 12, mats.removedGrey);
+      pneumSleeve.position.y = 1.68;
+      pneumSleeve.visible = false;
+
+      // [AVAILABLE: nozzle_z_pitch] Anodized Emerald VCM Soft-Landing Coil + Force LED
+      const vcmCoil = new THREE.Group();
+      const vcmBody = makeCyl(0.048, 0.048, 0.24, 16, mats.availEmerald);
+      vcmBody.position.y = 1.7;
+      const vcmLed = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.01, 8, 18), mats.availGlow);
+      vcmLed.rotation.x = Math.PI / 2;
+      vcmLed.position.y = 1.58;
+      vcmCoil.add(vcmBody, vcmLed);
+      vcmCoil.visible = false;
+
+      // [FUTURE: nozzle_z_pitch] Sleek Violet-Titanium µN Smart Piezo Stack + Glowing Contact Micro-Ring
+      const piezoStack = new THREE.Group();
+      const pBody = makeCyl(0.042, 0.036, 0.3, 16, mats.futureViolet);
+      pBody.position.y = 1.66;
+      const pRing = new THREE.Mesh(new THREE.TorusGeometry(0.044, 0.011, 8, 18), mats.futureGlow);
+      pRing.rotation.x = Math.PI / 2;
+      pRing.position.y = 1.44;
+      piezoStack.add(pBody, pRing);
+      piezoStack.visible = false;
+
+      // [FUTURE: vacuum_valve_sensor] 0.4ms Nozzle-Tip Piezo Micro-Valve Collar!
+      const piezoValveCollar = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 8, 18), piezoTipLedMat);
+      piezoValveCollar.rotation.x = Math.PI / 2;
+      piezoValveCollar.position.y = 1.38;
+      piezoValveCollar.visible = false;
+
       const vacRing = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.009, 8, 18), vacuumLedMat);
       vacRing.rotation.x = Math.PI / 2;
       vacRing.position.y = 1.5;
@@ -403,7 +574,6 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
       const cup = makeCyl(0.018, 0.042, 0.068, 14, mats.vacuumTip);
       cup.position.y = 1.35;
 
-      // Fanned alternating blue & black pneumatic hose curving up to the SMC valve manifold!
       const sideSign = c === 0 ? -1 : 1;
       const hoseMat = idx % 2 === 0 ? mats.pneumaticBlue : mats.rubberBlack;
       const hose = makeTube(
@@ -432,9 +602,20 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
       carriedChip.position.set(0, 1.27, 0);
       carriedChip.visible = false;
 
-      nGroup.add(slider, bushing, barrel, coil, vacRing, cup, hose, carriedChip);
+      nGroup.add(slider, bushing, barrel, coil, pneumSleeve, vcmCoil, piezoStack, piezoValveCollar, vacRing, cup, hose, carriedChip);
       zHead.add(nGroup);
-      nozzles.push({ group: nGroup, chip: carriedChip, row: r, col: c });
+      nozzles.push({
+        group: nGroup,
+        chip: carriedChip,
+        coil,
+        pneumSleeve,
+        vcmCoil,
+        piezoStack,
+        piezoValveCollar,
+        hose,
+        row: r,
+        col: c,
+      });
     }
   }
 
@@ -460,9 +641,44 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
       position: [0.35, 2.72, 5.25],
       target: [0.0, 1.22, 0.0],
     },
-    update(dt, { playing, speed, explodeFactor }) {
+    update(dt, { playing, speed, explodeFactor, tiers = {} }) {
+      const gantryTier = tiers.gantry_drive || 'baseline';
+      const nozzleTier = tiers.nozzle_z_pitch || 'baseline';
+      const vacTier = tiers.vacuum_valve_sensor || 'baseline';
+      const preciserTier = tiers.preciser_align || 'baseline';
+      const visionTier = tiers.vision_autoteach || 'baseline';
+
+      // === Apply Live 4-Tier 3D Hardware Visibility ===
+      const isMagLev = gantryTier === 'future';
+      mechanicalPortalStructure.visible = !isMagLev;
+      carriageMechArm.visible = !isMagLev;
+      magLevDeck.visible = isMagLev;
+      magLevHeadPod.visible = isMagLev;
+      gantryRemovedGroup.visible = gantryTier === 'removed';
+      gantryAvailGroup.visible = gantryTier === 'available';
+
+      // Vacuum Valve Bank tiers
+      smcBank.group.visible = vacTier === 'baseline' || vacTier === 'available';
+      vacRemovedSwitch.visible = vacTier === 'removed';
+      vacAvailBar.visible = vacTier === 'available';
+
+      // Vision tiers
+      visionRemovedCover.visible = visionTier === 'removed';
+      visionOpticsGroup.visible = visionTier !== 'removed';
+      visionAvailExtras.visible = visionTier === 'available';
+      visionFutureExtras.visible = visionTier === 'future';
+      autoTeachPod.group.visible = visionTier !== 'removed';
+
+      // Preciser tiers (+ Preciser Removed + Fast Vision Synergy DIRECT BYPASS!)
+      const otfSynergy = preciserTier === 'removed' && (visionTier === 'available' || visionTier === 'future');
+      preciserBasePlate.visible = preciserTier === 'baseline';
+      preciserCeramic.visible = preciserTier === 'available';
+      preciserBypassChevrons.visible = otfSynergy;
+      preciserHoloGrid.visible = preciserTier === 'future';
+
+      const motionScale = gantryTier === 'removed' ? 0.72 : isMagLev ? 1.25 : 1.0;
       if (playing) {
-        localPhase = (localPhase + dt * 0.13 * Math.min(speed, 4)) % 1;
+        localPhase = (localPhase + dt * 0.13 * motionScale * Math.min(speed, 4)) % 1;
       }
 
       let headX = jedecX;
@@ -493,7 +709,9 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
         carrying = true;
         visionActive = localPhase >= 0.27 && localPhase <= 0.42;
         stepIndex = 1;
-        statusLabel = '2. 가변 피치 확장 & 하부 비전 솔더볼 정렬';
+        statusLabel = isMagLev
+          ? '2. 6-DOF 자기부상 무접촉 호버 이송 & AI 3D 볼 정렬'
+          : '2. 가변 피치 확장 & 하부 비전 솔더볼 정렬';
       } else if (localPhase < 0.6) {
         const moveToTray = smoothstep(0.44, 0.58, localPhase);
         headX = THREE.MathUtils.lerp(0, testTrayX, moveToTray);
@@ -524,54 +742,79 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
         statusLabel = '5. 가변 피치 수축 복귀 & 다음 사이클 준비';
       }
 
+      // Lock pitch when nozzle_z_pitch is removed!
+      const effectivePitchT = nozzleTier === 'removed' ? 0.15 : pitchT;
+
       pickerCarriage.position.x = headX;
-      dragChain.update(headX);
+      // Subtle 6-DOF hover bob animation when MagLev is active!
+      const hoverBob = isMagLev ? Math.sin(localPhase * Math.PI * 12) * 0.032 : 0;
+      if (!isMagLev) dragChain.update(headX);
 
       const targetDrop = headX < 0 ? 0.88 : 0.64;
-      zHead.position.y = -headDrop * targetDrop;
+      zHead.position.y = -headDrop * targetDrop + hoverBob;
 
-      // Expand/contract both X and Z pitch smoothly across all 8 plungers!
-      const curPitchX = THREE.MathUtils.lerp(tightPitchX, widePitchX, pitchT);
-      const curPitchZ = THREE.MathUtils.lerp(tightPitchZ, widePitchZ, pitchT);
+      const curPitchX = THREE.MathUtils.lerp(tightPitchX, widePitchX, effectivePitchT);
+      const curPitchZ = THREE.MathUtils.lerp(tightPitchZ, widePitchZ, effectivePitchT);
       for (const n of nozzles) {
         n.group.position.x = (n.col - 0.5) * curPitchX;
         n.group.position.z = (n.row - 1.5) * curPitchZ;
         n.chip.visible = carrying;
+        n.coil.visible = nozzleTier === 'baseline';
+        n.pneumSleeve.visible = nozzleTier === 'removed';
+        n.vcmCoil.visible = nozzleTier === 'available';
+        n.piezoStack.visible = nozzleTier === 'future';
+        n.piezoValveCollar.visible = vacTier === 'future';
+        n.hose.visible = vacTier !== 'future' && !isMagLev;
       }
 
-      // Update Advantest brass Replace Unit scissor links
       for (let r = 0; r < scissorLinks.length; r++) {
         const zA = (r - 1.5) * curPitchZ;
         const zB = (r + 1 - 1.5) * curPitchZ;
         const midZ = (zA + zB) * 0.5;
-        const angle = THREE.MathUtils.lerp(0.68, 0.28, pitchT);
+        const angle = THREE.MathUtils.lerp(0.68, 0.28, effectivePitchT);
         scissorLinks[r].linkA.position.set(0.32, 1.94, midZ);
         scissorLinks[r].linkA.rotation.x = angle;
         scissorLinks[r].linkB.position.set(0.32, 1.94, midZ);
         scissorLinks[r].linkB.rotation.x = -angle;
       }
 
-      // Vacuum LEDs on plungers + 8-channel SMC valve bank
       vacuumLedMat.emissiveIntensity = carrying ? 1.85 : 0.18;
       vacuumLedMat.color.setHex(carrying ? 0x38bdf8 : 0x334155);
+      piezoTipLedMat.emissiveIntensity = carrying ? 2.4 : 0.45;
       for (const lm of smcBank.ledMats) {
         lm.emissiveIntensity = carrying ? 1.7 : 0.2;
-        lm.color.setHex(carrying ? 0x00e5ff : 0x334155);
-        lm.emissive.setHex(carrying ? 0x00e5ff : 0x1e293b);
+        lm.color.setHex(carrying ? (vacTier === 'available' ? 0x34d399 : 0x00e5ff) : 0x334155);
+        lm.emissive.setHex(carrying ? (vacTier === 'available' ? 0x34d399 : 0x00e5ff) : 0x1e293b);
       }
 
-      // Head-mounted Downward Auto-Teach Green Laser intensifies over Station 3 fiducial!
+      // Animate Vision & Preciser Upgrade Visuals
+      if (visionAvailExtras.visible) {
+        rapidSweepSheet.position.z = Math.sin(localPhase * Math.PI * 24) * 0.45;
+      }
+      if (visionFutureExtras.visible) {
+        aiHoloBox.rotation.y = Math.sin(localPhase * Math.PI * 4) * 0.14;
+        volPlane1.position.z = Math.sin(localPhase * Math.PI * 16) * 0.36;
+        volPlane2.position.x = Math.cos(localPhase * Math.PI * 16) * 0.22;
+      }
+      if (preciserBypassChevrons.visible) {
+        for (let i = 0; i < bypassCones.length; i++) {
+          const pulse = 0.75 + 0.35 * Math.sin(localPhase * Math.PI * 16 - i * 1.1);
+          bypassCones[i].scale.setScalar(pulse);
+        }
+      }
+      if (preciserHoloGrid.visible) {
+        holoRing.rotation.z = localPhase * Math.PI * 6;
+      }
+
       autoTeachPod.ringMat.emissiveIntensity = autoTeachActive ? 2.2 : 0.55;
       autoTeachPod.laserMat.opacity = autoTeachActive ? 0.88 : 0.22;
       autoTeachPod.dotMat.opacity = autoTeachActive ? 0.95 : 0.25;
 
-      // All 8 JEDEC chips picked together
       for (const c of jedecTray.userData.chips) {
         c.visible = !carrying && !chipsSeated;
       }
       for (const sc of seatedChips) sc.visible = chipsSeated;
 
-      // Bottom-Up Vision Coaxial Ring LED + Crosshair
       ringLedMat.emissiveIntensity = visionActive ? 2.4 : 0.55;
       redRingMat.emissiveIntensity = visionActive ? 1.8 : 0.45;
       scanMat.opacity = visionActive ? 0.92 : 0.16;
@@ -592,11 +835,18 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
 
       applyExplodeFactor(root, explodeFactor);
 
-      const pitchMm = THREE.MathUtils.lerp(18.0, 26.5, pitchT).toFixed(1);
+      const pitchMm = THREE.MathUtils.lerp(18.0, 26.5, effectivePitchT).toFixed(1);
+      const modeTag = isMagLev
+        ? '6-DOF MagLev 호버'
+        : gantryTier === 'available'
+        ? '코어리스 리니어 5m/s'
+        : gantryTier === 'removed'
+        ? '벨트 스텝(저하)'
+        : '8-노즐 갱 헤드';
       return {
         stepIndex,
         statusLabel,
-        telemetry: `8-노즐 갱 헤드 · 피치 ${pitchMm}mm · SMC진공: ${carrying ? 'ON(8ch)' : 'OFF'} · 오토티칭: ${autoTeachActive ? 'SCAN' : 'READY'}`,
+        telemetry: `${modeTag} · 피치 ${pitchMm}mm · ${visionTier === 'future' ? 'AI 3D 비전' : visionTier === 'removed' ? '비전 제거' : '비전 활성'}`,
       };
     },
     dispose() {

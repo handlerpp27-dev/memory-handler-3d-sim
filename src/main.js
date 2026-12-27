@@ -136,8 +136,11 @@ export function phaseToStageIndex(phase, stageBounds) {
 
 /**
  * Computes effective live UPH for a given machine.
- * - In 'physics' mode: True physical UPH = round((3600 * parallelism) / tactTimeSec)
- *   (independent of time-lapse playback `speed`!).
+ * - In 'physics' mode: Enforces max-plus mechanical P&P ceiling:
+ *     UPH = min((3600 * parallelism) / tactTimeSec, handlerCeilingUph)
+ *   where baseline handlerCeilingUph is 42,200 (M6242P) / 29,000 (STH-5800 @ 3BIN)
+ *   and scales smoothly with effective Index Time upgrades (capped at 95,000 UPH).
+ *   Independent of time-lapse playback `speed`!
  * - In 'visual' mode: Legacy visual-cycle UPH scaled by `speed`.
  */
 export function computeMachineUph(machineId, state) {
@@ -151,7 +154,13 @@ export function computeMachineUph(machineId, state) {
   }
   const tact = computeTactTimeSec(machineId, state);
   if (tact <= 0) return 0;
-  return Math.round((3600 * state.parallelism) / tact);
+  const siteUph = (3600 * state.parallelism) / tact;
+  const baseCeiling = machineId === 'sth5800' ? 29000 : 42200;
+  const baseIdx = DEFAULT_INDEX_TIME_SEC[machineId] ?? (machineId === 'sth5800' ? 5.6 : 3.7);
+  const effIdx = Math.max(MIN_INDEX_TIME_SEC, computeEffectiveIndexSec(machineId, state));
+  const upgradeGain = Math.max(0.45, Math.min(2.6, baseIdx / effIdx));
+  const handlerCeilingUph = Math.min(95000, baseCeiling * upgradeGain);
+  return Math.round(Math.min(siteUph, handlerCeilingUph));
 }
 
 function makeInitialMachineMetrics(machineId, state) {
@@ -223,6 +232,10 @@ export function createSimState(initialOverrides = {}) {
       m6242p: normalizeMechatronicsMap(initialOverrides.mechatronicsTiers?.m6242p),
       sth5800: normalizeMechatronicsMap(initialOverrides.mechatronicsTiers?.sth5800),
     },
+    mechatronicsAppliedAt: {
+      m6242p: Number(initialOverrides.mechatronicsAppliedAt?.m6242p) || 0,
+      sth5800: Number(initialOverrides.mechatronicsAppliedAt?.sth5800) || 0,
+    },
     yieldOverride: { m6242p: null, sth5800: null },
     retestOverride: { m6242p: null, sth5800: null },
     temperature: baseTiming.temperature, // °C (-60 .. +160)
@@ -272,6 +285,10 @@ export function createSimState(initialOverrides = {}) {
   state.mechatronicsTiers = {
     m6242p: normalizeMechatronicsMap(state.mechatronicsTiers?.m6242p),
     sth5800: normalizeMechatronicsMap(state.mechatronicsTiers?.sth5800),
+  };
+  state.mechatronicsAppliedAt = {
+    m6242p: Number(state.mechatronicsAppliedAt?.m6242p) || 0,
+    sth5800: Number(state.mechatronicsAppliedAt?.sth5800) || 0,
   };
   state.stageBounds = computeStageBounds(
     state.activeMachine === 'sth5800' ? 'sth5800' : 'm6242p',
@@ -553,6 +570,7 @@ export function createSimState(initialOverrides = {}) {
       if (!Object.prototype.hasOwnProperty.call(curMap, moduleKey)) return false;
       if (curMap[moduleKey] === tier) return true;
 
+      const stamp = typeof performance !== 'undefined' ? performance.now() : Date.now();
       this.set({
         mechatronicsTiers: {
           ...state.mechatronicsTiers,
@@ -560,6 +578,10 @@ export function createSimState(initialOverrides = {}) {
             ...curMap,
             [moduleKey]: tier,
           },
+        },
+        mechatronicsAppliedAt: {
+          ...state.mechatronicsAppliedAt,
+          [machineId]: stamp,
         },
       });
       return true;
@@ -569,20 +591,30 @@ export function createSimState(initialOverrides = {}) {
       const preset = MECHATRONICS_PRESETS.find((p) => p.id === presetId);
       if (!preset) return null;
       const next = { ...state.mechatronicsTiers };
+      const nextApplied = { ...state.mechatronicsAppliedAt };
+      const stamp = typeof performance !== 'undefined' ? performance.now() : Date.now();
+
       if (!machineId || machineId === 'compare' || machineId === 'all') {
         next.m6242p = normalizeMechatronicsMap(preset.states);
         next.sth5800 = normalizeMechatronicsMap(preset.states);
+        nextApplied.m6242p = stamp;
+        nextApplied.sth5800 = stamp;
       } else if (machineId === 'm6242p' || machineId === 'sth5800') {
         next[machineId] = normalizeMechatronicsMap(preset.states);
+        nextApplied[machineId] = stamp;
       } else {
         return null;
       }
-      this.set({ mechatronicsTiers: next });
+      this.set({
+        mechatronicsTiers: next,
+        mechatronicsAppliedAt: nextApplied,
+      });
       return preset;
     },
 
     resetMechatronicsTiers(machineId) {
       const nextTiers = { ...state.mechatronicsTiers };
+      const nextApplied = { ...state.mechatronicsAppliedAt };
       const nextYield = { ...state.yieldOverride };
       const nextRetest = { ...state.retestOverride };
       const nextIdx = { ...state.indexTimeSec };
@@ -594,14 +626,17 @@ export function createSimState(initialOverrides = {}) {
             : [];
       if (targets.length === 0) return;
 
+      const stamp = typeof performance !== 'undefined' ? performance.now() : Date.now();
       for (const mId of targets) {
         nextTiers[mId] = getDefaultMechatronicsMap();
+        nextApplied[mId] = stamp;
         nextYield[mId] = null;
         nextRetest[mId] = null;
         nextIdx[mId] = DEFAULT_INDEX_TIME_SEC[mId];
       }
       this.set({
         mechatronicsTiers: nextTiers,
+        mechatronicsAppliedAt: nextApplied,
         yieldOverride: nextYield,
         retestOverride: nextRetest,
         indexTimeSec: nextIdx,
@@ -620,6 +655,8 @@ export function createSimState(initialOverrides = {}) {
       const nextIdx = { ...state.indexTimeSec };
       const nextYield = { ...state.yieldOverride };
       const nextRetest = { ...state.retestOverride };
+      const nextApplied = { ...state.mechatronicsAppliedAt };
+      const stamp = typeof performance !== 'undefined' ? performance.now() : Date.now();
       let lastResult = null;
 
       for (const mId of targets) {
@@ -631,6 +668,7 @@ export function createSimState(initialOverrides = {}) {
         nextIdx[mId] = clampIndexTime(res.current.indexTimeSec, DEFAULT_INDEX_TIME_SEC[mId]);
         nextYield[mId] = res.current.yieldPct;
         nextRetest[mId] = res.current.retestPct;
+        nextApplied[mId] = stamp;
         lastResult = res;
       }
 
@@ -639,8 +677,19 @@ export function createSimState(initialOverrides = {}) {
         indexTimeSec: nextIdx,
         yieldOverride: nextYield,
         retestOverride: nextRetest,
+        mechatronicsAppliedAt: nextApplied,
       });
       return lastResult;
+    },
+
+    applyMechatronicsPresetAndCommit(machineId, presetId) {
+      if (presetId === 'baseline') {
+        this.resetMechatronicsTiers(machineId);
+      } else {
+        const applied = this.applyMechatronicsPreset(machineId, presetId);
+        if (!applied) return null;
+      }
+      return this.applyMechatronicsToSim(machineId);
     },
 
     jumpToStage(stageIndex) {
@@ -792,6 +841,8 @@ function createMachineSimProxy(store, machineId) {
         const s = PROCESS_STAGES[target.machineStages[machineId]];
         return s ? s.id : target.activeStageId;
       }
+      if (prop === 'activeTiers') return target.mechatronicsTiers[machineId];
+      if (prop === 'appliedAt') return target.mechatronicsAppliedAt[machineId];
       return Reflect.get(target, prop, receiver);
     },
   });
@@ -804,6 +855,8 @@ function createMachineSimProxy(store, machineId) {
         const s = PROCESS_STAGES[rawState.machineStages[machineId]];
         return s ? s.id : rawState.activeStageId;
       }
+      if (prop === 'activeTiers') return rawState.mechatronicsTiers[machineId];
+      if (prop === 'appliedAt') return rawState.mechatronicsAppliedAt[machineId];
       if (prop === 'get') return () => stateView;
       const val = Reflect.get(target, prop, receiver);
       return typeof val === 'function' ? val.bind(target) : val;

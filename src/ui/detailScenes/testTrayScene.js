@@ -8,6 +8,7 @@ import {
   makeCyl,
   buildDetailedBGAChip,
   buildHelicalSpring,
+  buildOpticalScannerBridge,
   buildDioramaPedestal,
   wrapExplodable,
   applyExplodeFactor,
@@ -256,6 +257,60 @@ export function createTestTrayScene({ machineId = 'm6242p' } = {}) {
   }
   root.add(wrapExplodable(latchesLayer, 0, 1.16, 0));
 
+  // === 4-TIER OPTICAL WARPAGE SCANNER, RFID & HOLOGRAPHIC ALIGNMENT SUB-GROUPS ===
+  // [REMOVED: tray_optical_laser] Mechanical Feeler Switch Arm + Red Jam-Risk Dot
+  const feelerRemoved = new THREE.Group();
+  const fPost = makeRoundedBox(0.2, 0.42, 0.2, 0.014, 2, mats.removedGrey);
+  fPost.position.set(-1.95, trayCenterY + 0.14, 0);
+  const fArm = makeBox(0.38, 0.035, 0.05, mats.chrome);
+  fArm.position.set(-1.72, trayCenterY + 0.22, 0);
+  const fLed = makeCyl(0.045, 0.045, 0.05, 14, mats.removedWarn);
+  fLed.position.set(-1.95, trayCenterY + 0.38, 0);
+  feelerRemoved.add(fPost, fArm, fLed);
+  feelerRemoved.visible = false;
+  root.add(feelerRemoved);
+
+  // [AVAILABLE / FUTURE: tray_optical_laser] LJ-X8000 3D Laser Line Profiler / WLI 4D Warpage Interferometry Arch!
+  const trayScannerArch = buildOpticalScannerBridge({ span: 3.76, height: 0.92, scanDepth: 2.05, mats });
+  trayScannerArch.group.position.set(0, trayCenterY + 0.08, 0);
+  root.add(trayScannerArch.group);
+
+  // [AVAILABLE: traceability_rfid_2d] Glowing Emerald FRAM RFID Wave Rings radiating from front RFID Tag!
+  const rfidAvailRings = new THREE.Group();
+  const rfidWaveMeshes = [];
+  for (let i = 0; i < 3; i++) {
+    const wave = new THREE.Mesh(new THREE.TorusGeometry(0.18 + i * 0.14, 0.012, 8, 28, Math.PI), mats.availGlow);
+    wave.position.set(0, trayCenterY + 0.08, frameD / 2 + 0.08);
+    rfidAvailRings.add(wave);
+    rfidWaveMeshes.push(wave);
+  }
+  rfidAvailRings.visible = false;
+  root.add(rfidAvailRings);
+
+  // [FUTURE: traceability_rfid_2d] Violet-Cyan Digital-Twin Scan Halo & Holographic Telemetry Beam!
+  const rfidFutureHalo = new THREE.Group();
+  const haloRing = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.35, 28), mats.futureCyan);
+  haloRing.rotation.x = -Math.PI / 2;
+  haloRing.position.set(0, trayCenterY + 0.18, frameD / 2 - 0.11);
+  const haloBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.32, 0.56, 20, 1, true), mats.futureHoloViolet);
+  haloBeam.position.set(0, trayCenterY + 0.46, frameD / 2 - 0.11);
+  rfidFutureHalo.add(haloRing, haloBeam);
+  rfidFutureHalo.visible = false;
+  root.add(rfidFutureHalo);
+
+  // [FUTURE: preciser_align / vision_autoteach] 6-DOF Holographic Violet-Cyan Alignment & AI Defect Inspection Grid!
+  const holoAlignGrid = new THREE.Group();
+  const hGrid = new THREE.GridHelper(3.4, 12, 0x22d3ee, 0xa78bfa);
+  hGrid.position.set(0, trayCenterY + 0.34, 0);
+  const hFrame = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(3.2, 0.24, 1.9)),
+    new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.85 })
+  );
+  hFrame.position.set(0, trayCenterY + 0.34, 0);
+  holoAlignGrid.add(hGrid, hFrame);
+  holoAlignGrid.visible = false;
+  root.add(holoAlignGrid);
+
   const callouts = [
     { label: '듀얼 스프링 리텐션 래치 (자동 개폐)', pos: new THREE.Vector3(-0.72, trayCenterY + 0.26, 0.44) },
     { label: 'BGA 패키지 & 3D 골드 솔더볼 배열', pos: new THREE.Vector3(0.0, trayCenterY + 0.2, -0.44) },
@@ -274,7 +329,28 @@ export function createTestTrayScene({ machineId = 'm6242p' } = {}) {
       position: [3.45, 2.95, 4.05],
       target: [0.0, 1.38, 0.0],
     },
-    update(dt, { playing, speed, explodeFactor }) {
+    update(dt, { playing, speed, explodeFactor, tiers = {} }) {
+      const optTier = tiers.tray_optical_laser || 'baseline';
+      const rfidTier = tiers.traceability_rfid_2d || 'baseline';
+      const preciserTier = tiers.preciser_align || 'baseline';
+      const visionTier = tiers.vision_autoteach || 'baseline';
+
+      feelerRemoved.visible = optTier === 'removed';
+      trayScannerArch.update(optTier, localPhase * 1.5);
+      rfidAvailRings.visible = rfidTier === 'available';
+      rfidFutureHalo.visible = rfidTier === 'future';
+      holoAlignGrid.visible = preciserTier === 'future' || visionTier === 'future';
+
+      if (rfidAvailRings.visible) {
+        for (let i = 0; i < rfidWaveMeshes.length; i++) {
+          const s = 0.85 + 0.25 * Math.sin(localPhase * Math.PI * 10 - i * 1.0);
+          rfidWaveMeshes[i].scale.setScalar(s);
+        }
+      }
+      if (rfidFutureHalo.visible) {
+        haloRing.rotation.z = localPhase * Math.PI * 6;
+      }
+
       if (playing) {
         localPhase = (localPhase + dt * 0.18 * Math.min(speed, 4)) % 1;
       }

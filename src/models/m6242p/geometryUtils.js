@@ -1,4 +1,16 @@
 import * as THREE from 'three';
+import { resolveUpgradeMaterials } from './upgradeKit.js';
+
+/**
+ * Canonical unified physical dimensions for Advantest M6242P 512P Carrier Test Trays
+ * across EVERY zone (Load, Transfer, Soak, Test Site, Desoak, Unload, Empty Return)
+ * — eliminates cross-zone size morphing.
+ */
+export const M6242P_TEST_TRAY_DIMS = Object.freeze({
+  width: 0.50,
+  depth: 0.32,
+  height: 0.028,
+});
 
 /**
  * Reusable geometry builders, 512P InstancedMesh tray factories,
@@ -520,13 +532,18 @@ export const M6242P_STOCKER_ROLE_META = Object.freeze({
 });
 
 /**
- * Builds one complete Advantest M6242P Front Vertical Elevator Stocker Bay (ST1..ST8)
- * with recessed housing, twin chrome guide rails, ball-screw elevator, 20-26 ribbed
- * black ESD JEDEC trays (InstancedMesh), front door with clear vertical viewing slit,
- * brushed stainless handle, dynamic CanvasTexture header plate (`applyRole`), and
- * horizontal status LED strip.
+ * Builds one complete Advantest M6242P Front Vertical Elevator Stocker Bay (ST1..ST9)
+ * using verified Advantest patent & OEM hardware (`US7642795B2`, `US8056700B2`, `US6070731A`,
+ * `SYSTA YBT-017507/08`, `DCB-ES16431X01`):
+ * - Recessed tray support frame (`203`) with twin vertical LM guide rails + linear carriage blocks
+ * - Twin vertical Timing Belts + Upper/Lower Toothed Pulleys + bottom drive shaft & motor (NO ball-screw!)
+ * - Bottom lift plate (`204`) carrying 20–25 ribbed black ESD JEDEC trays (`InstancedMesh`)
+ * - Animated 4-point side tray-retaining claws/pawls (`US6070731A`) isolating single customer trays
+ * - Dual optical stack-height / tilt photo-micro sensors (`DCB-ES16431X01`)
+ * - Front door with tall clear viewing slit, stainless handle, dynamic CanvasTexture header,
+ *   horizontal status LED strip, and 4-tier `traceability_rfid_2d` gate hardware.
  *
- * Bay envelope: width 0.42m, Y: 0.14..1.03, Z: +0.57..+0.975 (front face at Z = +0.965).
+ * Bay envelope: width `bayW` (default 0.372m for 9 bays ST1..ST9), Y: 0.14..1.03, Z: +0.64..+0.96.
  */
 export function buildStockerBay(sharedMaterials, config) {
   const { helpers } = sharedMaterials;
@@ -541,6 +558,7 @@ export function buildStockerBay(sharedMaterials, config) {
     trayCount = 24,
     baseElevY = 0.22,
     isEmpty = false,
+    bayW = 0.372,
   } = config;
 
   const bayGroup = new THREE.Group();
@@ -549,77 +567,143 @@ export function buildStockerBay(sharedMaterials, config) {
   const ownedMaterials = [];
   const textureCache = new Map();
 
-  const bayW = 0.415;
-  const bayD = 0.39;
-  const backZ = 0.57;
+  const bayD = 0.32;
+  const backZ = 0.64;
   const frontZ = backZ + bayD; // 0.96
-  const midZ = (backZ + frontZ) * 0.5; // 0.765
+  const midZ = (backZ + frontZ) * 0.5; // 0.80
+  const halfInnerW = bayW * 0.5 - 0.016;
 
-  // 1. Dark recessed bay housing (back, floor, left/right side partitions, upper shelf)
+  // 1. Dark recessed Tray Support Frame (`203`) housing
   const floorPlate = helpers.makeBox(bayW, 0.026, bayD, sharedMaterials.structuralCharcoal);
   floorPlate.position.set(centerX, 0.153, midZ);
   bayGroup.add(floorPlate);
 
-  const backWall = helpers.makeBox(bayW, 0.80, 0.024, sharedMaterials.darkMatte);
-  backWall.position.set(centerX, 0.555, backZ + 0.012);
+  const backWall = helpers.makeBox(bayW, 0.80, 0.020, sharedMaterials.darkMatte);
+  backWall.position.set(centerX, 0.555, backZ + 0.010);
   bayGroup.add(backWall);
 
   for (const sx of [-1, 1]) {
-    const sideWall = helpers.makeBox(0.018, 0.81, bayD - 0.02, sharedMaterials.structuralCharcoal);
-    sideWall.position.set(centerX + sx * (bayW * 0.5 - 0.009), 0.56, midZ);
+    const sideWall = helpers.makeBox(0.014, 0.81, bayD - 0.016, sharedMaterials.structuralCharcoal);
+    sideWall.position.set(centerX + sx * (bayW * 0.5 - 0.007), 0.56, midZ);
     bayGroup.add(sideWall);
   }
 
   // Top transfer slot collar (`C-Tray Adjust` upper guide rails at Y = 0.945)
   for (const sx of [-1, 1]) {
-    const topGuide = helpers.makeBox(0.022, 0.024, bayD - 0.04, sharedMaterials.machinedStainless);
-    topGuide.position.set(centerX + sx * 0.165, 0.945, midZ);
+    const topGuide = helpers.makeBox(0.018, 0.022, bayD - 0.03, sharedMaterials.machinedStainless);
+    topGuide.position.set(centerX + sx * (halfInnerW - 0.012), 0.945, midZ);
     bayGroup.add(topGuide);
   }
 
-  // 2. Twin Vertical Polished Chrome Guide Rails + Rear Ball-Screw + Bottom Servo Motor
+  // 2. OEM Timing Belt + Upper/Lower Toothed Pulleys + Twin Vertical LM Guide Rails (NO Ball-Screw!)
+  const beltZ = backZ + 0.036;
+  const railXOff = halfInnerW - 0.010;
+  const beltXOff = halfInnerW - 0.024;
+
   for (const sx of [-1, 1]) {
-    const guideRod = helpers.makeCyl(0.0085, 0.0085, 0.76, 10, sharedMaterials.polishedChrome);
-    guideRod.position.set(centerX + sx * 0.172, 0.55, midZ + 0.03);
-    bayGroup.add(guideRod);
+    // Twin Vertical Chrome LM Guide Rails
+    const lmRail = helpers.makeBox(0.012, 0.75, 0.018, sharedMaterials.polishedChrome);
+    lmRail.position.set(centerX + sx * railXOff, 0.55, midZ + 0.025);
+    bayGroup.add(lmRail);
 
-    const railChannel = helpers.makeBox(0.014, 0.75, 0.026, sharedMaterials.brushedAluminum);
-    railChannel.position.set(centerX + sx * 0.184, 0.55, midZ - 0.04);
-    bayGroup.add(railChannel);
+    // Vertical Toothed Timing Belt (`YBT-017507/08` OEM belt loop)
+    const beltFront = helpers.makeBox(0.008, 0.70, 0.014, sharedMaterials.cableBlack);
+    beltFront.position.set(centerX + sx * beltXOff, 0.55, beltZ + 0.014);
+    bayGroup.add(beltFront);
+
+    const beltBack = helpers.makeBox(0.008, 0.70, 0.014, sharedMaterials.darkMatte);
+    beltBack.position.set(centerX + sx * beltXOff, 0.55, beltZ - 0.010);
+    bayGroup.add(beltBack);
+
+    // Upper & Lower Toothed Timing Pulleys (at Y = 0.895 and Y = 0.205)
+    for (const py of [0.205, 0.895]) {
+      const pulley = helpers.makeCyl(0.018, 0.018, 0.018, 14, sharedMaterials.machinedStainless);
+      pulley.rotation.z = Math.PI / 2;
+      pulley.position.set(centerX + sx * beltXOff, py, beltZ + 0.002);
+      bayGroup.add(pulley);
+
+      const hub = helpers.makeCyl(0.009, 0.009, 0.022, 10, sharedMaterials.advantestTrimCharcoal);
+      hub.rotation.z = Math.PI / 2;
+      hub.position.set(centerX + sx * beltXOff, py, beltZ + 0.002);
+      bayGroup.add(hub);
+    }
   }
-  const ballScrew = helpers.makeCyl(0.010, 0.010, 0.75, 10, sharedMaterials.machinedStainless);
-  ballScrew.position.set(centerX, 0.55, backZ + 0.045);
-  bayGroup.add(ballScrew);
 
-  const driveMotor = helpers.makeCyl(0.024, 0.024, 0.06, 12, sharedMaterials.darkMatte);
-  driveMotor.position.set(centerX, 0.19, backZ + 0.045);
+  // Bottom Timing-Belt Cross Drive Shaft + Servo/Stepper Drive Motor (`US8056700B2`)
+  const crossShaft = helpers.makeCyl(0.007, 0.007, beltXOff * 2 + 0.03, 10, sharedMaterials.polishedChrome);
+  crossShaft.rotation.z = Math.PI / 2;
+  crossShaft.position.set(centerX, 0.205, beltZ + 0.002);
+  bayGroup.add(crossShaft);
+
+  const driveMotor = helpers.makeRoundedBox(0.068, 0.052, 0.056, 0.006, 2, sharedMaterials.darkMatte);
+  driveMotor.position.set(centerX, 0.205, beltZ + 0.012);
   bayGroup.add(driveMotor);
 
-  // 3. Moving Elevator Carriage + 20..26 Ribbed Black ESD JEDEC Trays (InstancedMesh!)
+  // 2B. 4-Point Side Tray-Retaining Claws / Pawls (`US6070731A`) + Optical Stack-Height/Tilt Sensors
+  const claws = [];
+  for (const sx of [-1, 1]) {
+    for (const dz of [-0.075, 0.075]) {
+      const clawPivot = new THREE.Group();
+      clawPivot.position.set(centerX + sx * (halfInnerW - 0.008), 0.855, midZ + dz);
+
+      const pawlArm = helpers.makeBox(0.028, 0.014, 0.018, sharedMaterials.brass);
+      pawlArm.position.set(-sx * 0.014, 0, 0);
+      clawPivot.add(pawlArm);
+
+      const tipHook = helpers.makeBox(0.010, 0.020, 0.016, sharedMaterials.polishedChrome);
+      tipHook.position.set(-sx * 0.024, -0.006, 0);
+      clawPivot.add(tipHook);
+
+      bayGroup.add(clawPivot);
+      claws.push({ pivot: clawPivot, sx });
+    }
+  }
+
+  // Dual Optical Stack-Height & Tilt Photo-Micro Sensors (`DCB-ES16431X01`)
+  const optSensorLeds = [];
+  for (const sx of [-1, 1]) {
+    const sensBody = helpers.makeBox(0.016, 0.026, 0.022, sharedMaterials.darkMatte);
+    sensBody.position.set(centerX + sx * (halfInnerW - 0.008), 0.895, midZ + 0.08);
+    bayGroup.add(sensBody);
+
+    const sLedMat = helpers.createLedMaterial(0x38bdf8, 1.4);
+    ownedMaterials.push(sLedMat);
+    const sLed = helpers.makeBox(0.008, 0.008, 0.008, sLedMat);
+    sLed.position.set(centerX + sx * (halfInnerW - 0.016), 0.895, midZ + 0.08);
+    bayGroup.add(sLed);
+    optSensorLeds.push(sLed);
+  }
+
+  // 3. Moving Bottom Lift Plate (`204`) + 20..25 Ribbed Black ESD JEDEC Trays (`InstancedMesh`)
   const elevGroup = new THREE.Group();
-  elevGroup.position.set(centerX, baseElevY, midZ + 0.015);
+  elevGroup.position.set(centerX, baseElevY, midZ + 0.010);
   bayGroup.add(elevGroup);
 
-  // Machined aluminum lift platform + side guide blocks
-  const liftPlat = helpers.makeRoundedBox(0.34, 0.018, 0.27, 0.004, 2, sharedMaterials.brushedAluminum);
+  const platW = bayW - 0.068;
+  const platD = 0.215;
+  const liftPlat = helpers.makeRoundedBox(platW, 0.018, platD, 0.004, 2, sharedMaterials.brushedAluminum);
   elevGroup.add(liftPlat);
 
-  const frontLipAccent = helpers.makeBox(0.32, 0.012, 0.010, sharedMaterials.anodizedBlue);
-  frontLipAccent.position.set(0, 0, 0.138);
+  const frontLipAccent = helpers.makeBox(platW - 0.02, 0.012, 0.010, sharedMaterials.anodizedBlue);
+  frontLipAccent.position.set(0, 0, platD * 0.5 + 0.002);
   elevGroup.add(frontLipAccent);
 
   for (const sx of [-1, 1]) {
-    const guideBlock = helpers.makeBox(0.022, 0.042, 0.045, sharedMaterials.advantestTrimCharcoal);
-    guideBlock.position.set(sx * 0.172, 0.012, 0.015);
+    // Linear guide carriage blocks riding on the twin chrome LM rails
+    const guideBlock = helpers.makeBox(0.020, 0.044, 0.040, sharedMaterials.advantestTrimCharcoal);
+    guideBlock.position.set(sx * railXOff, 0.012, 0.015);
     elevGroup.add(guideBlock);
+
+    // Belt clamp bracket locking bottom lift plate to timing belt
+    const beltClamp = helpers.makeBox(0.018, 0.024, 0.024, sharedMaterials.brass);
+    beltClamp.position.set(sx * beltXOff, 0.005, beltZ - (midZ + 0.010) + 0.014);
+    elevGroup.add(beltClamp);
   }
 
-  // Stacked JEDEC trays: 1 InstancedMesh for main black ESD bodies + 1 for silver/slate front ribs
-  // + 1 for Pin-1 yellow corner markers so every single tray layer reads sharply from afar!
-  const trayW = 0.312;
-  const trayD = 0.235;
+  const trayW = bayW - 0.094;
+  const trayD = 0.192;
   const trayH = 0.0115;
-  const trayPitch = 0.0155; // ~15.5mm visual pitch -> 24 trays = ~0.37m tall crisp ribbed stack
+  const trayPitch = 0.0155;
 
   const bodyGeo = new THREE.BoxGeometry(trayW, trayH, trayD);
   const bodyInst = new THREE.InstancedMesh(bodyGeo, sharedMaterials.esdTray, trayCount);
@@ -762,6 +846,54 @@ export function buildStockerBay(sharedMaterials, config) {
   ledStrip.position.set(centerX, 0.935, doorZ + 0.012);
   bayGroup.add(ledStrip);
 
+  // 6. Traceability RFID / Barcode Gate Hardware (`traceability_rfid_2d` 4-tier support)
+  const up = resolveUpgradeMaterials(sharedMaterials);
+
+  // Baseline compact barcode/RFID reader pod at stocker upper gate
+  const rfidBasePod = helpers.makeRoundedBox(0.056, 0.024, 0.022, 0.004, 2, sharedMaterials.structuralCharcoal);
+  rfidBasePod.position.set(centerX - 0.14, 0.935, doorZ + 0.014);
+  bayGroup.add(rfidBasePod);
+
+  // Available (TRL 9): Glowing Emerald FRAM RFID Wave Arch
+  const rfidAvailableArch = new THREE.Group();
+  rfidAvailableArch.visible = false;
+  const availArchBar = helpers.makeRoundedBox(bayW - 0.05, 0.014, 0.018, 0.004, 2, up.availableEmerald);
+  availArchBar.position.set(centerX, 0.916, doorZ + 0.018);
+  rfidAvailableArch.add(availArchBar);
+  const availWaveMat = new THREE.MeshBasicMaterial({
+    color: 0x10b981,
+    transparent: true,
+    opacity: 0.36,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  ownedMaterials.push(availWaveMat);
+  const availWave = new THREE.Mesh(new THREE.PlaneGeometry(bayW - 0.08, 0.065), availWaveMat);
+  availWave.position.set(centerX, 0.885, doorZ + 0.016);
+  rfidAvailableArch.add(availWave);
+  bayGroup.add(rfidAvailableArch);
+
+  // Future (TRL 5-7): Glowing Violet-Cyan Traceability Wave Arch
+  const rfidFutureArch = new THREE.Group();
+  rfidFutureArch.visible = false;
+  const futArchBar = helpers.makeRoundedBox(bayW - 0.05, 0.014, 0.018, 0.004, 2, up.piezoViolet);
+  futArchBar.position.set(centerX, 0.916, doorZ + 0.018);
+  rfidFutureArch.add(futArchBar);
+  const futWaveMat = new THREE.MeshBasicMaterial({
+    color: 0x22d3ee,
+    transparent: true,
+    opacity: 0.40,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  ownedMaterials.push(futWaveMat);
+  const futWave = new THREE.Mesh(new THREE.PlaneGeometry(bayW - 0.08, 0.075), futWaveMat);
+  futWave.position.set(centerX, 0.880, doorZ + 0.016);
+  rfidFutureArch.add(futWave);
+  bayGroup.add(rfidFutureArch);
+
   const bayApi = {
     group: bayGroup,
     elevGroup,
@@ -773,6 +905,34 @@ export function buildStockerBay(sharedMaterials, config) {
     ledHex: initLedHex,
     currentRole: roleKey,
     currentRoleLabel: initLabel,
+
+    applyTraceabilityTier(traceTier, elapsed) {
+      rfidBasePod.visible = traceTier === 'baseline';
+      rfidAvailableArch.visible = traceTier === 'available';
+      rfidFutureArch.visible = traceTier === 'future';
+      if (traceTier === 'available' && availWave.material) {
+        availWave.material.opacity = 0.22 + 0.22 * Math.abs(Math.sin(elapsed * 4.5 + centerX));
+      } else if (traceTier === 'future' && futWave.material) {
+        futWave.material.opacity = 0.26 + 0.24 * Math.abs(Math.sin(elapsed * 6.0 + centerX));
+      }
+    },
+
+    /**
+     * Animates the 4-point side tray-retaining claws/pawls (`engaged`: 0 = open/retracted, 1 = clamped)
+     * and optical stack-height sensor LEDs (`DCB-ES16431X01`).
+     */
+    setClawEngage(engaged, elapsed = 0) {
+      const c = THREE.MathUtils.clamp(engaged, 0, 1);
+      for (const item of claws) {
+        item.pivot.rotation.z = item.sx * (1 - c) * 0.42;
+      }
+      for (const sl of optSensorLeds) {
+        if (sl.material) {
+          sl.material.emissive.setHex(c > 0.5 ? 0x22c55e : 0x38bdf8);
+          sl.material.emissiveIntensity = 0.9 + 0.5 * Math.sin(elapsed * 6 + centerX);
+        }
+      }
+    },
 
     /**
      * Dynamically updates bay header plate texture, status LED color, and empty/populated
@@ -802,6 +962,7 @@ export function buildStockerBay(sharedMaterials, config) {
     },
 
     dispose() {
+      up.dispose();
       for (const tex of textureCache.values()) tex.dispose();
       textureCache.clear();
       for (const m of ownedMaterials) m.dispose();
@@ -834,54 +995,63 @@ export function buildPortalGantryBeam(sharedMaterials, opts) {
   } = opts;
 
   const gantryGroup = new THREE.Group();
+  const up = resolveUpgradeMaterials(sharedMaterials);
+  const ownedMaterials = [];
   const minX = centerX - spanW * 0.5;
   const maxX = centerX + spanW * 0.5;
 
+  // OEM Baseline/Available structural beam & servo hardware group (hidden on 'future' MagLev!)
+  const oemBeamGroup = new THREE.Group();
+  gantryGroup.add(oemBeamGroup);
+
   // Twin box-section X-beams (rear Z=0.18, front Z=0.80) + dual chrome LM rails + gold linear scale strip
+  const precisionHardwareGroup = new THREE.Group();
+  oemBeamGroup.add(precisionHardwareGroup);
+
   for (const bz of [0.18, 0.80]) {
     const beam = helpers.makeRoundedBox(spanW, 0.074, 0.064, 0.007, 2, beamMat);
     beam.position.set(centerX, railY, bz);
-    gantryGroup.add(beam);
+    oemBeamGroup.add(beam);
 
     // Dark recessed T-slot channel along front face
     const tSlot = helpers.makeBox(spanW - 0.04, 0.018, 0.006, sharedMaterials.structuralCharcoal);
     tSlot.position.set(centerX, railY, bz + 0.032);
-    gantryGroup.add(tSlot);
+    precisionHardwareGroup.add(tSlot);
 
     // Top & bottom THK/NSK chrome LM guide rails
     const topRail = helpers.makeBox(spanW - 0.05, 0.012, 0.018, sharedMaterials.polishedChrome);
     topRail.position.set(centerX, railY + 0.041, bz);
-    gantryGroup.add(topRail);
+    precisionHardwareGroup.add(topRail);
 
     const botRail = helpers.makeBox(spanW - 0.05, 0.014, 0.020, sharedMaterials.polishedChrome);
     botRail.position.set(centerX, railY - 0.042, bz);
-    gantryGroup.add(botRail);
+    precisionHardwareGroup.add(botRail);
 
     // Gold optical linear scale tape along front face of beam
     const linScale = helpers.makeBox(spanW - 0.06, 0.008, 0.004, sharedMaterials.gold);
     linScale.position.set(centerX, railY - 0.020, bz + 0.033);
-    gantryGroup.add(linScale);
+    precisionHardwareGroup.add(linScale);
   }
 
   // Front accent trim stripe
   const frontTrim = helpers.makeBox(spanW - 0.04, 0.014, 0.008, trimMat);
   frontTrim.position.set(centerX, railY + 0.024, 0.834);
-  gantryGroup.add(frontTrim);
+  precisionHardwareGroup.add(frontTrim);
 
   // Exposed rear precision ball-screw shaft + stainless pillow bearing blocks
   const screwShaft = helpers.makeCyl(0.008, 0.008, spanW - 0.06, 12, sharedMaterials.polishedChrome);
   screwShaft.rotation.z = Math.PI / 2;
   screwShaft.position.set(centerX, railY - 0.004, 0.132);
-  gantryGroup.add(screwShaft);
+  precisionHardwareGroup.add(screwShaft);
 
   for (const sx of [minX + 0.025, maxX - 0.025]) {
     const pillow = helpers.makeRoundedBox(0.032, 0.044, 0.044, 0.005, 2, sharedMaterials.machinedStainless);
     pillow.position.set(sx, railY - 0.004, 0.132);
-    gantryGroup.add(pillow);
+    precisionHardwareGroup.add(pillow);
 
     const endBlock = helpers.makeRoundedBox(0.046, 0.094, 0.72, 0.008, 2, endBlockMat);
     endBlock.position.set(sx, railY - 0.008, 0.49);
-    gantryGroup.add(endBlock);
+    oemBeamGroup.add(endBlock);
   }
 
   // Industrial AC Servo Motor + Cylindrical Brake Housing + Circular Encoder Connectors
@@ -891,46 +1061,150 @@ export function buildPortalGantryBeam(sharedMaterials, opts) {
 
   const stator = helpers.makeRoundedBox(0.11, 0.082, 0.082, 0.009, 2, sharedMaterials.darkMatte);
   stator.position.set(servoAnchorX, railY + 0.008, 0.132);
-  gantryGroup.add(stator);
+  precisionHardwareGroup.add(stator);
 
   const brakeCyl = helpers.makeCyl(0.035, 0.035, 0.036, 16, sharedMaterials.structuralCharcoal);
   brakeCyl.rotation.z = Math.PI / 2;
   brakeCyl.position.set(servoAnchorX + servoDir * 0.068, railY + 0.008, 0.132);
-  gantryGroup.add(brakeCyl);
+  precisionHardwareGroup.add(brakeCyl);
 
   const endCap = helpers.makeBox(0.018, 0.072, 0.072, servoCapMat);
   endCap.position.set(servoAnchorX + servoDir * 0.092, railY + 0.008, 0.132);
-  gantryGroup.add(endCap);
+  precisionHardwareGroup.add(endCap);
 
-  // Twin circular military-style power & encoder connectors atop servo motor
   for (const dz of [-0.016, 0.016]) {
     const plug = helpers.makeCyl(0.008, 0.008, 0.024, 10, sharedMaterials.machinedStainless);
     plug.position.set(servoAnchorX, railY + 0.056, 0.132 + dz);
-    gantryGroup.add(plug);
+    precisionHardwareGroup.add(plug);
   }
 
   // Anodized Cable Trough + Articulated Ribbed U-Loop Drag-Chain (`InstancedMesh`)
   const trough = helpers.makeBox(spanW - 0.08, 0.012, 0.044, sharedMaterials.machinedStainless);
   trough.position.set(centerX, railY + 0.048, 0.18);
-  gantryGroup.add(trough);
+  precisionHardwareGroup.add(trough);
 
   const linkGeo = new THREE.BoxGeometry(0.022, 0.018, 0.034);
   const chainInst = new THREE.InstancedMesh(linkGeo, sharedMaterials.cableBlack, dragLinkCount);
   chainInst.castShadow = false;
-  gantryGroup.add(chainInst);
+  precisionHardwareGroup.add(chainInst);
 
-  // Subtle blue pneumatic tube strip peeking inside the drag chain
   const innerTube = helpers.makeBox(spanW * 0.65, 0.007, 0.010, sharedMaterials.pneumaticBlue);
   innerTube.position.set(centerX, railY + 0.062, 0.18);
-  gantryGroup.add(innerTube);
+  precisionHardwareGroup.add(innerTube);
+
+  // ---------------------------------------------------------------------------
+  // TIER SUB-GROUP A: `gantry_drive === 'removed'` (Belt-Stepper + Amber Warning Beacon)
+  // ---------------------------------------------------------------------------
+  const removedBeltGroup = new THREE.Group();
+  removedBeltGroup.visible = false;
+  const stepperBox = helpers.makeBox(0.11, 0.09, 0.09, up.removedSteel);
+  stepperBox.position.set(servoAnchorX, railY + 0.005, 0.14);
+  removedBeltGroup.add(stepperBox);
+  const beltStrip = helpers.makeBox(spanW - 0.08, 0.022, 0.012, sharedMaterials.darkMatte);
+  beltStrip.position.set(centerX, railY, 0.834);
+  removedBeltGroup.add(beltStrip);
+  const warnBeaconMat = helpers.createLedMaterial(0xf59e0b, 1.5);
+  ownedMaterials.push(warnBeaconMat);
+  const warnBeacon = helpers.makeCyl(0.022, 0.024, 0.042, 12, warnBeaconMat);
+  warnBeacon.position.set(centerX, railY + 0.060, 0.80);
+  removedBeltGroup.add(warnBeacon);
+  gantryGroup.add(removedBeltGroup);
+
+  // ---------------------------------------------------------------------------
+  // TIER SUB-GROUP B: `gantry_drive === 'available'` (Coreless Linear Motor Stator + 0.1µm Scale)
+  // ---------------------------------------------------------------------------
+  const availableLinearGroup = new THREE.Group();
+  availableLinearGroup.visible = false;
+  const poleCount = Math.max(8, Math.round(spanW * 12));
+  const poleGeo = new THREE.BoxGeometry(0.042, 0.024, 0.014);
+  const poleInst = new THREE.InstancedMesh(poleGeo, up.availableEmerald, poleCount * 2);
+  let pIdx = 0;
+  for (const bz of [0.18, 0.80]) {
+    for (let i = 0; i < poleCount; i++) {
+      const px = minX + 0.07 + (i / Math.max(1, poleCount - 1)) * (spanW - 0.14);
+      _dummy.position.set(px, railY, bz + (bz > 0.5 ? 0.036 : -0.036));
+      _dummy.rotation.set(0, 0, 0);
+      _dummy.scale.set(1, 1, 1);
+      _dummy.updateMatrix();
+      poleInst.setMatrixAt(pIdx++, _dummy.matrix);
+    }
+  }
+  poleInst.instanceMatrix.needsUpdate = true;
+  availableLinearGroup.add(poleInst);
+
+  // Highlighted 0.1µm gold optical scale + bright emerald drive status LED strip
+  const availScale = helpers.makeBox(spanW - 0.05, 0.014, 0.008, sharedMaterials.gold);
+  availScale.position.set(centerX, railY - 0.022, 0.836);
+  availableLinearGroup.add(availScale);
+
+  const availLedMat = helpers.createLedMaterial(0x10b981, 1.8);
+  ownedMaterials.push(availLedMat);
+  const availDriveLed = helpers.makeBox(spanW - 0.08, 0.014, 0.010, availLedMat);
+  availDriveLed.position.set(centerX, railY + 0.028, 0.838);
+  availableLinearGroup.add(availDriveLed);
+  gantryGroup.add(availableLinearGroup);
+
+  // ---------------------------------------------------------------------------
+  // TIER SUB-GROUP C: `gantry_drive === 'future'` (6-DOF MagLev Planar Electromagnetic Stator Deck!)
+  // ---------------------------------------------------------------------------
+  const futureMaglevGroup = new THREE.Group();
+  futureMaglevGroup.visible = false;
+
+  // Sleek dark-violet suspended MagLev ceiling stator plate spanning working zone
+  const deckSlab = helpers.makeRoundedBox(spanW + 0.02, 0.036, 0.66, 0.008, 2, up.maglevDeck);
+  deckSlab.position.set(centerX, railY + 0.015, 0.49);
+  futureMaglevGroup.add(deckSlab);
+
+  // Illuminated copper-violet planar electromagnetic coil tile matrix (`InstancedMesh`)
+  const tileCols = Math.max(6, Math.round(spanW * 6));
+  const tileRows = 3;
+  const tileGeo = new THREE.BoxGeometry((spanW - 0.08) / tileCols * 0.84, 0.012, 0.175);
+  const tileInst = new THREE.InstancedMesh(tileGeo, up.maglevCoil, tileCols * tileRows);
+  let tIdx = 0;
+  for (let r = 0; r < tileRows; r++) {
+    for (let c = 0; c < tileCols; c++) {
+      const tx = minX + 0.04 + ((c + 0.5) / tileCols) * (spanW - 0.08);
+      const tz = 0.27 + r * 0.22;
+      _dummy.position.set(tx, railY - 0.007, tz);
+      _dummy.rotation.set(0, 0, 0);
+      _dummy.scale.set(1, 1, 1);
+      _dummy.updateMatrix();
+      tileInst.setMatrixAt(tIdx++, _dummy.matrix);
+    }
+  }
+  tileInst.instanceMatrix.needsUpdate = true;
+  futureMaglevGroup.add(tileInst);
+
+  // Glowing cyan perimeter coil border & downward plasma field sheet
+  const magBorderMat = helpers.createLedMaterial(0x22d3ee, 1.7);
+  ownedMaterials.push(magBorderMat);
+  const magFrontBar = helpers.makeBox(spanW + 0.02, 0.014, 0.012, magBorderMat);
+  magFrontBar.position.set(centerX, railY + 0.015, 0.826);
+  futureMaglevGroup.add(magFrontBar);
+
+  const magFieldMat = new THREE.MeshBasicMaterial({
+    color: 0x8b5cf6,
+    transparent: true,
+    opacity: 0.18,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  ownedMaterials.push(magFieldMat);
+  const magFieldSheet = new THREE.Mesh(new THREE.PlaneGeometry(spanW, 0.62), magFieldMat);
+  magFieldSheet.rotation.x = Math.PI / 2;
+  magFieldSheet.position.set(centerX, railY - 0.016, 0.49);
+  futureMaglevGroup.add(magFieldSheet);
+
+  gantryGroup.add(futureMaglevGroup);
 
   const anchorX = isLeft ? minX + 0.08 : maxX - 0.08;
   const baseY = railY + 0.062;
   const bendR = 0.020;
 
   function updateDragChain(carriageX) {
+    if (!precisionHardwareGroup.visible) return;
     const clampedX = THREE.MathUtils.clamp(carriageX, minX + 0.10, maxX - 0.10);
-    // U-loop fold point travels halfway between fixed anchor and moving carriage
     const foldX = (anchorX + clampedX) * 0.5 + (isLeft ? 0.08 : -0.08);
     const clampedFold = THREE.MathUtils.clamp(foldX, minX + 0.09, maxX - 0.09);
 
@@ -939,7 +1213,6 @@ export function buildPortalGantryBeam(sharedMaterials, opts) {
     const upperCount = dragLinkCount - lowerCount - bendCount;
 
     let idx = 0;
-    // Lower fixed run along trough
     for (let i = 0; i < lowerCount; i++) {
       const f = i / Math.max(1, lowerCount - 1);
       const lx = THREE.MathUtils.lerp(anchorX, clampedFold, f);
@@ -949,7 +1222,6 @@ export function buildPortalGantryBeam(sharedMaterials, opts) {
       _dummy.updateMatrix();
       chainInst.setMatrixAt(idx++, _dummy.matrix);
     }
-    // Curved 180-degree U-bend links
     const bendSign = clampedFold >= anchorX ? 1 : -1;
     for (let i = 0; i < bendCount; i++) {
       const a = ((i + 0.5) / bendCount) * Math.PI - Math.PI * 0.5;
@@ -961,7 +1233,6 @@ export function buildPortalGantryBeam(sharedMaterials, opts) {
       _dummy.updateMatrix();
       chainInst.setMatrixAt(idx++, _dummy.matrix);
     }
-    // Upper moving run to carriage
     for (let i = 0; i < upperCount; i++) {
       const f = i / Math.max(1, upperCount - 1);
       const lx = THREE.MathUtils.lerp(clampedFold, clampedX, f);
@@ -974,9 +1245,40 @@ export function buildPortalGantryBeam(sharedMaterials, opts) {
     chainInst.instanceMatrix.needsUpdate = true;
   }
 
+  function applyTier(gantryTier, elapsed) {
+    const isRemoved = gantryTier === 'removed';
+    const isAvailable = gantryTier === 'available';
+    const isFuture = gantryTier === 'future';
+
+    oemBeamGroup.visible = !isFuture;
+    precisionHardwareGroup.visible = !isRemoved && !isFuture;
+    removedBeltGroup.visible = isRemoved;
+    availableLinearGroup.visible = isAvailable;
+    futureMaglevGroup.visible = isFuture;
+
+    if (isRemoved && warnBeacon.material) {
+      warnBeacon.material.emissiveIntensity = 0.8 + 0.9 * Math.abs(Math.sin(elapsed * 6));
+    } else if (isAvailable && availDriveLed.material) {
+      availDriveLed.material.emissiveIntensity = 1.3 + 0.5 * Math.sin(elapsed * 5);
+    } else if (isFuture && magFieldSheet.material) {
+      magFieldSheet.material.opacity = 0.14 + 0.10 * Math.sin(elapsed * 4.2);
+      if (magFrontBar.material) {
+        magFrontBar.material.emissiveIntensity = 1.35 + 0.55 * Math.sin(elapsed * 4.5);
+      }
+    }
+  }
+
   updateDragChain(centerX);
 
-  return { group: gantryGroup, updateDragChain };
+  return {
+    group: gantryGroup,
+    updateDragChain,
+    applyTier,
+    dispose() {
+      up.dispose();
+      for (const m of ownedMaterials) m.dispose();
+    },
+  };
 }
 
 /**
@@ -1001,30 +1303,62 @@ export function buildAdvantestGangPickerHead(sharedMaterials, opts = {}) {
   } = opts;
 
   const ownedMaterials = [];
+  const up = resolveUpgradeMaterials(sharedMaterials);
   const carriage = new THREE.Group();
   carriage.name = label;
 
-  // Cross-bridge Y-beam riding on the twin X LM rails + optical encoder readhead
+  // Mechanical Y-bridge group (hidden when `gantry_drive === 'future'` contactless MagLev!)
+  const mechBridgeGroup = new THREE.Group();
+  carriage.add(mechBridgeGroup);
+
   const yBridge = helpers.makeRoundedBox(0.15, 0.060, 0.68, 0.008, 2, bridgeMat);
   yBridge.position.set(0, bridgeY, 0.49);
-  carriage.add(yBridge);
+  mechBridgeGroup.add(yBridge);
 
   const stripe = helpers.makeBox(0.154, 0.016, 0.62, accentMat);
   stripe.position.set(0, bridgeY + 0.032, 0.49);
-  carriage.add(stripe);
+  mechBridgeGroup.add(stripe);
 
   const yRail = helpers.makeBox(0.026, 0.014, 0.60, sharedMaterials.polishedChrome);
   yRail.position.set(0, bridgeY - 0.036, 0.49);
-  carriage.add(yRail);
+  mechBridgeGroup.add(yRail);
 
   const scaleReader = helpers.makeBox(0.036, 0.022, 0.020, sharedMaterials.darkMatte);
   scaleReader.position.set(0, bridgeY + 0.048, 0.825);
-  carriage.add(scaleReader);
+  mechBridgeGroup.add(scaleReader);
 
   // Moving Z-axis Gang Picker Head
   const headPivot = new THREE.Group();
   headPivot.position.set(0, 1.54, 0.50);
   carriage.add(headPivot);
+
+  // Contactless MagLev Hover Thruster Pads + Plasma Underglow (`gantry_drive === 'future'`)
+  const maglevThrusterGroup = new THREE.Group();
+  maglevThrusterGroup.visible = false;
+  const hoverPlate = helpers.makeRoundedBox(0.26, 0.026, 0.28, 0.008, 2, up.piezoViolet);
+  hoverPlate.position.set(0, 0.145, 0);
+  maglevThrusterGroup.add(hoverPlate);
+  const plasmaGlowMat = new THREE.MeshBasicMaterial({
+    color: 0x22d3ee,
+    transparent: true,
+    opacity: 0.60,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  ownedMaterials.push(plasmaGlowMat);
+  const plasmaRing = new THREE.Mesh(new THREE.RingGeometry(0.09, 0.145, 24), plasmaGlowMat);
+  plasmaRing.rotation.x = -Math.PI / 2;
+  plasmaRing.position.set(0, 0.165, 0);
+  maglevThrusterGroup.add(plasmaRing);
+  for (const dx of [-0.10, 0.10]) {
+    for (const dz of [-0.10, 0.10]) {
+      const pod = helpers.makeCyl(0.024, 0.028, 0.022, 12, up.maglevCoil);
+      pod.position.set(dx, 0.165, dz);
+      maglevThrusterGroup.add(pod);
+    }
+  }
+  headPivot.add(maglevThrusterGroup);
 
   // Machined aluminum Z-frame + dark structural cover + twin vertical chrome Z-guide shafts
   const headHousing = helpers.makeRoundedBox(0.21, 0.115, 0.24, 0.010, 2, sharedMaterials.structuralCharcoal);
@@ -1053,10 +1387,13 @@ export function buildAdvantestGangPickerHead(sharedMaterials, opts = {}) {
   zServoCap.position.set(0, 0.132, -0.095);
   headPivot.add(zServoCap);
 
-  // Top-Mounted 8-Channel SMC/CKD Solenoid Valve & Vacuum Manifold Bank (`Y = +0.086`)
+  // Top-Mounted 8-Channel SMC/CKD Solenoid Valve & Vacuum Manifold Bank (`vacuum_valve_sensor`: baseline/available)
+  const smcValveGroup = new THREE.Group();
+  headPivot.add(smcValveGroup);
+
   const manifoldBlock = helpers.makeRoundedBox(0.195, 0.030, 0.072, 0.004, 2, sharedMaterials.machinedStainless);
   manifoldBlock.position.set(0, 0.078, 0.025);
-  headPivot.add(manifoldBlock);
+  smcValveGroup.add(manifoldBlock);
 
   const valveCount = 8;
   const coilGeo = new THREE.BoxGeometry(0.016, 0.028, 0.044);
@@ -1085,16 +1422,40 @@ export function buildAdvantestGangPickerHead(sharedMaterials, opts = {}) {
   coilInst.instanceMatrix.needsUpdate = true;
   overrideInst.instanceMatrix.needsUpdate = true;
   fittingInst.instanceMatrix.needsUpdate = true;
-  headPivot.add(coilInst, overrideInst, fittingInst);
+  smcValveGroup.add(coilInst, overrideInst, fittingInst);
 
-  // Glowing Per-Channel Vacuum / BIN Status LED Bar on front of head + manifold
+  // `vacuum_valve_sensor === 'available'`: Glowing Emerald MEMS Pressure/Flow Bar-LEDs along SMC bank
+  const availableMemsGroup = new THREE.Group();
+  availableMemsGroup.visible = false;
+  const memsBarMat = helpers.createLedMaterial(0x10b981, 1.7);
+  ownedMaterials.push(memsBarMat);
+  const memsBar = helpers.makeBox(0.185, 0.012, 0.012, memsBarMat);
+  memsBar.position.set(0, 0.118, 0.056);
+  availableMemsGroup.add(memsBar);
+  headPivot.add(availableMemsGroup);
+
+  // `vacuum_valve_sensor === 'removed'`: Single Bulky Grey Shared Pressure Switch + Red Warning LED
+  const removedVacGroup = new THREE.Group();
+  removedVacGroup.visible = false;
+  const sharedSwitch = helpers.makeBox(0.11, 0.058, 0.085, up.removedSteel);
+  sharedSwitch.position.set(0, 0.095, 0.02);
+  removedVacGroup.add(sharedSwitch);
+  const vacWarnMat = helpers.createLedMaterial(0xef4444, 1.6);
+  ownedMaterials.push(vacWarnMat);
+  const vacWarnLed = helpers.makeBox(0.036, 0.016, 0.012, vacWarnMat);
+  vacWarnLed.position.set(0, 0.108, 0.068);
+  removedVacGroup.add(vacWarnLed);
+  headPivot.add(removedVacGroup);
+
+  // Glowing Per-Channel Vacuum / BIN Status LED Bar on front of head
   const statusLedMat = helpers.createLedMaterial(initialLedHex, 1.45);
   ownedMaterials.push(statusLedMat);
   const statusLed = helpers.makeBox(0.165, 0.018, 0.014, statusLedMat);
   statusLed.position.set(0, 0.022, 0.124);
   headPivot.add(statusLed);
 
-  // Fanned Ø4mm Blue/Black Pneumatic Tubing Bundle arcing from SMC manifold up toward carriage
+  // Fanned Ø4mm Blue/Black Pneumatic Tubing Bundle (hidden on `vacuum_valve_sensor === 'future'`)
+  const pneumaticHosesGroup = new THREE.Group();
   for (let i = 0; i < 6; i++) {
     const tx = -0.068 + i * 0.027;
     const isBlue = i % 2 === 0;
@@ -1108,8 +1469,19 @@ export function buildAdvantestGangPickerHead(sharedMaterials, opts = {}) {
       isBlue ? sharedMaterials.pneumaticBlue : sharedMaterials.cableBlack,
       10
     );
-    headPivot.add(tube);
+    pneumaticHosesGroup.add(tube);
   }
+  headPivot.add(pneumaticHosesGroup);
+
+  // `nozzle_z_pitch === 'removed'`: Chunky Matte-Grey Pneumatic Z Cylinders
+  const removedZGroup = new THREE.Group();
+  removedZGroup.visible = false;
+  for (const dx of [-0.055, 0.055]) {
+    const pCyl = helpers.makeCyl(0.026, 0.026, 0.095, 12, up.removedSteel);
+    pCyl.position.set(dx, -0.095, 0);
+    removedZGroup.add(pCyl);
+  }
+  headPivot.add(removedZGroup);
 
   // `Replace Unit (N Pitch) SH4-913993` — Underslung Chrome Pitch-Conversion Rails & Brass Scissor Linkage
   const replaceUnit = new THREE.Group();
@@ -1126,24 +1498,24 @@ export function buildAdvantestGangPickerHead(sharedMaterials, opts = {}) {
     replaceUnit.add(pitchRail);
   }
 
-  // Side pitch-conversion stepper actuator
   const pitchStepper = helpers.makeBox(0.028, 0.028, 0.036, sharedMaterials.darkMatte);
   pitchStepper.position.set(-0.114, -0.006, 0);
   replaceUnit.add(pitchStepper);
 
-  // Dynamic sliding pitch carrier bars + articulating brass scissor linkage
+  const scissorGroup = new THREE.Group();
   const scissorBars = [];
   for (let i = 0; i < 4; i++) {
     const bar = helpers.makeBox(0.008, 0.005, 0.062, sharedMaterials.brass);
     bar.position.set(0.095, -0.010, -0.06 + i * 0.04);
-    replaceUnit.add(bar);
+    scissorGroup.add(bar);
     scissorBars.push(bar);
   }
+  replaceUnit.add(scissorGroup);
 
-  // 2×8 = 16 Individual Spring-Compliant Z-Plungers (InstancedMesh for silky 60fps!)
+  // 2×8 = 16 Individual Spring-Compliant Z-Plungers + Tier Overlays (`InstancedMesh`)
   const rows = 2;
   const cols = 8;
-  const totalPlungers = rows * cols; // 16 spindles per head (32 per gantry!)
+  const totalPlungers = rows * cols;
 
   const bushingGeo = new THREE.CylinderGeometry(0.0055, 0.0055, 0.016, 8);
   const bushingInst = new THREE.InstancedMesh(bushingGeo, sharedMaterials.brass, totalPlungers);
@@ -1156,6 +1528,30 @@ export function buildAdvantestGangPickerHead(sharedMaterials, opts = {}) {
 
   const tipGeo = new THREE.CylinderGeometry(0.0024, 0.0038, 0.014, 8);
   const tipInst = new THREE.InstancedMesh(tipGeo, sharedMaterials.darkMatte, totalPlungers);
+
+  // `nozzle_z_pitch === 'available'`: 16 Anodized Emerald VCM Soft-Landing Coils
+  const vcmGeo = new THREE.CylinderGeometry(0.0072, 0.0072, 0.046, 10);
+  const vcmCoilInst = new THREE.InstancedMesh(vcmGeo, up.availableEmerald, totalPlungers);
+  vcmCoilInst.visible = false;
+
+  // `nozzle_z_pitch === 'future'`: 16 Violet-Titanium Smart Piezo Nozzle Stacks + Glowing Contact Rings
+  const piezoStackGeo = new THREE.CylinderGeometry(0.0068, 0.0054, 0.054, 10);
+  const piezoStackInst = new THREE.InstancedMesh(piezoStackGeo, up.piezoViolet, totalPlungers);
+  piezoStackInst.visible = false;
+
+  const tipRingGeo = new THREE.TorusGeometry(0.0055, 0.0018, 6, 12);
+  tipRingGeo.rotateX(Math.PI / 2);
+  const tipRingMat = helpers.createLedMaterial(0x22d3ee, 1.8);
+  ownedMaterials.push(tipRingMat);
+  const tipRingInst = new THREE.InstancedMesh(tipRingGeo, tipRingMat, totalPlungers);
+  tipRingInst.visible = false;
+
+  // `vacuum_valve_sensor === 'future'`: 16 Glowing Violet-Cyan 0.4ms Nozzle-Tip Piezo Micro-Valve Collars
+  const microValveGeo = new THREE.CylinderGeometry(0.0065, 0.0065, 0.018, 10);
+  const microValveMat = helpers.createLedMaterial(0xa855f7, 1.7);
+  ownedMaterials.push(microValveMat);
+  const microValveInst = new THREE.InstancedMesh(microValveGeo, microValveMat, totalPlungers);
+  microValveInst.visible = false;
 
   const chipGeo = new THREE.BoxGeometry(0.014, 0.0052, 0.012);
   const chipMat =
@@ -1177,15 +1573,62 @@ export function buildAdvantestGangPickerHead(sharedMaterials, opts = {}) {
   ownedMaterials.push(chipMat);
   const chipInst = new THREE.InstancedMesh(chipGeo, chipMat, totalPlungers);
 
-  replaceUnit.add(bushingInst, shaftInst, springInst, tipInst, chipInst);
+  replaceUnit.add(
+    bushingInst,
+    shaftInst,
+    springInst,
+    tipInst,
+    vcmCoilInst,
+    piezoStackInst,
+    tipRingInst,
+    microValveInst,
+    chipInst
+  );
 
   let lastPitch = -1;
   let lastCarrying = null;
 
-  function updatePlungers(pitchFactor, carrying, activeColorHex, emo) {
-    const pClamped = THREE.MathUtils.clamp(pitchFactor, 0, 1);
+  function updatePlungers(pitchFactor, carrying, activeColorHex, emo, tierOpts = {}) {
+    const gantryTier = tierOpts.gantryTier || 'baseline';
+    const nozzleTier = tierOpts.nozzleTier || 'baseline';
+    const vacTier = tierOpts.vacTier || 'baseline';
+    const elapsed = tierOpts.elapsed || 0;
 
-    // Update brass scissor link angles smoothly with Replace Unit pitch expansion
+    // 1. Gantry Drive Tier: MagLev contactless thruster pads + hide mechanical Y-bridge on 'future'
+    const isMaglev = gantryTier === 'future';
+    mechBridgeGroup.visible = !isMaglev;
+    maglevThrusterGroup.visible = isMaglev;
+    if (isMaglev && plasmaRing.material) {
+      plasmaRing.material.opacity = 0.42 + 0.28 * Math.sin(elapsed * 8.0);
+    }
+
+    // 2. Nozzle Z-Pitch Tier: removed (locked pitch + chunky cylinders) / available (emerald VCM) / future (violet piezo + tip rings)
+    const isNozzleRemoved = nozzleTier === 'removed';
+    removedZGroup.visible = isNozzleRemoved;
+    scissorGroup.visible = !isNozzleRemoved;
+    vcmCoilInst.visible = nozzleTier === 'available';
+    piezoStackInst.visible = nozzleTier === 'future';
+    tipRingInst.visible = nozzleTier === 'future';
+
+    // 3. Vacuum Valve Sensor Tier: removed (shared switch) / available (emerald MEMS bar) / future (nozzle-tip micro-valves, no hoses!)
+    smcValveGroup.visible = vacTier === 'baseline' || vacTier === 'available';
+    pneumaticHosesGroup.visible = vacTier !== 'future';
+    removedVacGroup.visible = vacTier === 'removed';
+    availableMemsGroup.visible = vacTier === 'available';
+    microValveInst.visible = vacTier === 'future';
+
+    if (vacTier === 'removed' && vacWarnLed.material) {
+      vacWarnLed.material.emissiveIntensity = 0.7 + 0.9 * Math.abs(Math.sin(elapsed * 7));
+    } else if (vacTier === 'available' && memsBar.material) {
+      memsBar.material.emissiveIntensity = carrying ? 2.1 : 1.0;
+    } else if (vacTier === 'future' && microValveInst.material) {
+      microValveInst.material.emissive.setHex(carrying ? 0x22d3ee : 0xa855f7);
+      microValveInst.material.emissiveIntensity = carrying ? 2.2 : 0.85;
+    }
+
+    // Lock pitch expansion when nozzle_z_pitch === 'removed'
+    const pClamped = isNozzleRemoved ? 0.22 : THREE.MathUtils.clamp(pitchFactor, 0, 1);
+
     const scissorAngle = THREE.MathUtils.lerp(0.28, 0.76, pClamped);
     for (let i = 0; i < scissorBars.length; i++) {
       scissorBars[i].rotation.x = i % 2 === 0 ? scissorAngle : -scissorAngle;
@@ -1195,7 +1638,6 @@ export function buildAdvantestGangPickerHead(sharedMaterials, opts = {}) {
       lastPitch = pClamped;
       lastCarrying = carrying;
 
-      // Expand smoothly between JEDEC C-Tray pitch and 512P Test Tray pitch!
       const pitchX = THREE.MathUtils.lerp(0.028, 0.044, pClamped);
       const pitchZ = THREE.MathUtils.lerp(0.022, 0.030, pClamped);
 
@@ -1220,9 +1662,25 @@ export function buildAdvantestGangPickerHead(sharedMaterials, opts = {}) {
           _dummy.updateMatrix();
           springInst.setMatrixAt(idx, _dummy.matrix);
 
+          _dummy.position.set(px, -0.044, pz);
+          _dummy.updateMatrix();
+          vcmCoilInst.setMatrixAt(idx, _dummy.matrix);
+
+          _dummy.position.set(px, -0.050, pz);
+          _dummy.updateMatrix();
+          piezoStackInst.setMatrixAt(idx, _dummy.matrix);
+
+          _dummy.position.set(px, -0.095, pz);
+          _dummy.updateMatrix();
+          microValveInst.setMatrixAt(idx, _dummy.matrix);
+
           _dummy.position.set(px, -0.114, pz);
           _dummy.updateMatrix();
           tipInst.setMatrixAt(idx, _dummy.matrix);
+
+          _dummy.position.set(px, -0.118, pz);
+          _dummy.updateMatrix();
+          tipRingInst.setMatrixAt(idx, _dummy.matrix);
 
           if (carrying) {
             _dummy.position.set(px, -0.125, pz);
@@ -1239,7 +1697,11 @@ export function buildAdvantestGangPickerHead(sharedMaterials, opts = {}) {
       bushingInst.instanceMatrix.needsUpdate = true;
       shaftInst.instanceMatrix.needsUpdate = true;
       springInst.instanceMatrix.needsUpdate = true;
+      vcmCoilInst.instanceMatrix.needsUpdate = true;
+      piezoStackInst.instanceMatrix.needsUpdate = true;
+      microValveInst.instanceMatrix.needsUpdate = true;
       tipInst.instanceMatrix.needsUpdate = true;
+      tipRingInst.instanceMatrix.needsUpdate = true;
       chipInst.instanceMatrix.needsUpdate = true;
     }
 
@@ -1260,6 +1722,7 @@ export function buildAdvantestGangPickerHead(sharedMaterials, opts = {}) {
     statusLed,
     updatePlungers,
     dispose() {
+      up.dispose();
       for (const m of ownedMaterials) m.dispose();
     },
   };
@@ -1399,28 +1862,214 @@ export function buildIonizerBar(sharedMaterials, opts) {
   pinInst.instanceMatrix.needsUpdate = true;
   group.add(pinInst);
 
-  // Glowing cyan/green HV Ion Balance indicator LED
+  // Glowing cyan/green HV Ion Balance indicator LED + Upgrade Ionized Discharge Aura (`preciser_align === 'available'`)
   const ledMat = helpers.createLedMaterial(0x22d3ee, 1.3);
   ownedMaterials.push(ledMat);
   const hvLed = helpers.makeBox(0.055, 0.008, 0.006, ledMat);
   hvLed.position.set(centerX, y, z + 0.015);
   group.add(hvLed);
 
+  const auraMat = new THREE.MeshBasicMaterial({
+    color: 0x10b981,
+    transparent: true,
+    opacity: 0.20,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  ownedMaterials.push(auraMat);
+  const auraCurtain = new THREE.Mesh(new THREE.PlaneGeometry(spanW - 0.10, 0.26), auraMat);
+  auraCurtain.position.set(centerX, y - 0.14, z);
+  auraCurtain.visible = false;
+  group.add(auraCurtain);
+
   return {
     group,
-    update(elapsed, emo) {
+    update(elapsed, emo, preciserTier = 'baseline') {
       const m = hvLed.material;
-      if (!m) return;
-      if (emo) {
-        m.emissive.setHex(0xef4444);
-        m.emissiveIntensity = 0.35;
-      } else {
-        m.emissive.setHex(0x22d3ee);
-        m.emissiveIntensity = 1.0 + 0.45 * Math.sin(elapsed * 4.2);
+      if (m) {
+        if (emo) {
+          m.emissive.setHex(0xef4444);
+          m.emissiveIntensity = 0.35;
+        } else {
+          m.emissive.setHex(preciserTier === 'available' ? 0x10b981 : preciserTier === 'future' ? 0xa855f7 : 0x22d3ee);
+          m.emissiveIntensity = 1.0 + 0.45 * Math.sin(elapsed * 4.2);
+        }
+      }
+      const showAura = !emo && (preciserTier === 'available' || preciserTier === 'future');
+      auraCurtain.visible = showAura;
+      if (showAura && auraCurtain.material) {
+        auraCurtain.material.color.setHex(preciserTier === 'future' ? 0x22d3ee : 0x10b981);
+        auraCurtain.material.opacity = 0.12 + 0.10 * Math.abs(Math.sin(elapsed * 3.8));
       }
     },
     dispose() {
       for (const m of ownedMaterials) m.dispose();
+    },
+  };
+}
+
+/**
+ * Builds a dedicated Advantest M6242 **Window Set Stage (`306` Loader / `406` Unloader)**
+ * (`US7642795B2`) flush with the working deck (`Z = +0.55, Y = 1.00`) featuring:
+ * - Machined aluminum window aperture bezel & local short-stroke setting lift frame
+ * - Official Advantest Crimson **`C-Tray Adjust`** side clamping rails & 4 gold datum pins
+ * - Seated JEDEC Customer Tray (`P&P` picks/places ONLY here, never directly inside front stockers!)
+ * - Live role-colored optical presence LED strip
+ */
+export function buildWindowSetStage(sharedMaterials, opts) {
+  const { helpers } = sharedMaterials;
+  const {
+    centerX,
+    y = 0.995,
+    z = 0.55,
+    ledHex = 0x38bdf8,
+    label = 'WindowStage_306',
+  } = opts;
+
+  const ownedMaterials = [];
+  const group = new THREE.Group();
+  group.name = label;
+
+  // Machined window frame surround flush with working deck
+  const framePlate = helpers.makeRoundedBox(0.32, 0.020, 0.195, 0.004, 2, sharedMaterials.brushedAluminum);
+  framePlate.position.set(centerX, y - 0.010, z);
+  group.add(framePlate);
+
+  // Recessed dark window aperture well
+  const well = helpers.makeBox(0.26, 0.012, 0.145, sharedMaterials.darkMatte);
+  well.position.set(centerX, y - 0.002, z);
+  group.add(well);
+
+  // Official Advantest Crimson `C-Tray Adjust` clamping rails on front & rear edges
+  for (const dz of [-0.088, 0.088]) {
+    const clampBar = helpers.makeRoundedBox(0.29, 0.018, 0.016, 0.003, 2, sharedMaterials.advantestCrimson);
+    clampBar.position.set(centerX, y + 0.008, z + dz);
+    group.add(clampBar);
+  }
+  for (const dx of [-0.135, 0.135]) {
+    for (const dz of [-0.072, 0.072]) {
+      const pin = helpers.makeCyl(0.0045, 0.0045, 0.022, 8, sharedMaterials.gold);
+      pin.position.set(centerX + dx, y + 0.012, z + dz);
+      group.add(pin);
+    }
+  }
+
+  // Local short-stroke tray-setting lift platform holding the active JEDEC Customer Tray
+  const liftHolder = new THREE.Group();
+  liftHolder.position.set(centerX, y + 0.008, z);
+  group.add(liftHolder);
+
+  const seatedTray = buildJedecTray(sharedMaterials, {
+    width: 0.255,
+    depth: 0.140,
+    height: 0.011,
+    cols: 8,
+    rows: 4,
+    populated: true,
+    name: `${label}_Seated_CTray`,
+  });
+  liftHolder.add(seatedTray.group);
+
+  // Status LED strip on front edge of Window Stage
+  const ledMat = helpers.createLedMaterial(ledHex, 1.35);
+  ownedMaterials.push(ledMat);
+  const statusLed = helpers.makeBox(0.14, 0.009, 0.010, ledMat);
+  statusLed.position.set(centerX, y + 0.006, z + 0.098);
+  group.add(statusLed);
+
+  return {
+    group,
+    liftHolder,
+    seatedTray,
+    statusLed,
+    baseY: y + 0.008,
+    setState({ liftOffset = 0, trayVisible = true, colorHex = ledHex, intensity = 1.2 }) {
+      liftHolder.position.y = this.baseY + liftOffset;
+      seatedTray.group.visible = trayVisible;
+      const m = statusLed.material;
+      if (m) {
+        m.color.setHex(colorHex);
+        m.emissive.setHex(colorHex);
+        m.emissiveIntensity = intensity;
+      }
+    },
+    dispose() {
+      for (const m of ownedMaterials) m.dispose();
+    },
+  };
+}
+
+/**
+ * Builds Advantest's patented **Under-Deck Tray Transfer Arm (`205`)** (`US6522125B1`)
+ * with horizontal X-Z rail, bottom support fork, side gripping claws, and **Overhead
+ * Anti-Jump Cover Plate** that shuttles single JEDEC C-Trays strictly along:
+ *   `Stocker (ST1..ST9) ↔ Dedicated Window Set Stage (306/406) ↔ Empty/BIN Stocker`
+ */
+export function buildUnderDeckTransferArm(sharedMaterials, opts) {
+  const { helpers } = sharedMaterials;
+  const {
+    minX,
+    maxX,
+    y = 0.905,
+    accentMat = sharedMaterials.advantestCrimson,
+    label = 'UnderDeckTransferArm_205',
+  } = opts;
+
+  const group = new THREE.Group();
+  group.name = label;
+
+  const spanW = maxX - minX;
+  const centerX = (minX + maxX) * 0.5;
+
+  // Under-deck horizontal chrome linear X-guide rail (`Y = 0.895, Z = 0.62`)
+  const xRail = helpers.makeBox(spanW, 0.016, 0.022, sharedMaterials.polishedChrome);
+  xRail.position.set(centerX, y - 0.016, 0.62);
+  group.add(xRail);
+
+  // Moving Tray Transfer Fork Carriage (`205`)
+  const armCarriage = new THREE.Group();
+  armCarriage.position.set(centerX, y, 0.64);
+  group.add(armCarriage);
+
+  // Bottom machined support fork plate + side gripping claws
+  const forkPlate = helpers.makeRoundedBox(0.28, 0.012, 0.16, 0.003, 2, sharedMaterials.machinedStainless);
+  armCarriage.add(forkPlate);
+
+  for (const sx of [-0.145, 0.145]) {
+    const gripClaw = helpers.makeBox(0.012, 0.028, 0.12, sharedMaterials.brass);
+    gripClaw.position.set(sx, 0.014, 0);
+    armCarriage.add(gripClaw);
+  }
+
+  // Carried single JEDEC C-Tray on the transfer fork
+  const carriedTray = buildJedecTray(sharedMaterials, {
+    width: 0.255,
+    depth: 0.140,
+    height: 0.010,
+    cols: 8,
+    rows: 4,
+    populated: true,
+  });
+  carriedTray.group.position.y = 0.012;
+  armCarriage.add(carriedTray.group);
+
+  // Patented `US6522125B1` Overhead Anti-Jump Cover Plate (prevents ICs jumping out during transit!)
+  const coverFrame = helpers.makeRoundedBox(0.275, 0.008, 0.155, 0.003, 2, sharedMaterials.brushedAluminum);
+  coverFrame.position.y = 0.032;
+  armCarriage.add(coverFrame);
+
+  const coverStripe = helpers.makeBox(0.24, 0.009, 0.020, accentMat);
+  coverStripe.position.set(0, 0.033, 0.068);
+  armCarriage.add(coverStripe);
+
+  return {
+    group,
+    armCarriage,
+    carriedTray,
+    setPose(x, yPos, z, hasTray = true) {
+      armCarriage.position.set(x, yPos, z);
+      carriedTray.group.visible = hasTray;
     },
   };
 }

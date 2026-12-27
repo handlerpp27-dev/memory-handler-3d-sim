@@ -130,6 +130,42 @@ export function createContactScene({ machineId = 'm6242p' } = {}) {
   busStripB.position.z = -0.82;
   loadBoardLayer.add(busStripF, busStripB);
 
+  // [AVAILABLE: traceability_rfid_2d] Emerald Auto-Docking Alignment Beacon Rings on ATE Load Board Corners
+  const dockAvailRings = new THREE.Group();
+  for (const [cx, cz] of [
+    [-1.12, -0.88],
+    [1.12, -0.88],
+    [-1.12, 0.88],
+    [1.12, 0.88],
+  ]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.018, 8, 20), mats.availGlow);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(cx, 0.42, cz);
+    dockAvailRings.add(ring);
+  }
+  dockAvailRings.visible = false;
+  loadBoardLayer.add(dockAvailRings);
+
+  // [FUTURE: traceability_rfid_2d] 4-Point Laser Interferometer Zero-Drift Auto-Docking Beams & Micron-Lock Reticles!
+  const dockFutureBeams = new THREE.Group();
+  for (const [cx, cz] of [
+    [-1.12, -0.88],
+    [1.12, -0.88],
+    [-1.12, 0.88],
+    [1.12, 0.88],
+  ]) {
+    const laser = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.95, 10), mats.futureCyan);
+    laser.position.set(cx, 1.38, cz);
+    const reticle = new THREE.Mesh(new THREE.RingGeometry(0.08, 0.13, 20), mats.futureGlow);
+    reticle.rotation.x = -Math.PI / 2;
+    reticle.position.set(cx, 0.48, cz);
+    const reticleTop = reticle.clone();
+    reticleTop.position.y = 2.05;
+    dockFutureBeams.add(laser, reticle, reticleTop);
+  }
+  dockFutureBeams.visible = false;
+  loadBoardLayer.add(dockFutureBeams);
+
   stackMount.add(wrapExplodable(loadBoardLayer, 0, -0.52, 0));
 
   // === LAYER 3 (LOWER-MID, local Y = 0.48..0.78): Precision Test Sockets + Gold Pogo Pin Contactor Arrays ===
@@ -192,6 +228,18 @@ export function createContactScene({ machineId = 'm6242p' } = {}) {
     socketLayer.add(sock);
   }
   stackMount.add(wrapExplodable(socketLayer, 0, -0.15, 0));
+
+  // [FUTURE: pusher_press_loadcell] Animated 0.3s UV Cyan-Violet Laser Socket Self-Cleaning Sweep Bar!
+  const uvCleanerBar = new THREE.Group();
+  const cleanHead = makeRoundedBox(2.24, 0.06, 0.1, 0.01, 2, mats.futureViolet);
+  cleanHead.position.set(0, 0.86, 0);
+  const uvSheet = new THREE.Mesh(new THREE.PlaneGeometry(2.05, 0.32), mats.futurePlasma);
+  uvSheet.position.set(0, 0.72, 0);
+  const uvLine = makeBox(2.05, 0.018, 0.036, mats.futureCyan);
+  uvLine.position.set(0, 0.58, 0);
+  uvCleanerBar.add(cleanHead, uvSheet, uvLine);
+  uvCleanerBar.visible = false;
+  stackMount.add(uvCleanerBar);
 
   // === LAYER 2 (UPPER-MID, local Y = 0.86..1.08): Metallic Test Tray + Floating PEEK Inserts + BGA Chips w/ Gold Balls ===
   const trayLayer = new THREE.Group();
@@ -329,6 +377,76 @@ export function createContactScene({ machineId = 'm6242p' } = {}) {
   }
 
   pusherDynamic.add(matchPlateGroup);
+
+  // === 4-TIER PUSHER / LOADCELL & THERMAL ATC SUB-GROUPS ===
+  // [REMOVED: pusher_press_loadcell] Chunky Plain Grey Pneumatic Cylinder + Red Uneven-Force Pulse
+  const pusherRemovedGroup = new THREE.Group();
+  const pneumCyl = makeCyl(0.32, 0.32, 0.56, 20, mats.removedGrey);
+  pneumCyl.position.y = 0.88;
+  const unevenWarn = makeBox(2.12, 0.045, 1.62, mats.removedWarn);
+  unevenWarn.position.y = 0.16;
+  pusherRemovedGroup.add(pneumCyl, unevenWarn);
+  pusherRemovedGroup.visible = false;
+  pusherDynamic.add(pusherRemovedGroup);
+
+  // [AVAILABLE: pusher_press_loadcell] 4-Corner Glowing Emerald 10kHz Piezo Load-Cell Columns + Balance Perimeter Ring!
+  const pusherAvailGroup = new THREE.Group();
+  for (const [lx, lz] of [
+    [-0.92, -0.68],
+    [0.92, -0.68],
+    [-0.92, 0.68],
+    [0.92, 0.68],
+  ]) {
+    const lcCol = makeCyl(0.075, 0.075, 0.28, 16, mats.availEmerald);
+    lcCol.position.set(lx, 0.28, lz);
+    const lcRing = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.014, 8, 18), mats.availGlow);
+    lcRing.rotation.x = Math.PI / 2;
+    lcRing.position.set(lx, 0.28, lz);
+    pusherAvailGroup.add(lcCol, lcRing);
+  }
+  const balF = makeBox(2.08, 0.03, 0.032, mats.availGlow);
+  balF.position.set(0, 0.14, 0.78);
+  const balB = balF.clone();
+  balB.position.z = -0.78;
+  pusherAvailGroup.add(balF, balB);
+  pusherAvailGroup.visible = false;
+  pusherDynamic.add(pusherAvailGroup);
+
+  // [FUTURE: pusher_press_loadcell] Multi-Zone Piezo Active Leveling Matrix + FBG Optical Harnesses!
+  const pusherFutureGroup = new THREE.Group();
+  for (const [sx, sz] of siteCoords) {
+    // 2×2 micro-piezo active leveling actuators per site (16 micro-actuators total!)
+    for (const dx of [-0.14, 0.14]) {
+      for (const dz of [-0.11, 0.11]) {
+        const piezo = makeRoundedBox(0.11, 0.26, 0.09, 0.01, 2, mats.futureViolet);
+        piezo.position.set(sx + dx, 0.27, sz + dz);
+        const cap = makeBox(0.115, 0.025, 0.095, mats.gold);
+        cap.position.set(sx + dx, 0.39, sz + dz);
+        pusherFutureGroup.add(piezo, cap);
+      }
+    }
+    // Glowing cyan FBG fiber-optic loop
+    const fbg = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.012, 8, 24), mats.futureCyan);
+    fbg.rotation.x = Math.PI / 2;
+    fbg.position.set(sx, 0.2, sz);
+    pusherFutureGroup.add(fbg);
+  }
+  pusherFutureGroup.visible = false;
+  pusherDynamic.add(pusherFutureGroup);
+
+  // [FUTURE: thermal_sensor_atc] Per-DUT Stacked Copper/Violet TEC + 2-Phase Micro-Channel Cold-Plates on Pusher!
+  const pusherTecGroup = new THREE.Group();
+  for (const [sx, sz] of siteCoords) {
+    const tecPlate = makeRoundedBox(0.56, 0.075, 0.44, 0.012, 2, mats.futureViolet);
+    tecPlate.position.set(sx, 0.06, sz);
+    const coolantRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.016, 8, 22), mats.futureCyan);
+    coolantRing.rotation.x = Math.PI / 2;
+    coolantRing.position.set(sx, 0.09, sz);
+    pusherTecGroup.add(tecPlate, coolantRing);
+  }
+  pusherTecGroup.visible = false;
+  matchPlateGroup.add(pusherTecGroup);
+
   pusherLayer.add(pusherDynamic);
   stackMount.add(wrapExplodable(pusherLayer, 0, 0.72, 0));
 
@@ -362,9 +480,32 @@ export function createContactScene({ machineId = 'm6242p' } = {}) {
     defaultCamera: isM62
       ? { position: [3.65, 2.85, 3.95], target: [0.0, 1.32, 0.0] }
       : { position: [3.85, 2.35, 3.25], target: [0.0, 1.32, 0.05] },
-    update(dt, { playing, speed, explodeFactor }) {
+    update(dt, { playing, speed, explodeFactor, tiers = {} }) {
+      const pressTier = tiers.pusher_press_loadcell || 'baseline';
+      const thermalTier = tiers.thermal_sensor_atc || 'baseline';
+      const dockTier = tiers.traceability_rfid_2d || 'baseline';
+
+      // Apply Live 4-Tier 3D Hardware Visibility
+      pusherRemovedGroup.visible = pressTier === 'removed';
+      pusherAvailGroup.visible = pressTier === 'available';
+      pusherFutureGroup.visible = pressTier === 'future';
+      for (const sp of complianceSprings) {
+        sp.visible = pressTier === 'baseline' || pressTier === 'available';
+      }
+      pusherTecGroup.visible = thermalTier === 'future';
+      dockAvailRings.visible = dockTier === 'available';
+      dockFutureBeams.visible = dockTier === 'future';
+
       if (playing) {
         localPhase = (localPhase + dt * 0.17 * Math.min(speed, 4)) % 1;
+      }
+
+      // Animated CRES Selective UV Cyan-Violet Laser Socket Cleaning Sweep (0.5-2s) between contact cycles!
+      const cleaningWindow = pressTier === 'future' && (localPhase < 0.16 || localPhase > 0.84);
+      uvCleanerBar.visible = cleaningWindow;
+      if (cleaningWindow) {
+        const sweepT = localPhase < 0.16 ? localPhase / 0.16 : (localPhase - 0.84) / 0.16;
+        uvCleanerBar.position.z = THREE.MathUtils.lerp(-0.78, 0.78, sweepT);
       }
 
       // 4-phase Contact Cycle:
@@ -446,11 +587,21 @@ export function createContactScene({ machineId = 'm6242p' } = {}) {
         statusLabel = '4. 가압 해제 & 푸셔 원점 후퇴';
       }
 
-      const forceKg = Math.round(seat * 1850);
+      // Verified 512P BGA press load: 6~15 kN (600~1,500 kgf, DDR5/UFS baseline; up to 55 kN LPDDR5X 315B)
+      const forceKn = (seat * 11.2).toFixed(1);
+      const forceKg = Math.round(seat * 1140);
+      const pressModeTag =
+        pressTier === 'future'
+          ? cleaningWindow
+            ? 'CRES 선별 레이저 세정 (0.5~2s)'
+            : '30–60kN 서보프레스 + 16~32구역 피에조 레벨링'
+          : isM62
+          ? '수평 하부 도킹 (-Y)'
+          : '90° 수직 평면 도킹 (+Z→-Z)';
       return {
         stepIndex,
         statusLabel,
-        telemetry: `${isM62 ? '수평 하부 도킹 (-Y)' : '90° 수직 평면 도킹 (+Z→-Z)'} · 가압 하중: ${forceKg.toLocaleString()} kgf · ${testing ? 'ATE PULSE ON' : 'STANDBY'}`,
+        telemetry: `${pressModeTag} · 가압: ${forceKn} kN (${forceKg.toLocaleString()} kgf) · ${testing ? 'ATE PULSE ON' : 'STANDBY'}`,
       };
     },
     dispose() {

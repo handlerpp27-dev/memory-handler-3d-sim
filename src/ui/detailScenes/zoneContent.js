@@ -1,67 +1,68 @@
 /**
- * Structured Korean engineering explanations, part legends (color-synced to the 3D
- * close-up dioramas), operating sequences, and Advantest M6242P vs SEMES STH-5800
- * comparison highlights for all 6 subsystem detail popup zones.
+ * Patent- & OSINT-Verified Korean engineering explanations, color-synced part legends,
+ * operating sequences, and Advantest M6242/M6242P vs SEMES STH-5800 diffs for all 6 zones.
+ * Calibrated against docs/deep-audit-m6242.md, docs/deep-audit-sth5800.md,
+ * docs/deep-audit-papers-physics.md, and #163 stocker/tray-transfer audit.
  */
 
 export const ZONE_CONTENT = Object.freeze({
   loader: {
     key: 'loader',
-    badge: 'SUBSYSTEM 01 · MODULAR TRAY STOCKER',
-    titleKo: '스토커부 (공용 트레이 스토커 · 엘리베이터)',
-    titleEn: 'Modular Front Tray Stockers (Load · Empty · BIN) & C-Tray Adjust',
+    badge: 'SUBSYSTEM 01 · MODULAR TRAY STOCKER & TRANSFER',
+    titleKo: '스토커부 (공용 트레이 스토커 · 트레이 트랜스퍼)',
+    titleEn: 'Timing-Belt Stocker · Side Pawls · Tray Transfer ↔ Working Set Stage',
     summaryKo:
-      '전면의 Load(ST1~2/STK1~2), 공트레이(ST3/STK3), BIN 분류(ST4~8/STK4~7) 베이는 모두 동일한 공용 수직 엘리베이터 스토커 하드웨어 모듈입니다. SW 레시피 할당에 따라 승강 방향(▲ 상승 공급 ↔ ⇅ 버퍼 ↔ ▼ 하강 적재)만 반전되며, C-Tray Adjust 정렬 클램프·광학 센서·상부 셔틀로 20단 JEDEC 고객 트레이를 정밀 공급·회수합니다.',
+      '실제 메모리 핸들러에서 P&P 픽커는 전면 스토커 위에서 직접 칩을 집지 않습니다! 공용 타이밍벨트·LM가이드 스토커가 4점 측면 홀딩 클로로 JEDEC 고객 트레이를 1장씩 분리하면, 트레이 트랜스퍼가 이를 전용 작업 스테이지(M6242 윈도우 스테이지 306 / STH-5800 로드 플레이트 70)로 이송하고 C-Tray Adjust 클램프로 고정해 픽업을 수행합니다.',
     specChips: {
-      m6242p: ['전면 8베이 공용 스토커 (ST1~ST8)', '볼스크류(Ball-Screw) ▲공급 / ▼적재 전환', 'C-Tray Adjust 퀵체인지 COK'],
-      sth5800: ['전면 7베이 공용 벨트 스토커 (STK1~STK7)', 'SW 역할 할당 (Load · Empty · 3BIN)', 'Non-Stop 연속 매거진 보충 · 회수'],
+      m6242p: ['9스토커 실물 확인 (SH4-913705 · ST1~ST9)', '타이밍벨트·측면 클로 + 언더덱 트랜스퍼(205)', '전용 로더 윈도우 셋 스테이지(306) · C-Tray Adjust'],
+      sth5800: ['전면 7스토커 [동급 추정] (STK1~STK7)', '타이밍벨트·측면 클로 + 3-트랜스퍼 (KR101452095B1)', '전용 로드/언로드 플레이트(70/80) 직결 공급'],
     },
     legend: [
-      { color: '#d8e1ec', name: '공용 수직 엘리베이터 (▲/▼ 양방향)', desc: 'M6242P 볼스크류 / STH-5800 타이밍벨트 — Load ▲상승 공급, BIN ▼하강 적재' },
-      { color: '#2b3340', name: '20단 JEDEC 고객 트레이 스택', desc: '카본 ESD 리브 트레이 + 45° Pin-1 챔퍼' },
-      { color: '#38bdf8', name: 'C-Tray Adjust 정렬 클램프', desc: '최상단 트레이 X-Y 데이텀 직각 밀착 고정' },
-      { color: '#ef4444', name: '광학 트레이 감지 레이저', desc: '최상단 높이·유무·경사(Tilt) 실시간 판별' },
-      { color: '#f59e0b', name: '상부 트레이 이송 셔틀', desc: '트레이를 픽업 창으로 슬라이드 후 공트레이 배출' },
+      { color: '#d8e1ec', name: '타이밍벨트 · 트윈 LM 리프트 [특허/표준]', desc: '양 기종 공용 저관성 타이밍벨트·풀리 Z축 승강 (Load ▲공급 / BIN ▼적재)' },
+      { color: '#d1aa4e', name: '4점 측면 트레이 홀딩 클로 (Pawls)', desc: '상단 스택을 파지해 JEDEC 트레이 1장만 정밀 분리 (US6070731A·KR101327454B1)' },
+      { color: '#ef4444', name: '광학 스택 높이·경사 감지 레이저', desc: '최상단 트레이 높이·유무·기울기(Tilt) 실시간 판별' },
+      { color: '#f59e0b', name: '트레이 트랜스퍼 (스토커 ↔ 작업 스테이지)', desc: 'M6242 언더덱 포크(205·비산방지 커버) / STH-5800 상부 3-트랜스퍼(110/120)' },
+      { color: '#38bdf8', name: '전용 셋 스테이지 & C-Tray Adjust', desc: 'P&P가 실제로 픽업하는 윈도우 스테이지(306)/로드 플레이트(70) 직각 밀착 고정' },
     ],
     steps: [
-      { title: '공용 스토커 스택 적재 & 광학 스캔', desc: '20단 JEDEC 트레이 스택을 전면 스토커 베이에 투입하면 광학 레이저 센서가 최상단 높이와 수평을 실시간 감지합니다.' },
-      { title: '역할별 양방향 Z축 정밀 승강 (▲ / ▼)', desc: '동일한 엘리베이터 모듈이 Load 베이에서는 ▲상승 공급(1단씩 밀어 올림), BIN 베이에서는 ▼하강 적재(완료 트레이 축적)로 동작합니다.' },
-      { title: 'C-Tray Adjust 직각 정렬', desc: '4코너 공압 정렬 클램프가 트레이 외곽을 데이텀 기준면에 밀착시켜 픽업 좌표 오차(±0.1mm 이내)를 제거합니다.' },
-      { title: '픽업 윈도우 이송 & 공트레이 순환', desc: '상부 리니어 셔틀이 트레이를 로딩/언로딩 픽업 창으로 공급하고, 빈 고객 트레이는 공트레이 전용 스토커(ST3/STK3)로 자동 회수합니다.' },
+      { title: '타이밍벨트 승강 & 측면 홀딩 클로 단장 분리', desc: '타이밍벨트 리프트와 광학 높이 센서가 20단 JEDEC 스택을 1단 인덱싱하고, 4점 측면 홀딩 클로가 최상단 트레이 1장을 안전하게 분리합니다.' },
+      { title: '트레이 트랜스퍼: 스토커 → 전용 작업 스테이지 이송', desc: '스토커끼리 옮기는 것이 아니라, M6242 언더덱 포크(205·US6522125B1 커버) 또는 STH-5800 제1 트랜스퍼(110)가 트레이를 전용 셋 스테이지로 이송합니다.' },
+      { title: 'C-Tray Adjust 클램프 고정 & P&P 픽업', desc: '로더 윈도우 스테이지(306) / 로드 플레이트(70)에서 4코너 C-Tray Adjust 클램프가 트레이를 데이텀에 밀착 고정한 뒤 상부 P&P가 칩을 흡착합니다.' },
+      { title: '빈 고객 트레이 배출 & 공트레이/언로드 순환', desc: '소진된 빈 고객 트레이는 작업 스테이지에서 공트레이 스토커 또는 언로드 플레이트(KR101452095B1 제2 트랜스퍼 120)로 즉시 반출됩니다.' },
     ],
     diff: {
-      m6242p: '전면 8베이(ST1~ST8: 기본 Load 2 + Empty 1 + Good 3 + Retest 1 + Fail 1) 모두 동일한 볼스크류 리프트 스토커 구조이며, 하단 🗄 스토커 패널에서 베이 역할을 실시간 재할당할 수 있습니다.',
-      sth5800: '전면 7베이(STK1~STK7: 기본 Load 2 + 중앙 Empty 1 + 3BIN 4베이) 공용 타이밍벨트 스토커 구조로 저소음·고속 트레이 교체 및 유연한 Load/BIN 베이 재할당을 지원합니다.',
+      m6242p: '실물 매니페스트(GATT10006) 기준 9스토커(ST1~ST9, SH4-913705) + 언더덱 트레이 트랜스퍼 암(205, US6522125B1 비산방지 커버) ↔ 로더/언로더 윈도우 스테이지(306/406, US7642795B2) 구조.',
+      sth5800: '7스토커[동급 추정](STK1~STK7) + KR101452095B1 3-트랜스퍼(Load Stocker→Load Plate 70→Unload Plate 80→BIN Stocker) 중첩 이송 구조. (참고: KR102568868B1/US11892500B2는 전면 스토커가 아닌 내부 디소크·열챔버 엘리베이터 특허)',
     },
   },
 
   loading: {
     key: 'loading',
     badge: 'SUBSYSTEM 02 · LOADING PICK & PLACE',
-    titleKo: '로딩부 (Loading P&P & Vision)',
-    titleEn: 'Variable-Pitch Picker · Vision Align · Latch Opener',
+    titleKo: '로딩부 (Loading Gang P&P & Vision)',
+    titleEn: 'Multi-Plunger Variable-Pitch Gang Head · Dual Vision · Latch Opener',
     summaryKo:
-      '다중 가변 피치 진공 노즐이 JEDEC 고객 트레이에서 BGA 메모리 패키지를 동시 흡착한 뒤, 이동 중 피치를 확장하며 비전 카메라로 솔더볼/외곽 오차(ΔX·ΔY·Δθ)를 보정하고, 래치 오프너로 열린 테스트 트레이 인서트에 정밀 안착시킵니다.',
+      '전용 작업 스테이지(윈도우 306 / 로드 플레이트 70)에 고정된 JEDEC 고객 트레이에서 다중 가변 피치 갱 피커(확대 뷰 2×4는 실제 16/32-노즐 갱 헤드의 매크로 단면)가 BGA 패키지를 흡착해 비전 정렬과 래치 오프너를 거쳐 512P 테스트 트레이에 안착시킵니다.',
     specChips: {
-      m6242p: ['Advantest 듀얼 복합 암 (Complex Arm)', '가변 피치 다중 진공 노즐', 'Set Plate + Latch Opener 정밀 안착'],
-      sth5800: ['고속 X-Y-Z 리니어 서보 갠트리', 'Vision Auto-Teaching 자동 좌표 학습', '실시간 ΔX/ΔY/Δθ 비전 정렬'],
+      m6242p: ['Advantest 복합 암 · 16-플런저 갱 헤드 [추정]', 'Replace Unit (N Pitch, SH4-913993) + Buffer Unit', 'Set Plate + Latch Opener · Ionizer Kit (SH4-913885)'],
+      sth5800: ['SEMES 리니어 포털 · 32/64-피커 계보 (STH-5600)', '공식 Vision Auto-Teaching (하부+헤드 듀얼 비전)', '공압 캠 가변피치 (KR20160001004A) · 로드 플레이트(70)'],
     },
     legend: [
-      { color: '#38bdf8', name: '가변 피치 진공 노즐 & 호스', desc: 'JEDEC 좁은 피치 → 테스트 트레이 넓은 피치 실시간 확장' },
-      { color: '#22d3ee', name: '비전 카메라 · 동축 링 LED', desc: '하부 BGA 볼 배열 및 ΔX/ΔY/Δθ 정밀 스캔' },
+      { color: '#38bdf8', name: '멀티 가변 피치 갱 헤드 & SMC 밸브', desc: '확대 2×4(실제 16/32노즐) · JEDEC→테스트 트레이 피치 실시간 확장' },
+      { color: '#22d3ee', name: '하부 텔레센트릭 비전 & 헤드 오토티칭', desc: '하부 솔더볼 ΔX·ΔY·Δθ 검사 + 헤드 카메라/그린 레이저 자동 티칭' },
       { color: '#d8e1ec', name: '512P 테스트 트레이 프레임', desc: '고내열 알루미늄 캐리어 + 플로팅 PEEK 인서트' },
       { color: '#f59e0b', name: '래치 오프너 (Latch Opener)', desc: '하부 핀 상승으로 인서트 이탈방지 래치를 자동 개방' },
-      { color: '#f0c954', name: 'BGA 패키지 & 골드 솔더볼', desc: '소프트랜딩(Soft-Landing)으로 볼 손상 방지' },
+      { color: '#f0c954', name: 'BGA 패키지 & 골드 솔더볼', desc: '소프트랜딩(Soft-Landing)으로 초박형 패키지·볼 손상 방지' },
     ],
     steps: [
-      { title: 'JEDEC 트레이 다중 진공 흡착', desc: '좁은 피치로 수축된 멀티 진공 노즐이 고객 트레이의 BGA 패키지를 S-Curve 감속으로 부드럽게 흡착합니다.' },
-      { title: '이동 중 가변 피치 확장 & 비전 검사', desc: '피커가 비전 정렬 스테이션 상공을 통과할 때 시저/리드스크류 기구로 노즐 간격을 확장하고, 동축 링 LED·카메라가 ΔX·ΔY·Δθ를 보정합니다.' },
-      { title: '테스트 트레이 래치 오프너 개방', desc: '안착 직전 하부의 Latch Opener 액추에이터 핀이 상승하여 PEEK 인서트의 스프링 래치를 양쪽으로 열어줍니다.' },
-      { title: '인서트 정밀 안착 & 래치 잠금', desc: '보정된 위치로 BGA 패키지를 인서트에 안착 후 진공을 해제하고, 래치 오프너가 하강하면 래치가 패키지를 안전하게 고정합니다.' },
+      { title: '전용 작업 스테이지 다중 진공 흡착', desc: '스토커가 아닌 로더 윈도우(306)/로드 플레이트(70) 위의 JEDEC 트레이에서 좁은 피치 갱 노즐이 BGA 패키지를 동시 흡착합니다.' },
+      { title: '이동 중 가변 피치 확장 & 비전 검사', desc: 'Replace Unit(M6242) 또는 공압 캠 레일(STH-5800)로 피치를 확장하며, 하부 텔레센트릭 비전·동축 링 LED가 솔더볼 오차(ΔX·ΔY·Δθ)를 보정합니다.' },
+      { title: '헤드 오토티칭 확인 & 래치 오프너 개방', desc: '안착 직전 헤드 카메라/레이저가 인서트 기준점을 확인하고, 하부 Latch Opener 핀이 상승해 PEEK 인서트 래치를 열어줍니다.' },
+      { title: '512P 인서트 정밀 안착 & 래치 잠금', desc: '보정된 좌표로 패키지를 안착 후 SMC 밸브로 진공을 해제하고, 래치 오프너가 하강하면 스프링 래치가 패키지를 견고히 고정합니다.' },
     ],
     diff: {
-      m6242p: '듀얼 복합 암(Complex Arm) 고속 교대 이송으로 픽앤플레이스 유휴 시간을 은폐하여 최대 42,200 UPH 초고속 DRAM 로딩을 실현합니다.',
-      sth5800: '고강성 X-Y-Z 리니어 서보 갠트리에 Vision Auto-Teaching을 결합해 COK 품종 교체 시 픽업·소켓 좌표를 자동 학습하여 셋업 시간을 단축합니다.',
+      m6242p: '복합 암(Complex Arm) + Replace Unit(SH4-913993) + Buffer Unit + Ionizer Kit(SH4-913885)로 최대 42,200 UPH 고속 DRAM 로딩에 특화. (참고: 0.3mm 미세피치 비전 정렬은 후속 M6245(2014) 공식 사양)',
+      sth5800: '리니어 모터 포털 32/64-피커 계보 + 공식 Vision Auto-Teaching(하부 텔레센트릭 + 헤드 탑재 카메라/레이저)으로 COK 교체 시 픽업·소켓 좌표를 자동 학습합니다.',
     },
   },
 
@@ -69,29 +70,29 @@ export const ZONE_CONTENT = Object.freeze({
     key: 'soak',
     badge: 'SUBSYSTEM 03 · THERMAL CONDITIONING',
     titleKo: 'SOAK부 (Soak Thermal Chamber)',
-    titleEn: 'Vertical Soak Elevator · Convection Heater & LN2 Cryo',
+    titleEn: 'Vertical Soak Elevator · Heater & LN2 Cryo · Forced Convection',
     summaryKo:
-      '칩이 적재된 금속 테스트 트레이를 단열 소크 챔버 내부의 다단 수직 엘리베이터 랙으로 단계별 이송하면서, 히터 카트리지·LN2 극저온 증발기 및 고속 원심 블로어의 강제 대류로 목표 온도(-60°C~+160°C)까지 ±1.0~1.5°C 균일 열평형을 맞춥니다.',
+      '칩이 적재된 금속 테스트 트레이를 단열 소크 챔버 내부의 다단 수직 엘리베이터(SEMES KR102568868B1/US11892500B2 래핑 커넥터·회전보정 파스너)로 단계별 이송하면서, 히터·LN2 증발기·원심 블로어의 강제 대류로 목표 온도까지 균일한 열평형을 맞춥니다.',
     specChips: {
-      m6242p: ['표준 -10~+100°C (확장 -40~+125°C)', '챔버 온도 균일도 ±1.5°C', '다단 수직 소크 스택 + 고속 대류팬'],
-      sth5800: ['초광대역 -60°C ~ +160°C Tri-Temp', 'LN2 극저온 증발 + 초건조 GN2 퍼지', '이슬점(Dew Point) < -65°C 결로 억제'],
+      m6242p: ['표준 -10~+100°C ±1.5°C [공식]', '확장 -40~+125°C / 극저온 -55°C LN2 옵션 [공식]', '후면 LN2 인입 + Dry Air TH Unit + Exit Chamber'],
+      sth5800: ['초광대역 -60°C ~ +160°C Tri-Temp [공식]', '균일도 ±1.0~1.5°C [동급 추정] · 이슬점 <-65°C', '가이드 일체 열제어(US20220065920A1) · US11892500B2'],
     },
     legend: [
-      { color: '#d8e1ec', name: '6단 수직 소크 엘리베이터', desc: '테스트 트레이를 1단씩 순차 이송하며 충분한 체류(Soak) 시간 확보' },
+      { color: '#d8e1ec', name: '다단 수직 소크 엘리베이터', desc: '충분한 열평형 체류(Soak) 시간 확보 · STH-5800 회전보정 파스너(US11892500B2)' },
       { color: '#f97316', name: '핀 히터 카트리지 (고온)', desc: '고온 테스트(+85~+160°C) 시 대류 공기를 급속 가열' },
-      { color: '#38bdf8', name: 'LN2 극저온 증발 코일 (저온)', desc: '액체질소 기화 냉각으로 -40~-60°C 극저온 달성' },
-      { color: '#cbd5e1', name: '고속 원심 블로어 & 배플', desc: '트레이 전 단에 균일 풍속의 층류 강제 대류 순환' },
-      { color: '#a78bfa', name: '3D 열대류 기류 (온도 연동)', desc: '현재 설정 온도에 따라 극저온 청색 ↔ 고온 적황색 실시간 변화' },
+      { color: '#38bdf8', name: 'LN2 극저온 증발 코일 (저온)', desc: '액체질소 기화 냉각으로 -55°C(M6242) / -60°C(STH-5800) 극저온 달성' },
+      { color: '#cbd5e1', name: '고속 원심 블로어 & 층류 배플', desc: '트레이 전 단에 균일 풍속의 강제 대류 순환 (STH-5800 가이드 열라인 연동)' },
+      { color: '#a78bfa', name: '3D 열대류 기류 (온도 실시간 연동)', desc: '현재 설정 온도에 따라 극저온 청색 ↔ 고온 적황색 실시간 변화' },
     ],
     steps: [
-      { title: '로딩 완료 테스트 트레이 반입', desc: '게이트 셔터가 열리며 BGA 패키지가 고정된 금속 테스트 트레이가 소크 챔버 엘리베이터 최하단 슬롯으로 진입합니다.' },
-      { title: '다단 수직 인덱싱 체류 (Thermal Soak)', desc: '6단 수직 랙이 한 칸씩 상승하며 테스트 사이트 진입 전까지 칩 내부 접합부(Tj)까지 목표 온도로 완전히 열평형을 이룹니다.' },
-      { title: '강제 대류 순환 (히터 / LN2)', desc: '후면 원심 블로어가 히터 또는 LN2 증발 코일을 통과한 열풍/냉풍을 가이드 배플로 분배해 모든 트레이 512개 소자에 균일하게 불어줍니다.' },
-      { title: '결로 방지 퍼지 & 테스트 사이트 출고', desc: '초건조 CDA/GN2 양압 퍼지로 성에(Frost) 발생을 차단하며, 열평형이 완료된 최상단 트레이를 컨택부(테스트 사이트)로 이송합니다.' },
+      { title: '로딩 완료 테스트 트레이 반입', desc: '게이트 셔터가 열리며 BGA 패키지가 고정된 금속 테스트 트레이가 소크 챔버 수직 엘리베이터 최하단 슬롯으로 진입합니다.' },
+      { title: '다단 수직 인덱싱 체류 (Thermal Soak)', desc: '다단 수직 랙이 한 칸씩 상승하며 테스트 사이트 진입 전까지 칩 내부 접합부(Tj)까지 목표 온도로 완전히 열평형을 이룹니다.' },
+      { title: '강제 대류 순환 (히터 / LN2 증발)', desc: '후면 원심 블로어가 히터 또는 LN2 증발 코일을 통과한 열풍/냉풍을 가이드 배플로 분배해 512개 전 소자에 균일하게 공급합니다.' },
+      { title: '초건조 퍼지 & 컨택부(테스트 사이트) 출고', desc: 'Dry Air TH Unit / 초건조 GN2 양압 퍼지로 성에(Frost) 발생을 차단하며, 열평형이 끝난 최상단 트레이를 컨택부로 출고합니다.' },
     ],
     diff: {
-      m6242p: '양산 DRAM에 최적화된 -10~+100°C(확장 -40~+125°C) ±1.5°C 콤팩트 고속 대류 챔버로 에너지 소비와 소크 대기 시간을 최소화합니다.',
-      sth5800: '차량용·극한 신뢰성 메모리까지 대응하는 -60°C~+160°C 초광대역 Tri-Temp 챔버와 강화된 LN2/GN2 결로 억제 및 디소크(Desoak) 복원 시스템을 탑재합니다.',
+      m6242p: '공식 -10~+100°C(±1.5°C) / 확장 -40~+125°C 및 실물 매니페스트(GATT10006) 확인 -55°C LN2 저온 유닛(후면 인입) + Dry Air TH Unit + Exit Chamber 구성.',
+      sth5800: '공식 -60°C~+160°C 초광대역 Tri-Temp(±1.0~1.5°C [동급 추정]) + US20220065920A1 가이드 일체형 열제어 라인 및 KR102568868B1/US11892500B2 내부 열챔버 엘리베이터 회전보정 구조 적용.',
     },
   },
 
@@ -99,59 +100,59 @@ export const ZONE_CONTENT = Object.freeze({
     key: 'contact',
     badge: 'SUBSYSTEM 04 · TEST SITE & CONTACT',
     titleKo: '컨택부 (Test Site & Contact Interface)',
-    titleEn: 'Pusher · Match Plate · Floating Insert · Pogo Socket · Hi-Fix',
+    titleEn: 'Pusher · Match Plate · Floating Insert · Pogo Socket · Hi-Fix/TIU',
     summaryKo:
-      '열안정화된 테스트 트레이를 ATE 테스터의 512P 소켓 매트릭스에 정렬하고, 푸셔·플로팅 컴플라이언스 스프링·매치 플레이트가 균일 하중(수 톤급)으로 가압하여 BGA 골드 솔더볼과 포고핀(Pogo Pin)을 정밀 접촉시켜 고속 전기 테스트를 수행합니다.',
+      '열안정화된 512P 테스트 트레이를 ATE 소켓 매트릭스에 정렬하고, 푸셔·컴플라이언스 스프링·매치 플레이트가 6~15 kN(600~1,500 kgf, DDR5/UFS 기준; LPDDR5X 315B 최대 55 kN) 균일 하중으로 압착해 BGA 골드 솔더볼과 포고핀을 저저항 접촉시킵니다.',
     specChips: {
-      m6242p: ['수평 하부 직결 컨택 (Bottom-Up Hi-Fix)', 'Advantest T5503HS / HS2 직결', '최대 512P 동시 가압 · 트윈 컬럼 푸셔'],
-      sth5800: ['90° 수직 직립 평면 컨택 (Vertical Plane)', 'Teradyne Magnum / Advantest 멀티 ATE', '수직 헤드 도킹 (Vertical Head Docking)'],
+      m6242p: ['수평 하부 직결 도킹 (Bottom-Up · cbp N280220)', 'Advantest T5588 / T5503HS / T5833 직결', '512P(확장 768P) · 가압 6~15 kN (최대 55 kN)'],
+      sth5800: ['90° 수직 직립 평면 도킹 (KR20080088897A·SANNER)', 'Advantest T5833·T5503 / Teradyne Magnum VPM', '푸셔별 히터 열균일화 (KR101877667B1) · 512P'],
     },
     legend: [
-      { color: '#cbd5e1', name: '푸셔 블록 & 컴플라이언스 스프링', desc: '사이트별 탄성 스프링으로 512P 전체 Coplanarity(평탄도) 확보' },
-      { color: '#c97438', name: '매치 플레이트 & 구리 가압 페데스탈', desc: '패키지 상면을 수직 가압하고 열전달 보조' },
+      { color: '#cbd5e1', name: '푸셔 블록 & 컴플라이언스 스프링', desc: '사이트별 탄성 보상 및 푸셔 히터 균열화(KR101877667B1)로 512P 평탄도 확보' },
+      { color: '#c97438', name: '매치 플레이트 & 구리 가압 페데스탈', desc: '패키지 상면을 6~15 kN 균일 압착하고 열전달 보조 (M6242 SH4-913259)' },
       { color: '#3b352d', name: '테스트 트레이 + 플로팅 PEEK 인서트', desc: '가이드 핀 삽입 시 ±0.3mm 자가정렬 후 BGA 지지' },
-      { color: '#f0c954', name: 'BGA 솔더볼 ↔ 골드 포고핀 소켓', desc: '초단거리 저임피던스 전기적 접촉 인터페이스' },
+      { color: '#f0c954', name: 'BGA 솔더볼 ↔ 골드 포고핀 소켓', desc: '핀당 20~40gf 저저항 전기적 접촉 (미래 혁신: CRES 선별 레이저 세정 0.5~2s)' },
       { color: '#0d5c36', name: 'Hi-Fix / TIU 멀티레이어 로드보드', desc: 'ATE 테스트 헤드와 직결되어 고속 512P 신호 인가' },
     ],
     steps: [
       { title: '테스트 트레이 진입 & 가이드 핀 1차 정렬', desc: '푸셔와 매치 플레이트가 전진하면서 테이퍼드 가이드 핀이 소켓 가이드 프레임 부싱에 삽입되어 서브밀리미터 정렬을 완료합니다.' },
-      { title: '균일 가압 & BGA-포고핀 밀착 (Contact)', desc: '컴플라이언스 스프링이 탄성 압축되며 구리 가압 페데스탈이 BGA 패키지를 눌러 골드 솔더볼이 소켓의 골드 포고핀을 균일 하중으로 압착합니다.' },
-      { title: '512P 고속 병렬 전기 테스트 (ATE Pulse)', desc: 'Hi-Fix / TIU 다층 로드보드를 통해 ATE 테스터가 초고속 전기·기능 패턴을 동시 인가하고 각 소자의 Pass/Retest/Fail BIN 결과를 수집합니다.' },
-      { title: '푸셔 후퇴 & 트레이 출고', desc: '테스트 완료 즉시 푸셔가 부드럽게 후퇴해 접촉 하중을 해제하고, 테스트 트레이는 디소크(Desoak) 챔버로 인덱싱됩니다.' },
+      { title: '6~15 kN 균일 가압 & BGA-포고핀 밀착', desc: '컴플라이언스 스프링이 압축되며 구리 페데스탈이 BGA 패키지를 압착해 골드 솔더볼과 포고핀을 균일 하중으로 접촉시킵니다.' },
+      { title: '512P 고속 병렬 전기 테스트 (ATE Pulse)', desc: 'Hi-Fix / TIU 다층 로드보드를 통해 ATE 테스터(T5503HS·T5833·Magnum VPM)가 고속 전기·기능 패턴을 동시 인가하고 BIN 맵을 수집합니다.' },
+      { title: '푸셔 후퇴 & Exit/Desoak 챔버 출고', desc: '테스트 완료 즉시 푸셔가 후퇴해 접촉 하중을 해제하고, 테스트 트레이는 Exit(M6242)/Desoak(STH-5800) 챔버로 인덱싱됩니다.' },
     ],
     diff: {
-      m6242p: '수평 하부 도킹(Horizontal Bottom-Up): 테스트 트레이가 수평으로 놓이고 상부 푸셔가 하향(-Y) 가압하여 하부 Advantest T5503HS Hi-Fix 소켓 보드에 직결합니다.',
-      sth5800: '90° 수직 직립 도킹(Vertical Plane): 테스트 트레이가 90° 수직으로 세워지고(래치가 칩 이탈 방지), 수평 푸셔(+Z→-Z)가 후면 수직 Teradyne/Advantest TIU 소켓 월에 밀착합니다.',
+      m6242p: '수평 하부 도킹(cbp N280220·US7642795B2 확인): T5588/T5503 테스트 헤드가 챔버 하부에서 상향 도킹되고, 상부 푸셔가 하향(-Y) 가압하여 512P(SEC 20-F 최대 768P)를 동시 컨택합니다.',
+      sth5800: '90° 수직 직립 도킹(KR20080088897A·KR101373489B1·SANNER 매니퓰레이터): 테스트 트레이가 90° 직립하고 수평 푸셔(+Z→-Z, KR101877667B1 히터 균열화)가 후면 T5833/Magnum VPM 소켓 월에 밀착합니다.',
     },
   },
 
   unloading: {
     key: 'unloading',
     badge: 'SUBSYSTEM 05 · UNLOADING & BIN SORT',
-    titleKo: '언로딩부 (Unloading & BIN Sorting)',
-    titleEn: 'Desoaked Tray · Selective Sorting Picker · Multi-BIN Stockers',
+    titleKo: '언로딩부 (Unloading Gang P&P & BIN Sort)',
+    titleEn: 'RIGHT DESOAK/Exit Tray · Selective-Vacuum Gang Sorter · Unload Stage',
     summaryKo:
-      '디소크(Desoak)를 마치고 상온 회복된 테스트 트레이에서 ATE 테스트 판정 결과(BIN1 양품 · BIN2 재검 · BIN3 불량)에 따라 고속 소팅 피커가 메모리 패키지를 등급별로 선별 흡착하여 전용 BIN 고객 트레이 스태커로 자동 분류합니다.',
+      '우측 Exit/Desoak 챔버에서 상온 회복되어 출고된 테스트 트레이에서 다중 선택-진공 갱 소터(확대 2×3은 실제 16/32-노즐 헤드의 매크로 단면)가 칩을 동시 흡착해 전용 언로드 스테이지(윈도우 406 / 언로드 플레이트 80)의 BIN1·BIN2·BIN3 트레이로 고속 분류합니다.',
     specChips: {
-      m6242p: ['언로딩 복합 암 → ST4~ST8 BIN 스토커 분류', 'Good 3 + Retest 1 + Fail 1 고속 분류', '복합 암 초고속 교대 언로딩 P&P'],
-      sth5800: ['언로딩 소터 갠트리 → STK4~STK7 BIN 스토커', '29,000 UPH @ 3BIN 512P 표준 분류', 'Auto-Retest 자동 재검사 루프 지원'],
+      m6242p: ['우측 Exit Chamber 출고 → 언로딩 복합 암 P&P', '언로더 윈도우(406) → ST4~ST9 BIN 스토커 이송', '42,200 UPH 고속 복합 암 교대 분류'],
+      sth5800: ['우측 Desoak 출고 → 32-피커 선택진공 소터', '언로드 플레이트(80) → 제3 트랜스퍼(130)→STK4~7', '29,000 UPH @ 3BIN 512P (1BIN STH-5700F 40k)'],
     },
     legend: [
-      { color: '#22c55e', name: 'BIN1 PASS (양품 칩 · 스토커)', desc: '정상 출하용 양품 메모리 패키지 전용 트레이' },
-      { color: '#f59e0b', name: 'BIN2 RETEST (재검사 칩 · 스토커)', desc: '컨택 불량 의심 등 자동 재테스트 대상 분리' },
-      { color: '#ef4444', name: 'BIN3 FAIL (불량 칩 · 스토커)', desc: '전기적 결함 판정 패키지 격리 배출' },
-      { color: '#38bdf8', name: '선별 소팅 피커 & 상태 LED 노즐', desc: '현재 흡착 중인 칩의 BIN 등급 색상으로 실시간 점등' },
-      { color: '#d8e1ec', name: '디소크 완료 테스트 트레이 & 래치 오프너', desc: '언로딩 완료 후 빈 트레이는 하부 리턴 루프로 복귀' },
+      { color: '#22c55e', name: 'BIN1 PASS (양품 · 최단 동선)', desc: '전체의 ~90%+를 차지하는 양품을 우측 Exit 출구 최인접 스테이지에 배치' },
+      { color: '#f59e0b', name: 'BIN2 RETEST (재검사 · 선택 드롭)', desc: '컨택 불량 의심 등 자동 재테스트 대상만 해당 노즐 진공 해제' },
+      { color: '#ef4444', name: 'BIN3 FAIL (불량 · 선택 드롭)', desc: '전기적 결함 판정 패키지만 격리 배출' },
+      { color: '#38bdf8', name: '6-노즐 선택 진공 갱 헤드 & SMC 밸브', desc: '혼합 BIN 동시 흡착 후 각 BIN 위치에서 일치하는 노즐만 독립 하강' },
+      { color: '#d8e1ec', name: '우측 DESOAK 출구 · 버퍼 · 하부 비전', desc: 'N2 에어커튼 출고 트레이 → 하부 존재 비전 검증 → 빈 트레이 리턴' },
     ],
     steps: [
-      { title: '디소크 트레이 진입 & 래치 개방', desc: '상온으로 회복된 테스트 트레이가 언로딩 스테이션에 도착하면 하부 Latch Opener가 인서트 래치를 열어 칩을 픽업 가능 상태로 해제합니다.' },
-      { title: 'BIN 맵 기반 선별 흡착', desc: 'ATE로부터 수신한 512P BIN 맵에 따라 소팅 피커가 동일 등급(PASS / RETEST / FAIL) 칩만 선택적으로 진공 흡착합니다.' },
-      { title: '전용 BIN 고객 트레이 고속 적재', desc: '노즐 상태 LED로 현재 등급을 표시하며 해당 BIN 베이(BIN1·BIN2·BIN3)의 고객 트레이 포켓에 정확히 안착시키고 실시간 수율을 집계합니다.' },
-      { title: '만재 트레이 승강 교체 & 빈 테스트 트레이 복귀', desc: '가득 찬 BIN 고객 트레이는 엘리베이터가 하강해 배출하며, 비워진 테스트 트레이는 하부 리턴 셔틀을 통해 로딩부로 순환합니다.' },
+      { title: '우측 Exit/Desoak 출고 & 래치 개방', desc: '우측 N2 에어커튼 출구를 통과해 상온 회복된 테스트 트레이가 도착하면 하부 Latch Opener가 인서트 래치를 열어줍니다.' },
+      { title: '혼합 BIN 동시 진공 흡착 & 하부 비전 검증', desc: '다중 갱 소터(확대 2×3 / 실제 16~32노즐)가 PASS·RETEST·FAIL 혼합 패키지를 한 번에 흡착하고 하부 존재 비전을 통과합니다.' },
+      { title: '선택 진공 해제 (BIN1 → BIN2 → BIN3)', desc: '최단 동선의 BIN1에서 양품 노즐만, BIN2에서 재검 노즐만, BIN3에서 불량 노즐만 독립 하강해 전용 언로드 스테이지 트레이에 안착시킵니다.' },
+      { title: '만재 BIN 트레이 스토커 반입 & 빈 테스트 트레이 복귀', desc: '가득 찬 BIN 고객 트레이는 트레이 트랜스퍼가 전면 BIN 스토커로 이송·적재하고, 빈 테스트 트레이는 하부 리턴 루프로 로딩부에 복귀합니다.' },
     ],
     diff: {
-      m6242p: '복합 암(Complex Arm) 듀얼 소팅 헤드와 ST4~ST8(Good×3, Retest×1, Fail×1) 다중 BIN 베이 구성으로 대량 DRAM 양산 시 병목 없는 고속 분류를 수행합니다.',
-      sth5800: 'STK4~STK7 벨트 엘리베이터 기반 3BIN+ 고속 분류와 실시간 수율 모니터링, 그리고 BIN2 재검 대상 자동 재투입(Auto-Retest) 워크플로우에 최적화되어 있습니다.',
+      m6242p: '우측 Exit Chamber 출고 트레이에서 복합 암(Complex Arm) 언로더가 언로더 윈도우 스테이지(406)에 분류 적재 후 언더덱 트랜스퍼(205)로 9스토커 중 BIN 베이로 반입합니다.',
+      sth5800: '우측 Desoak 출고 트레이에서 리니어 선택진공 소터가 언로드 플레이트(80)에 3BIN 분류(3BIN 멀티스톱으로 1BIN 40k 대비 29k UPH) 후 KR101452095B1 제3 트랜스퍼(130)로 BIN 스토커에 적재합니다.',
     },
   },
 
@@ -161,10 +162,10 @@ export const ZONE_CONTENT = Object.freeze({
     titleKo: '테스트 트레이 (512P Carrier Tray)',
     titleEn: 'Anodized Frame · Floating PEEK Insert · Retention Latch · BGA',
     summaryKo:
-      'JEDEC 고객 트레이와 달리 -60°C~+160°C 극한 온도와 수 톤급 512P 동시 컨택 하중을 견디며 설비 내부를 순환하는 핵심 정밀 캐리어입니다. 알루미늄 프레임 안에 ±X/Y 유동(Floating) PEEK 인서트와 스프링 이탈방지 래치가 결합되어 있습니다.',
+      'JEDEC 고객 트레이와 달리 -60°C~+160°C 극한 온도와 6~55 kN 512P 동시 컨택 하중을 견디며 설비 내부를 순환하는 핵심 정밀 캐리어입니다. 알루미늄 프레임 안에 ±X/Y 유동(Floating) PEEK 인서트와 스프링 이탈방지 래치가 결합되어 있습니다.',
     specChips: {
-      m6242p: ['16×32 매트릭스 최대 512P 캐리어', '내열 알루미늄 프레임 + PEEK 인서트', 'Latch Opener 연동 고속 개폐 구조'],
-      sth5800: ['-60~+160°C 열팽창 보정 플로팅 인서트', '90° 수직 직립 컨택 시 완벽한 칩 이탈 방지', 'RFID / 2D 바코드 트레이 이력 추적'],
+      m6242p: ['16×32 매트릭스 512P (SEC 20-F 최대 768P)', '내열 알루미늄 프레임 + 플로팅 PEEK 인서트', 'Latch Opener 연동 고속 개폐 · 수평 순환'],
+      sth5800: ['-60~+160°C 열팽창 보정 플로팅 인서트', '90° 수직 직립 컨택 시 완벽한 BGA 이탈 방지', 'US11892500B2 회전보정 엘리베이터 호환 · RFID'],
     },
     legend: [
       { color: '#dce4ee', name: '아노다이징 알루미늄 캐리어 프레임', desc: '고강성 경량 프레임 · 정밀 데이텀 부싱 · 45° 오리엔테이션 노치 · RFID 태그' },
@@ -174,14 +175,14 @@ export const ZONE_CONTENT = Object.freeze({
       { color: '#f0c954', name: 'BGA 메모리 패키지 & 솔더볼 배열', desc: '인서트 하부 개구부를 통해 골드 솔더볼이 포고핀 소켓에 직접 노출' },
     ],
     steps: [
-      { title: '왜 고객 트레이 대신 테스트 트레이를 쓰는가?', desc: '플라스틱 JEDEC 고객 트레이는 고온(+160°C)에서 변형되고 공차가 커서 512P 동시 소켓 접촉이 불가능하므로 전용 금속 캐리어에 옮겨 테스트합니다.' },
-      { title: '플로팅 인서트(Floating Insert)의 자가정렬', desc: '알루미늄 프레임과 PEEK 인서트 사이에 미세 유동 스프링이 있어, -60~+160°C 열팽창이 생겨도 소켓 가이드 핀에 개별적으로 정확히 정렬됩니다.' },
+      { title: '왜 고객 트레이 대신 테스트 트레이를 쓰는가?', desc: '플라스틱 JEDEC 고객 트레이는 극한 온도(-60~+160°C)에서 변형되고 공차가 커서 512P 동시 소켓 접촉이 불가능하므로 전용 금속 캐리어에 옮겨 테스트합니다.' },
+      { title: '플로팅 인서트(Floating Insert)의 자가정렬', desc: '알루미늄 프레임과 PEEK 인서트 사이에 미세 유동 스프링이 있어, 극저온·고온 열팽창이 생겨도 소켓 가이드 핀에 개별적으로 정확히 정렬됩니다.' },
       { title: '스프링 래치 & 래치 오프너 연동 원리', desc: '평소에는 듀얼 스프링 래치가 BGA 상면 가장자리를 눌러 90° 수직 회전(STH-5800)에도 칩이 빠지지 않으며, 하부 오프너 핀이 밀어 올릴 때만 개방됩니다.' },
-      { title: '폐루프 순환 (Closed-Loop Circulation)', desc: '로딩 → 소크 → 컨택 → 디소크 → 언로딩을 거친 빈 테스트 트레이는 하부 리턴 트랙을 통해 다시 로딩부로 연속 순환합니다.' },
+      { title: '폐루프 순환 (Closed-Loop Circulation)', desc: '로딩 → 소크 → 컨택 → Exit/디소크 → 언로딩을 거친 빈 테스트 트레이는 하부 리턴 트랙을 통해 다시 로딩부로 연속 순환합니다.' },
     ],
     diff: {
-      m6242p: '수평 반송·수평 하부 컨택 구조에 맞춰 평면 강성과 초고속 셔틀 이송 경량화에 중점을 둔 512P 캐리어 프레임을 사용합니다.',
-      sth5800: '테스트 사이트에서 90° 수직 직립 상태로 전환되므로, 극저온(-60°C) 수축 환경에서도 BGA 이탈을 완벽히 막는 강화 듀얼 스프링 래치와 광대역 열팽창 보정 인서트가 핵심입니다.',
+      m6242p: '수평 반송·수평 하부 컨택 구조(최대 512P/768P)에 맞춰 평면 강성과 초고속 셔틀 이송 경량화에 중점을 둔 512P 캐리어 프레임을 사용합니다.',
+      sth5800: '테스트 사이트에서 90° 수직 직립 상태로 전환되므로, -60°C 극저온 수축 환경에서도 BGA 이탈을 완벽히 막는 강화 듀얼 스프링 래치와 US11892500B2 열챔버 엘리베이터 호환 가이드 레일이 핵심입니다.',
     },
   },
 });

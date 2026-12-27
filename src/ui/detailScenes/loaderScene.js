@@ -6,8 +6,8 @@ import {
   makeBox,
   makeCyl,
   buildJedecTray,
-  buildBallScrew,
   buildLinearRail,
+  buildOpticalScannerBridge,
   buildDioramaPedestal,
   wrapExplodable,
   applyExplodeFactor,
@@ -16,144 +16,139 @@ import {
 } from './commonDetail.js';
 
 /**
- * Zone 1: 로더부 (Loader & Stocker Elevator + C-Tray Adjust + Optical Sensor + Top Transfer Shuttle)
- * - Advantest M6242P: Twin-bay ST1/ST2 precision ball-screw elevator + crimson trim
- * - SEMES STH-5800: Twin-bay STK1/STK2 toothed timing-belt elevator + cobalt-blue trim
+ * Zone 1: 스토커부 (OEM Timing-Belt Stocker + 4-Point Side Holding Pawls + Tray Transfer -> Dedicated Working Set Stage!)
+ * Patent-accurate architecture (US7642795B2, US6522125B1, US8056700B2, KR101452095B1, KR101327454B1):
+ *  - BOTH M6242P & STH-5800 use Timing Belt + Upper/Lower Toothed Pulleys + Twin Vertical LM Guides + Bottom Lift Plate
+ *    + Animated 4-Point Side Tray-Retaining Claws/Pawls + Optical Stack-Height Sensor (NO unverified Ball-Screw!).
+ *  - Explicitly demonstrates Stocker != P&P Pick Position:
+ *      * LEFT (X = -1.24): Front Tray Stocker Magazine (20-tray JEDEC stack)
+ *      * RIGHT (X = +1.18): Dedicated Working Set Stage (Window Stage 306 on M6242P / Load Plate 70 on STH-5800) with C-Tray Adjust clamps!
+ *      * M6242P: Under-Deck Tray Transfer Fork (205) with Anti-Jump Overhead Cover Plate shuttling Stocker -> Window Stage 306!
+ *      * STH-5800: Rail-Guided Overhead Tray Transfer Gripper (110/120) shuttling Stocker -> Load Plate 70 -> Empty Exit!
+ *  - Preserves ALL 4-Tier Mechatronics 3D Upgrade Morphing (tray_optical_laser & traceability_rfid_2d).
  */
 export function createLoaderScene({ machineId = 'm6242p' } = {}) {
   const isM62 = machineId === 'm6242p';
   const mats = createDetailMaterials(machineId);
   const chipTex = createChipTopTexture('DDR5-6400', 'BGA-96');
-  const chipTopMat = new THREE.MeshStandardMaterial({ map: chipTex, roughness: 0.34, metalness: 0.14 });
+  const chipTopMat = new THREE.MeshStandardMaterial({ map: chipTex, roughness: 0.34, metalness: 0.16 });
 
   const root = new THREE.Group();
-  root.add(buildDioramaPedestal(3.15, 0));
+  root.add(buildDioramaPedestal(3.45, 0));
 
-  // === 1. Twin-Bay Stocker Frame (Explodable rear/side guards) ===
+  const stockerX = -1.24;
+  const stageX = 1.18;
+  const pickLevelY = 1.94;
+
+  // === 1. Main Structural Chassis (Left Stocker Bay + Right Working Deck Frame) ===
   const frameGroup = new THREE.Group();
-  const basePlate = makeRoundedBox(3.7, 0.14, 1.95, 0.02, 3, mats.chassisDark);
+  const basePlate = makeRoundedBox(4.35, 0.14, 2.02, 0.02, 3, mats.chassisDark);
   basePlate.position.set(0, 0.07, 0);
   frameGroup.add(basePlate);
 
-  // Corner structural columns
-  const colPositions = [
-    [-1.72, -0.82],
-    [1.72, -0.82],
-    [-1.72, 0.82],
-    [1.72, 0.82],
-    [0.0, -0.82],
-  ];
-  for (const [cx, cz] of colPositions) {
-    const col = makeRoundedBox(0.11, 2.55, 0.11, 0.015, 2, mats.brushedAlum);
-    col.position.set(cx, 1.38, cz);
+  // Stocker structural columns (Left Bay)
+  for (const [cx, cz] of [
+    [-2.08, -0.86],
+    [-0.4, -0.86],
+    [-2.08, 0.84],
+    [-0.4, 0.84],
+  ]) {
+    const col = makeRoundedBox(0.1, 2.38, 0.1, 0.014, 2, mats.brushedAlum);
+    col.position.set(cx, 1.3, cz);
     frameGroup.add(col);
   }
+  const stockerFascia = makeRoundedBox(1.82, 0.13, 0.12, 0.016, 2, mats.brandAccent);
+  stockerFascia.position.set(stockerX, 2.52, 0.84);
+  const rearWall = makeRoundedBox(1.76, 2.32, 0.06, 0.014, 2, mats.chassisLight);
+  rearWall.position.set(stockerX, 1.28, -0.9);
+  frameGroup.add(stockerFascia, rearWall);
 
-  // Brand top fascia bar
-  const fascia = makeRoundedBox(3.68, 0.14, 0.12, 0.018, 2, mats.brandAccent);
-  fascia.position.set(0, 2.66, 0.82);
-  frameGroup.add(fascia);
+  // Right-side Working Deck Chassis (Supporting Dedicated Window Stage 306 / Load Plate 70!)
+  for (const [cx, cz] of [
+    [0.36, -0.84],
+    [2.02, -0.84],
+    [0.36, 0.84],
+    [2.02, 0.84],
+  ]) {
+    const col = makeRoundedBox(0.1, 1.82, 0.1, 0.014, 2, mats.chassisDark);
+    col.position.set(cx, 1.02, cz);
+    frameGroup.add(col);
+  }
+  // Upper working deck plate with open window cutout around Working Set Stage
+  const deckFront = makeRoundedBox(1.88, 0.08, 0.44, 0.012, 2, mats.chassisMid);
+  deckFront.position.set(stageX, pickLevelY - 0.06, 0.68);
+  const deckBack = deckFront.clone();
+  deckBack.position.z = -0.68;
+  const deckStripe = makeBox(1.88, 0.04, 0.04, mats.brandAccent);
+  deckStripe.position.set(stageX, pickLevelY - 0.04, 0.9);
+  frameGroup.add(deckFront, deckBack, deckStripe);
 
-  const rearPanel = makeRoundedBox(3.56, 2.42, 0.06, 0.014, 2, mats.chassisLight);
-  rearPanel.position.set(0, 1.35, -0.86);
-  frameGroup.add(rearPanel);
+  // Translucent front safety bezel on Stocker Bay
+  const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(1.58, 1.72, 0.03), mats.glassClear);
+  frontGlass.position.set(stockerX, 1.04, 0.88);
+  root.add(wrapExplodable(frontGlass, -0.15, 0, 0.65));
 
-  // Bay divider guide wall
-  const divider = makeBox(0.05, 2.1, 1.36, mats.chassisMid);
-  divider.position.set(0, 1.18, 0.0);
-  frameGroup.add(divider);
+  root.add(wrapExplodable(frameGroup, 0, 0, -0.22));
 
-  // Translucent front safety bezel
-  const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(3.38, 1.72, 0.03), mats.glassClear);
-  frontGlass.position.set(0, 1.05, 0.86);
-  const explodableGlass = wrapExplodable(frontGlass, 0, 0, 0.65);
-  root.add(explodableGlass);
-
-  root.add(wrapExplodable(frameGroup, 0, 0, -0.25));
-
-  // === 2. Elevator Drive Mechanism (Bay 1 Left: Input Stack, Bay 2 Right: Empty Return Stack) ===
-  const bay1X = -0.86;
-  const bay2X = 0.86;
+  // === 2. OEM Timing-Belt Elevator Drive + Twin Vertical LM Guides (BOTH M6242P & STH-5800!) ===
   const driveGroup = new THREE.Group();
-  let leftNut = null;
-  let rightNut = null;
-  const pulleys = [];
+  const mast = makeRoundedBox(0.2, 2.18, 0.1, 0.014, 2, mats.brushedAlum);
+  mast.position.set(stockerX, 1.24, -0.74);
+  driveGroup.add(mast);
 
-  if (isM62) {
-    // Advantest M6242P: Precision Dual Ball-Screw Elevators (ST1 / ST2)
-    const bs1 = buildBallScrew({ length: 2.15, radius: 0.038, mats });
-    bs1.group.position.set(bay1X, 1.24, -0.68);
-    driveGroup.add(bs1.group);
-    leftNut = bs1.nut;
-
-    const bs2 = buildBallScrew({ length: 2.15, radius: 0.038, mats });
-    bs2.group.position.set(bay2X, 1.24, -0.68);
-    driveGroup.add(bs2.group);
-    rightNut = bs2.nut;
-
-    // Servo motors at top of ball screws
-    for (const bx of [bay1X, bay2X]) {
-      const motor = makeRoundedBox(0.24, 0.28, 0.24, 0.025, 2, mats.chassisDark);
-      motor.position.set(bx, 2.52, -0.68);
-      const collar = makeCyl(0.075, 0.075, 0.08, 18, mats.brandAccent);
-      collar.position.set(bx, 2.34, -0.68);
-      driveGroup.add(motor, collar);
-    }
-  } else {
-    // SEMES STH-5800: Precision Toothed Timing-Belt Elevators (STK1 / STK2)
-    for (const bx of [bay1X, bay2X]) {
-      const mast = makeRoundedBox(0.18, 2.24, 0.1, 0.015, 2, mats.brushedAlum);
-      mast.position.set(bx, 1.26, -0.7);
-      driveGroup.add(mast);
-
-      // Upper & lower toothed pulleys
-      for (const py of [0.32, 2.26]) {
-        const pulley = makeCyl(0.085, 0.085, 0.09, 20, mats.brandAccent);
-        pulley.rotation.x = Math.PI / 2;
-        pulley.position.set(bx, py, -0.61);
-        driveGroup.add(pulley);
-        pulleys.push(pulley);
-      }
-
-      // Vertical timing belt loops
-      const beltFront = makeBox(0.055, 1.94, 0.018, mats.rubberBlack);
-      beltFront.position.set(bx - 0.068, 1.29, -0.61);
-      const beltBack = beltFront.clone();
-      beltBack.position.x = bx + 0.068;
-      driveGroup.add(beltFront, beltBack);
-    }
+  // Twin vertical chrome LM guide rails flanking the belt mast
+  for (const lx of [-0.28, 0.28]) {
+    const lmRail = makeRoundedBox(0.045, 2.16, 0.045, 0.008, 2, mats.chrome);
+    lmRail.position.set(stockerX + lx, 1.24, -0.7);
+    driveGroup.add(lmRail);
   }
 
-  root.add(wrapExplodable(driveGroup, 0, 0, -0.42));
+  // Upper & lower toothed timing-belt pulleys + drive motor
+  const pulleys = [];
+  for (const py of [0.32, 2.2]) {
+    const pulley = makeCyl(0.085, 0.085, 0.09, 20, mats.brandAccent);
+    pulley.rotation.x = Math.PI / 2;
+    pulley.position.set(stockerX, py, -0.64);
+    driveGroup.add(pulley);
+    pulleys.push(pulley);
+  }
+  const beltMotor = makeRoundedBox(0.24, 0.22, 0.24, 0.02, 2, mats.chassisDark);
+  beltMotor.position.set(stockerX + 0.24, 0.32, -0.76);
+  // Twin vertical toothed timing belt strands
+  const beltL = makeBox(0.052, 1.88, 0.018, mats.rubberBlack);
+  beltL.position.set(stockerX - 0.068, 1.26, -0.64);
+  const beltR = beltL.clone();
+  beltR.position.x = stockerX + 0.068;
+  driveGroup.add(beltMotor, beltL, beltR);
+  root.add(wrapExplodable(driveGroup, -0.25, 0, -0.45));
 
-  // === 3. Bay 1 Lift Fork + 20-Tray Ribbed JEDEC Customer Stack ===
-  const bay1Lift = new THREE.Group();
-  const fork1Plate = makeRoundedBox(1.42, 0.065, 0.94, 0.012, 2, mats.stainless);
-  fork1Plate.position.set(bay1X, 0, 0.02);
-  const fork1Arm = makeRoundedBox(0.32, 0.12, 0.65, 0.014, 2, mats.brandAccent);
-  fork1Arm.position.set(bay1X, -0.02, -0.44);
-  bay1Lift.add(fork1Plate, fork1Arm);
+  // === 3. Bottom Lift Plate (204) + 20-Tray Ribbed Black JEDEC Stack ===
+  const bayLift = new THREE.Group();
+  const liftPlate = makeRoundedBox(1.42, 0.065, 0.94, 0.012, 2, mats.stainless);
+  liftPlate.position.set(stockerX, 0, 0.02);
+  const liftBracket = makeRoundedBox(0.68, 0.12, 0.68, 0.014, 2, mats.brandAccent);
+  liftBracket.position.set(stockerX, -0.02, -0.44);
+  bayLift.add(liftPlate, liftBracket);
 
-  // Build 18 stacked JEDEC trays (16 lightweight ribbed stack trays via InstancedMesh + 2 full-detail populated top trays = 20-tray stack with active tray!)
   const trayPitchY = 0.072;
   const stackCount = 18;
   const lowerTrayGeo = new THREE.BoxGeometry(1.32, 0.052, 0.78);
-  const lowerRibGeo = new THREE.BoxGeometry(1.35, 0.014, 0.80);
+  const lowerRibGeo = new THREE.BoxGeometry(1.35, 0.014, 0.8);
   const lowerCount = stackCount - 2;
-  const bay1Inst = new THREE.InstancedMesh(lowerTrayGeo, mats.jedecTray, lowerCount);
-  const bay1RibInst = new THREE.InstancedMesh(lowerRibGeo, mats.chassisDark, lowerCount);
+  const stackInst = new THREE.InstancedMesh(lowerTrayGeo, mats.jedecTray, lowerCount);
+  const ribInst = new THREE.InstancedMesh(lowerRibGeo, mats.chassisDark, lowerCount);
   const stackDummy = new THREE.Object3D();
   for (let i = 0; i < lowerCount; i++) {
-    stackDummy.position.set(bay1X, 0.062 + i * trayPitchY, 0.02);
+    stackDummy.position.set(stockerX, 0.062 + i * trayPitchY, 0.02);
     stackDummy.updateMatrix();
-    bay1Inst.setMatrixAt(i, stackDummy.matrix);
-    stackDummy.position.set(bay1X, 0.042 + i * trayPitchY, 0.02);
+    stackInst.setMatrixAt(i, stackDummy.matrix);
+    stackDummy.position.set(stockerX, 0.042 + i * trayPitchY, 0.02);
     stackDummy.updateMatrix();
-    bay1RibInst.setMatrixAt(i, stackDummy.matrix);
+    ribInst.setMatrixAt(i, stackDummy.matrix);
   }
-  bay1Inst.instanceMatrix.needsUpdate = true;
-  bay1RibInst.instanceMatrix.needsUpdate = true;
-  bay1Lift.add(bay1Inst, bay1RibInst);
+  stackInst.instanceMatrix.needsUpdate = true;
+  ribInst.instanceMatrix.needsUpdate = true;
+  bayLift.add(stackInst, ribInst);
 
   for (let i = lowerCount; i < stackCount; i++) {
     const tray = buildJedecTray({
@@ -166,125 +161,159 @@ export function createLoaderScene({ machineId = 'm6242p' } = {}) {
       mats,
       chipTopMat,
     });
-    tray.position.set(bay1X, 0.036 + i * trayPitchY, 0.02);
-    bay1Lift.add(tray);
+    tray.position.set(stockerX, 0.036 + i * trayPitchY, 0.02);
+    bayLift.add(tray);
   }
-  bay1Lift.position.y = 0.56;
-  root.add(wrapExplodable(bay1Lift, -0.38, -0.08, 0.18));
+  bayLift.position.y = 0.42;
+  root.add(wrapExplodable(bayLift, -0.38, -0.08, 0.18));
 
-  // === 4. Bay 2 Lift Fork + Empty Return JEDEC Tray Stack ===
-  const bay2Lift = new THREE.Group();
-  const fork2Plate = makeRoundedBox(1.42, 0.065, 0.94, 0.012, 2, mats.stainless);
-  fork2Plate.position.set(bay2X, 0, 0.02);
-  const fork2Arm = makeRoundedBox(0.32, 0.12, 0.65, 0.014, 2, mats.chassisMid);
-  fork2Arm.position.set(bay2X, -0.02, -0.44);
-  bay2Lift.add(fork2Plate, fork2Arm);
-
-  const bay2Inst = new THREE.InstancedMesh(lowerTrayGeo, mats.jedecTray, 7);
-  for (let i = 0; i < 7; i++) {
-    stackDummy.position.set(bay2X, 0.062 + i * trayPitchY, 0.02);
-    stackDummy.updateMatrix();
-    bay2Inst.setMatrixAt(i, stackDummy.matrix);
+  // === 4. Animated 4-Point Side Tray-Retaining Claws / Pawls (US6070731A / KR101327454B1) ===
+  const pawlGroup = new THREE.Group();
+  const pawls = [];
+  const pawlY = 1.66;
+  for (const [sideX, sideZ] of [
+    [-0.72, -0.26],
+    [-0.72, 0.3],
+    [0.72, -0.26],
+    [0.72, 0.3],
+  ]) {
+    const dir = Math.sign(sideX);
+    const pPivot = new THREE.Group();
+    pPivot.position.set(stockerX + sideX, pawlY, sideZ);
+    const housing = makeRoundedBox(0.11, 0.11, 0.14, 0.012, 2, mats.chassisDark);
+    const hook = makeRoundedBox(0.15, 0.032, 0.09, 0.006, 2, mats.brass);
+    hook.position.set(-dir * 0.085, -0.02, 0);
+    const cyl = makeCyl(0.02, 0.02, 0.12, 10, mats.pneumaticBlue);
+    cyl.rotation.z = Math.PI / 2;
+    cyl.position.set(dir * 0.08, 0, 0);
+    pPivot.add(housing, hook, cyl);
+    pPivot.userData = { baseX: stockerX + sideX, dir };
+    pawlGroup.add(pPivot);
+    pawls.push(pPivot);
   }
-  bay2Inst.instanceMatrix.needsUpdate = true;
-  bay2Lift.add(bay2Inst);
+  root.add(wrapExplodable(pawlGroup, -0.32, 0.18, 0.25));
 
-  const topEmptyTray = buildJedecTray({
-    width: 1.32,
-    depth: 0.78,
-    thickness: 0.056,
-    cols: 4,
-    rows: 2,
-    populated: false,
-    mats,
-  });
-  topEmptyTray.position.set(bay2X, 0.036 + 7 * trayPitchY, 0.02);
-  bay2Lift.add(topEmptyTray);
-  bay2Lift.position.y = 1.15;
-  root.add(wrapExplodable(bay2Lift, 0.38, -0.08, 0.18));
+  // === 5. Optical Stack-Height / Tilt Laser Sensor at Stocker Top ===
+  const sensorGroup = new THREE.Group();
+  const emitter = makeRoundedBox(0.11, 0.12, 0.11, 0.014, 2, mats.chassisDark);
+  emitter.position.set(stockerX - 0.78, 1.84, 0.02);
+  const receiver = emitter.clone();
+  receiver.position.x = stockerX + 0.78;
+  const emitterLed = makeCyl(0.022, 0.022, 0.03, 12, mats.ledRed);
+  emitterLed.rotation.z = Math.PI / 2;
+  emitterLed.position.set(stockerX - 0.72, 1.84, 0.02);
 
-  // === 5. C-Tray Adjust / Pneumatic Corner Alignment Clamps (at Top Pick Window) ===
-  const pickLevelY = 2.02;
-  const clampAssembly = new THREE.Group();
-  const clampDeck = makeRoundedBox(1.62, 0.055, 1.06, 0.012, 2, mats.chassisDark);
-  clampDeck.position.set(bay1X, pickLevelY - 0.045, 0.02);
-  clampAssembly.add(clampDeck);
+  const laserMat = new THREE.MeshBasicMaterial({ color: 0xff2a3c, transparent: true, opacity: 0.86 });
+  const laserBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.44, 10), laserMat);
+  laserBeam.rotation.z = Math.PI / 2;
+  laserBeam.position.set(stockerX, 1.84, 0.02);
 
-  // 4 animated corner pneumatic alignment jaws
+  const sensorBeaconMat = mats.ledGreen.clone();
+  const sensorBeacon = makeCyl(0.028, 0.028, 0.05, 14, sensorBeaconMat);
+  sensorBeacon.position.set(stockerX + 0.78, 1.93, 0.02);
+  sensorGroup.add(emitter, receiver, emitterLed, laserBeam, sensorBeacon);
+  root.add(wrapExplodable(sensorGroup, -0.25, 0.45, 0.22));
+
+  // === 6. Dedicated Working Set Plate Stage (RIGHT, X = +1.18: Window Stage 306 / Load Plate 70 + C-Tray Adjust!) ===
+  const stageGroup = new THREE.Group();
+
+  // Local Short-Stroke Set-Plate Lift Table inside the Working Window
+  const windowLift = new THREE.Group();
+  const setPlateBed = makeRoundedBox(1.44, 0.06, 0.9, 0.012, 2, mats.brightAlum);
+  setPlateBed.position.set(stageX, pickLevelY - 0.055, 0.02);
+  const liftStem = makeCyl(0.055, 0.055, 0.62, 16, mats.chrome);
+  liftStem.position.set(stageX, pickLevelY - 0.39, 0.02);
+  const liftBase = makeRoundedBox(0.46, 0.14, 0.46, 0.016, 2, mats.chassisDark);
+  liftBase.position.set(stageX, pickLevelY - 0.72, 0.02);
+  windowLift.add(setPlateBed, liftStem, liftBase);
+  stageGroup.add(windowLift);
+
+  // 4-Corner Pneumatic C-Tray Adjust Clamps locking tray flush at the P&P Pick Window!
   const clampJaws = [];
-  const cornerDefs = [
+  for (const cd of [
     { x: -0.71, z: -0.43, dx: -1, dz: -1 },
     { x: 0.71, z: -0.43, dx: 1, dz: -1 },
     { x: -0.71, z: 0.43, dx: -1, dz: 1 },
     { x: 0.71, z: 0.43, dx: 1, dz: 1 },
-  ];
-  for (const cd of cornerDefs) {
+  ]) {
     const jaw = new THREE.Group();
-    const block = makeRoundedBox(0.14, 0.1, 0.14, 0.014, 2, mats.pneumaticBlue);
-    const pad = makeBox(0.045, 0.09, 0.15, mats.chrome);
-    pad.position.set(-cd.dx * 0.06, 0, 0);
-    const piston = makeCyl(0.022, 0.022, 0.14, 12, mats.stainless);
+    const block = makeRoundedBox(0.13, 0.095, 0.13, 0.012, 2, mats.pneumaticBlue);
+    const pad = makeBox(0.042, 0.085, 0.14, mats.chrome);
+    pad.position.set(-cd.dx * 0.055, 0, 0);
+    const piston = makeCyl(0.02, 0.02, 0.13, 12, mats.stainless);
     piston.rotation.z = Math.PI / 2;
-    piston.position.set(cd.dx * 0.11, 0, 0);
+    piston.position.set(cd.dx * 0.1, 0, 0);
     jaw.add(block, pad, piston);
-    jaw.userData = { baseX: bay1X + cd.x, baseZ: 0.02 + cd.z, dx: cd.dx, dz: cd.dz };
-    jaw.position.set(bay1X + cd.x, pickLevelY + 0.04, 0.02 + cd.z);
-    clampAssembly.add(jaw);
+    jaw.userData = { baseX: stageX + cd.x, baseZ: 0.02 + cd.z, dx: cd.dx, dz: cd.dz };
+    jaw.position.set(stageX + cd.x, pickLevelY + 0.04, 0.02 + cd.z);
+    stageGroup.add(jaw);
     clampJaws.push(jaw);
   }
-  root.add(wrapExplodable(clampAssembly, -0.25, 0.45, 0.3));
 
-  // === 6. Optical Tray-Presence Laser Sensors (Red Laser Beam) ===
-  const sensorGroup = new THREE.Group();
-  const emitter = makeRoundedBox(0.11, 0.13, 0.12, 0.014, 2, mats.chassisDark);
-  emitter.position.set(bay1X - 0.79, pickLevelY + 0.08, 0.02);
-  const receiver = emitter.clone();
-  receiver.position.x = bay1X + 0.79;
-  const emitterLed = makeCyl(0.024, 0.024, 0.03, 12, mats.ledRed);
-  emitterLed.rotation.z = Math.PI / 2;
-  emitterLed.position.set(bay1X - 0.73, pickLevelY + 0.08, 0.02);
+  // Subtle translucent P&P Pick Zone Overhead Indicator Frame above Working Set Plate
+  const ppZoneWire = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(1.42, 0.18, 0.88)),
+    new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5 })
+  );
+  ppZoneWire.position.set(stageX, pickLevelY + 0.24, 0.02);
+  stageGroup.add(ppZoneWire);
 
-  const laserMat = new THREE.MeshBasicMaterial({
-    color: 0xff2a3c,
-    transparent: true,
-    opacity: 0.88,
-  });
-  const laserBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.46, 10), laserMat);
-  laserBeam.rotation.z = Math.PI / 2;
-  laserBeam.position.set(bay1X, pickLevelY + 0.08, 0.02);
+  // Empty C-Tray Exit Chute Guide Rails leading right/rearward out of the Set Plate (toward Empty/Unload path!)
+  for (const ez of [-0.36, 0.4]) {
+    const exitGuide = makeRoundedBox(0.68, 0.04, 0.045, 0.008, 2, mats.stainless);
+    exitGuide.position.set(stageX + 1.05, pickLevelY - 0.04, ez);
+    stageGroup.add(exitGuide);
+  }
+  root.add(wrapExplodable(stageGroup, 0.32, 0.18, 0.22));
 
-  // Sensor status indicator beacon
-  const sensorBeaconMat = mats.ledGreen.clone();
-  const sensorBeacon = makeCyl(0.03, 0.03, 0.05, 14, sensorBeaconMat);
-  sensorBeacon.position.set(bay1X + 0.79, pickLevelY + 0.17, 0.02);
+  // === 7. Architectural Tray Transfer Mechanism (M6242P Under-Deck Fork 205 w/ Cover Plate vs STH-5800 Overhead Rail Gripper 110) ===
+  const transferAssembly = new THREE.Group();
+  const transferCarriage = new THREE.Group();
 
-  sensorGroup.add(emitter, receiver, emitterLed, laserBeam, sensorBeacon);
-  root.add(wrapExplodable(sensorGroup, -0.1, 0.55, 0.25));
+  if (isM62) {
+    // Advantest M6242P (US7642795B2 & US6522125B1): Under-Deck Tray Transfer Arm (205) + Anti-Jump Overhead Cover Plate!
+    const underRail = buildLinearRail({ length: 3.1, width: 0.08, height: 0.055, mats });
+    underRail.position.set(-0.03, pickLevelY - 0.26, -0.52);
+    transferAssembly.add(underRail);
 
-  // === 7. Top Tray Transfer Shuttle (Twin Rails + Sliding Carriage + Active JEDEC Tray) ===
-  const shuttleAssembly = new THREE.Group();
-  for (const rz of [-0.52, 0.56]) {
-    const rail = buildLinearRail({ length: 3.45, width: 0.075, height: 0.06, mats });
-    rail.position.set(0, pickLevelY + 0.24, rz);
-    shuttleAssembly.add(rail);
+    const forkBase = makeRoundedBox(0.46, 0.09, 0.94, 0.012, 2, mats.chassisDark);
+    forkBase.position.set(0, pickLevelY - 0.19, -0.14);
+    const forkTineL = makeRoundedBox(1.36, 0.032, 0.09, 0.006, 2, mats.stainless);
+    forkTineL.position.set(0, pickLevelY - 0.135, -0.32);
+    const forkTineR = forkTineL.clone();
+    forkTineR.position.z = 0.36;
+    // Signature US6522125B1 Anti-Jump Cover Plate preventing ICs from bouncing out during fast horizontal transfer!
+    const coverArm = makeRoundedBox(0.1, 0.24, 0.1, 0.01, 2, mats.brandAccent);
+    coverArm.position.set(0, pickLevelY - 0.02, -0.44);
+    const antiJumpCover = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.022, 0.8), mats.glassClear);
+    antiJumpCover.position.set(0, pickLevelY + 0.095, 0.02);
+    const coverTrim = makeBox(1.36, 0.028, 0.045, mats.brandAccent);
+    coverTrim.position.set(0, pickLevelY + 0.095, 0.42);
+    transferCarriage.add(forkBase, forkTineL, forkTineR, coverArm, antiJumpCover, coverTrim);
+  } else {
+    // SEMES STH-5800 (KR101452095B1): Rail-Guided Overhead 1st/2nd Tray Transfer Gripper (110/120)
+    for (const rz of [-0.54, 0.58]) {
+      const topRail = buildLinearRail({ length: 3.35, width: 0.075, height: 0.055, mats });
+      topRail.position.set(-0.02, pickLevelY + 0.34, rz);
+      transferAssembly.add(topRail);
+    }
+    const bridge = makeRoundedBox(0.32, 0.08, 1.24, 0.014, 2, mats.brightAlum);
+    bridge.position.y = pickLevelY + 0.43;
+    const stripe = makeBox(0.34, 0.032, 1.18, mats.brandAccent);
+    stripe.position.y = pickLevelY + 0.48;
+    const gripL = makeRoundedBox(0.08, 0.28, 0.88, 0.01, 2, mats.brass);
+    gripL.position.set(-0.68, pickLevelY + 0.24, 0.02);
+    const gripR = gripL.clone();
+    gripR.position.x = 0.68;
+    const cross = makeRoundedBox(1.44, 0.055, 0.14, 0.01, 2, mats.brushedAlum);
+    cross.position.set(0, pickLevelY + 0.4, 0.02);
+    transferCarriage.add(bridge, stripe, gripL, gripR, cross);
   }
 
-  const shuttleCarriage = new THREE.Group();
-  const bridge = makeRoundedBox(0.32, 0.08, 1.24, 0.014, 2, mats.brightAlum);
-  bridge.position.y = pickLevelY + 0.34;
-  const accentStrip = makeBox(0.34, 0.03, 1.18, mats.brandAccent);
-  accentStrip.position.y = pickLevelY + 0.38;
-  // Twin side gripper arms reaching down to grip the top tray
-  const leftGrip = makeRoundedBox(0.08, 0.24, 0.92, 0.01, 2, mats.brass);
-  leftGrip.position.set(-0.68, pickLevelY + 0.19, 0.02);
-  const rightGrip = leftGrip.clone();
-  rightGrip.position.x = 0.68;
-  const crossBar = makeRoundedBox(1.44, 0.06, 0.14, 0.01, 2, mats.brushedAlum);
-  crossBar.position.set(0, pickLevelY + 0.33, 0.02);
+  transferAssembly.add(transferCarriage);
+  root.add(wrapExplodable(transferAssembly, 0, isM62 ? -0.28 : 0.62, 0.08));
 
-  shuttleCarriage.add(bridge, accentStrip, leftGrip, rightGrip, crossBar);
-
-  // Active top JEDEC tray transferred from Bay 1 -> Pick Window -> Bay 2 Empty Drop
+  // Active Single JEDEC C-Tray shuttling Stocker (-1.24) -> Working Set Plate (+1.18) -> Empty Exit!
   const activeTray = buildJedecTray({
     width: 1.32,
     depth: 0.78,
@@ -296,20 +325,61 @@ export function createLoaderScene({ machineId = 'm6242p' } = {}) {
     chipTopMat,
     showChipBalls: true,
   });
-  activeTray.position.set(bay1X, pickLevelY + 0.005, 0.02);
-  root.add(wrapExplodable(activeTray, 0, 0.42, 0.38));
+  activeTray.position.set(stockerX, pickLevelY - 0.1, 0.02);
+  root.add(wrapExplodable(activeTray, 0, 0.34, 0.36));
 
-  shuttleAssembly.add(shuttleCarriage);
-  root.add(wrapExplodable(shuttleAssembly, 0, 0.68, 0.1));
+  // === 8. 4-TIER OPTICAL SCANNER & RFID TRACEABILITY SUB-GROUPS (Preserved from #162!) ===
+  const limitSwitchGroup = new THREE.Group();
+  const swBlock = makeRoundedBox(0.24, 0.16, 0.22, 0.012, 2, mats.removedGrey);
+  swBlock.position.set(stockerX - 0.78, 1.84, 0.02);
+  const swArm = makeBox(0.18, 0.03, 0.04, mats.chrome);
+  swArm.position.set(stockerX - 0.64, 1.84, 0.02);
+  const swRed = makeCyl(0.038, 0.038, 0.05, 12, mats.removedWarn);
+  swRed.position.set(stockerX - 0.78, 1.95, 0.02);
+  limitSwitchGroup.add(swBlock, swArm, swRed);
+  limitSwitchGroup.visible = false;
+  root.add(limitSwitchGroup);
 
-  // 3D callout anchors (local coordinates)
+  const opticalArch = buildOpticalScannerBridge({ span: 1.72, height: 0.58, scanDepth: 0.78, mats });
+  opticalArch.group.position.set(stageX, pickLevelY + 0.04, 0.02);
+  root.add(wrapExplodable(opticalArch.group, 0.15, 0.58, 0.22));
+
+  const rfidAvailGroup = new THREE.Group();
+  for (const bx of [stockerX, stageX]) {
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.02, 8, 32, Math.PI), mats.availGlow);
+    arch.position.set(bx, pickLevelY + 0.02, 0.48);
+    rfidAvailGroup.add(arch);
+  }
+  rfidAvailGroup.visible = false;
+  root.add(rfidAvailGroup);
+
+  const rfidFutureGroup = new THREE.Group();
+  const twinRings = [];
+  for (const bx of [stockerX, stageX]) {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.52, 32), mats.futureCyan);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(bx, pickLevelY + 0.22, 0.02);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.5, 0.45, 20, 1, true), mats.futureHoloViolet);
+    beam.position.set(bx, pickLevelY + 0.44, 0.02);
+    rfidFutureGroup.add(ring, beam);
+    twinRings.push(ring);
+  }
+  rfidFutureGroup.visible = false;
+  root.add(rfidFutureGroup);
+
   const callouts = [
-    { label: isM62 ? '볼스크류 Z축 엘리베이터' : '타이밍벨트 엘리베이터', pos: new THREE.Vector3(bay1X, 1.15, -0.72) },
-    { label: '20단 JEDEC 트레이 스택', pos: new THREE.Vector3(bay1X, 1.22, 0.45) },
-    { label: 'C-Tray Adjust 클램프', pos: new THREE.Vector3(bay1X - 0.72, pickLevelY + 0.08, 0.48) },
-    { label: '광학 트레이 감지 레이저', pos: new THREE.Vector3(bay1X + 0.79, pickLevelY + 0.24, 0.02) },
-    { label: '상부 트레이 이송 셔틀', pos: new THREE.Vector3(0.05, pickLevelY + 0.46, 0.02) },
-    { label: '공트레이 회수 스태커', pos: new THREE.Vector3(bay2X, 1.35, 0.45) },
+    { label: '타이밍벨트 · 트윈 LM 리프트', pos: new THREE.Vector3(stockerX, 1.15, -0.78) },
+    { label: '4점 측면 트레이 홀딩 클로 (단장 분리)', pos: new THREE.Vector3(stockerX - 0.72, pawlY + 0.12, 0.35) },
+    { label: '20단 JEDEC 스택 · 광학 높이 센서', pos: new THREE.Vector3(stockerX, 1.32, 0.48) },
+    {
+      label: isM62 ? '언더덱 트레이 트랜스퍼 (205 · 비산방지 커버)' : '레일 가이드 트레이 트랜스퍼 (110/120)',
+      pos: new THREE.Vector3(-0.02, isM62 ? pickLevelY + 0.16 : pickLevelY + 0.52, 0.08),
+    },
+    {
+      label: isM62 ? '로더 윈도우 셋 스테이지 (306 · P&P 픽업)' : '전용 로드 플레이트 (70 · P&P 픽업)',
+      pos: new THREE.Vector3(stageX, pickLevelY + 0.36, 0.02),
+    },
+    { label: 'C-Tray Adjust 클램프', pos: new THREE.Vector3(stageX + 0.72, pickLevelY + 0.08, 0.48) },
   ];
 
   let localPhase = 0;
@@ -318,85 +388,106 @@ export function createLoaderScene({ machineId = 'm6242p' } = {}) {
     root,
     callouts,
     defaultCamera: {
-      position: [3.2, 2.75, 4.15],
-      target: [0.0, 1.45, 0.0],
+      position: [0.65, 2.72, 4.75],
+      target: [-0.05, 1.38, 0.0],
     },
-    update(dt, { playing, speed, explodeFactor }) {
+    update(dt, { playing, speed, explodeFactor, tiers = {} }) {
+      const optTier = tiers.tray_optical_laser || 'baseline';
+      const rfidTier = tiers.traceability_rfid_2d || 'baseline';
+
+      sensorGroup.visible = optTier !== 'removed';
+      limitSwitchGroup.visible = optTier === 'removed';
+      opticalArch.update(optTier, localPhase * 2);
+
+      rfidAvailGroup.visible = rfidTier === 'available';
+      rfidFutureGroup.visible = rfidTier === 'future';
+      if (rfidFutureGroup.visible) {
+        for (const r of twinRings) r.rotation.z = localPhase * Math.PI * 6;
+      }
+
       if (playing) {
-        localPhase = (localPhase + dt * 0.14 * Math.min(speed, 4)) % 1;
+        localPhase = (localPhase + dt * 0.13 * Math.min(speed, 4)) % 1;
       }
 
-      // 4-step mechanical cycle:
-      // 0.00-0.25: Bay1 elevator rises 1 pitch, optical laser breaks
-      // 0.25-0.48: C-Tray Adjust clamps close tight on active top tray
-      // 0.48-0.78: Shuttle grips and slides emptied tray to Bay 2 Empty Stacker
-      // 0.78-1.00: Tray drops onto Bay 2 stack, shuttle returns to Bay 1
-      let stepIndex = 0;
-      let statusLabel = '1. 20단 JEDEC 스택 Z축 승강';
+      // Authentic 4-Step Stocker -> Tray Transfer -> Dedicated Working Set Stage Sequence:
+      // 0.00 - 0.24: Belt elevator lifts 1 pitch, optical sensor scans, 4-point side pawls isolate top C-tray
+      // 0.24 - 0.52: Tray Transfer shuttles single isolated C-tray from Stocker (-1.24) -> Working Set Plate (+1.18)
+      // 0.52 - 0.76: Window Lift raises flush, C-Tray Adjust clamps lock, P&P picks all BGA chips on Set Plate!
+      // 0.76 - 1.00: C-Tray Adjust releases, emptied C-tray slides out to Empty/Unload path, Transfer returns to Stocker!
 
-      // Elevator index oscillation
-      const liftProgress = smoothstep(0.0, 0.24, localPhase) - smoothstep(0.84, 0.98, localPhase);
-      const liftY = 0.56 + liftProgress * trayPitchY * 1.4;
-      bay1Lift.position.y = liftY;
-
-      const bay2Drop = smoothstep(0.76, 0.94, localPhase);
-      bay2Lift.position.y = 1.15 - bay2Drop * trayPitchY * 0.9;
-
-      if (leftNut) leftNut.position.y = -0.65 + (liftY - 0.56) * 2.2;
-      if (rightNut) rightNut.position.y = -0.05 - bay2Drop * 0.12;
+      const liftStroke = smoothstep(0.0, 0.22, localPhase) - smoothstep(0.84, 0.98, localPhase);
+      bayLift.position.y = 0.42 + liftStroke * trayPitchY * 1.4;
       for (const p of pulleys) {
-        if (playing) p.rotation.z -= dt * 3.5 * Math.min(speed, 4);
+        if (playing) p.rotation.z -= dt * 3.4 * Math.min(speed, 4);
       }
 
-      // C-Tray Adjust corner clamps
-      const clampClose = smoothstep(0.22, 0.34, localPhase) * (1 - smoothstep(0.46, 0.54, localPhase));
+      // 4-Point Side Holding Pawls swing inward to support/isolate single top C-tray
+      const pawlEngage = smoothstep(0.1, 0.22, localPhase) * (1 - smoothstep(0.32, 0.42, localPhase));
+      for (const pw of pawls) {
+        pw.position.x = pw.userData.baseX - pw.userData.dir * pawlEngage * 0.08;
+      }
+
+      // Tray Transfer horizontal travel: Stocker (-1.24) -> Working Set Stage (+1.18) -> Return to Stocker (-1.24)
+      const moveToStage = smoothstep(0.24, 0.5, localPhase);
+      const returnToStocker = smoothstep(0.8, 0.98, localPhase);
+      const transferX = THREE.MathUtils.lerp(stockerX, stageX, moveToStage * (1 - returnToStocker));
+      transferCarriage.position.x = transferX;
+
+      // Local Window Lift & C-Tray Adjust Clamps at Dedicated Working Set Stage (+1.18)
+      const setLift = smoothstep(0.5, 0.58, localPhase) * (1 - smoothstep(0.75, 0.82, localPhase));
+      windowLift.position.y = setLift * 0.055;
+
+      const clampClose = smoothstep(0.54, 0.62, localPhase) * (1 - smoothstep(0.74, 0.8, localPhase));
       for (const jaw of clampJaws) {
-        const openGap = 0.11 * (1 - clampClose);
-        jaw.position.x = jaw.userData.baseX + jaw.userData.dx * openGap;
-        jaw.position.z = jaw.userData.baseZ + jaw.userData.dz * openGap;
+        const gap = 0.11 * (1 - clampClose);
+        jaw.position.x = jaw.userData.baseX + jaw.userData.dx * gap;
+        jaw.position.z = jaw.userData.baseZ + jaw.userData.dz * gap;
       }
 
-      // Active tray & transfer shuttle motion
-      const slideToBay2 = smoothstep(0.5, 0.76, localPhase);
-      const shuttleReturn = smoothstep(0.82, 0.98, localPhase);
-      const shuttleX = THREE.MathUtils.lerp(bay1X, bay2X, slideToBay2 * (1 - shuttleReturn));
-      shuttleCarriage.position.x = shuttleX;
-
-      // Active tray rides with shuttle then drops onto Bay 2, resetting cleanly at cycle start
-      if (localPhase < 0.48) {
-        activeTray.position.set(bay1X, pickLevelY + (liftProgress - 1) * 0.04, 0.02);
-        // Chips visible before being picked
-        for (const chip of activeTray.userData.chips) {
-          chip.visible = localPhase < 0.38;
-        }
+      // Active C-Tray rides cleanly from Stocker -> Set Stage (picked by P&P!) -> Empty Exit Chute!
+      if (localPhase < 0.24) {
+        activeTray.position.set(stockerX, 1.78 + liftStroke * 0.08, 0.02);
+        for (const chip of activeTray.userData.chips) chip.visible = true;
+      } else if (localPhase < 0.52) {
+        const t = smoothstep(0.24, 0.5, localPhase);
+        activeTray.position.set(THREE.MathUtils.lerp(stockerX, stageX, t), pickLevelY - 0.08, 0.02);
+        for (const chip of activeTray.userData.chips) chip.visible = true;
       } else if (localPhase < 0.78) {
-        const t = smoothstep(0.5, 0.76, localPhase);
-        activeTray.position.set(THREE.MathUtils.lerp(bay1X, bay2X, t), pickLevelY + 0.06, 0.02);
-        for (const chip of activeTray.userData.chips) chip.visible = false;
+        activeTray.position.set(stageX, pickLevelY - 0.08 + setLift * 0.085, 0.02);
+        // Chips progressively picked on the Working Set Plate (NOT atop the Stocker!)
+        const pickT = smoothstep(0.6, 0.74, localPhase);
+        const total = activeTray.userData.chips.length;
+        for (let i = 0; i < total; i++) {
+          activeTray.userData.chips[i].visible = pickT < (i + 0.5) / total;
+        }
       } else {
-        const dropT = smoothstep(0.78, 0.92, localPhase);
-        activeTray.position.set(bay2X, THREE.MathUtils.lerp(pickLevelY + 0.06, 1.76, dropT), 0.02);
+        const outT = smoothstep(0.78, 0.96, localPhase);
+        activeTray.position.set(THREE.MathUtils.lerp(stageX, stageX + 0.95, outT), pickLevelY - 0.04, 0.02);
         for (const chip of activeTray.userData.chips) chip.visible = false;
       }
 
-      // Optical laser beam reaction (pulsing & interrupting when tray passes)
-      const trayInBeam = localPhase > 0.14 && localPhase < 0.54;
+      // Optical sensor reaction
+      const trayInBeam = localPhase > 0.08 && localPhase < 0.3;
       laserMat.opacity = trayInBeam ? 0.32 : 0.85 + Math.sin(localPhase * Math.PI * 16) * 0.12;
       sensorBeaconMat.color.setHex(trayInBeam ? 0x22c55e : 0xf59e0b);
       sensorBeaconMat.emissive.setHex(trayInBeam ? 0x22c55e : 0xf59e0b);
 
-      if (localPhase < 0.25) {
+      let stepIndex = 0;
+      let statusLabel = '';
+      if (localPhase < 0.24) {
         stepIndex = 0;
-        statusLabel = '1. 광학 센서 스캔 · 엘리베이터 1단 승강';
-      } else if (localPhase < 0.48) {
-        stepIndex = 2;
-        statusLabel = '2. C-Tray Adjust 직각 밀착 & 픽업 대기';
-      } else if (localPhase < 0.78) {
-        stepIndex = 3;
-        statusLabel = '3. 상부 리니어 셔틀 · 공트레이 우측 이송';
-      } else {
+        statusLabel = '1. 타이밍벨트 승강 · 4점 측면 홀딩 클로 단장 분리';
+      } else if (localPhase < 0.52) {
         stepIndex = 1;
-        statusLabel = '4. 공트레이 적재 & 셔틀 원점 복귀';
+        statusLabel = isM62
+          ? '2. 언더덱 트랜스퍼(205) · 스토커→윈도우 스테이지(306) 이송'
+          : '2. 제1 트랜스퍼(110) · 스토커→전용 로드 플레이트(70) 이송';
+      } else if (localPhase < 0.78) {
+        stepIndex = 2;
+        statusLabel = '3. C-Tray Adjust 클램프 고정 · 전용 작업 스테이지 P&P 픽업';
+      } else {
+        stepIndex = 3;
+        statusLabel = '4. 빈 고객 트레이 공트레이/언로드 측 배출 & 트랜스퍼 복귀';
       }
 
       applyExplodeFactor(root, explodeFactor);
@@ -404,7 +495,9 @@ export function createLoaderScene({ machineId = 'm6242p' } = {}) {
       return {
         stepIndex,
         statusLabel,
-        telemetry: isM62 ? 'ST1/ST2 볼스크류 · 20단 스택' : 'STK1/STK2 벨트 리프트 · 20단 스택',
+        telemetry: isM62
+          ? '9스토커(SH4-913705) · 타이밍벨트 · 윈도우 스테이지(306)'
+          : '7스토커[추정] · 타이밍벨트 · 로드 플레이트(70) 3-트랜스퍼',
       };
     },
     dispose() {

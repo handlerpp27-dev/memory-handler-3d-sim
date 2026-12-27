@@ -306,13 +306,19 @@ export function createSemesNameplateTexture() {
 /**
  * Generates an Advantest or Teradyne ATE Tester Head nameplate texture.
  * @param {'advantest'|'teradyne'} brand
+ * @param {string|null} [modelLine] Optional model designation (e.g. 'T5503HS / T5833', 'T5833 / T5503', 'MAGNUM VPM')
  */
-export function createTesterBrandTexture(brand = 'advantest') {
+export function createTesterBrandTexture(brand = 'advantest', modelLine = null) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 160;
   const ctx = canvas.getContext('2d');
   const isAdv = brand !== 'teradyne';
+
+  const resolvedModel = modelLine || (isAdv ? 'T5503HS / T5833' : 'MAGNUM VPM');
+  const badgeText = resolvedModel.length <= 12
+    ? resolvedModel
+    : resolvedModel.split('/')[0].trim().slice(0, 12);
 
   ctx.fillStyle = isAdv ? '#1f2735' : '#223342';
   ctx.fillRect(0, 0, 512, 160);
@@ -331,15 +337,19 @@ export function createTesterBrandTexture(brand = 'advantest') {
   ctx.fillText(isAdv ? 'ADVANTEST' : 'TERADYNE', 26, 66);
 
   ctx.fillStyle = isAdv ? '#C8102E' : '#00A9CE';
-  ctx.fillRect(358, 42, 126, 38);
+  ctx.fillRect(346, 42, 142, 38);
   ctx.fillStyle = '#ffffff';
-  ctx.font = '700 17px "Consolas", monospace';
-  ctx.fillText(isAdv ? 'T5503HS2' : 'MAGNUM VU', 370, 62);
+  ctx.font = '700 16px "Consolas", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(badgeText, 417, 62);
+  ctx.textAlign = 'left';
 
   ctx.fillStyle = '#cbd5e1';
-  ctx.font = '600 17px "Consolas", monospace';
+  ctx.font = '600 16px "Consolas", monospace';
   ctx.fillText(
-    isAdv ? 'HIGH-SPEED MEMORY ATE TEST HEAD' : 'TERADYNE MEMORY ATE TEST HEAD',
+    isAdv
+      ? `${resolvedModel} · MEMORY ATE TEST HEAD`
+      : `${resolvedModel} · VERTICAL PLANE ATE HEAD`,
     26,
     114
   );
@@ -899,14 +909,124 @@ export function createSharedMaterials(overrides = {}) {
     }),
   };
 
+  // High-contrast industrial PBR materials for 4-Tier Mechatronics Upgrade / Removal visuals
+  const upgrade = {
+    maglevDeck: new THREE.MeshStandardMaterial({
+      color: 0x162033,
+      emissive: new THREE.Color(0x1e293b),
+      emissiveIntensity: 0.35,
+      metalness: 0.78,
+      roughness: 0.24,
+    }),
+    maglevCoil: new THREE.MeshStandardMaterial({
+      color: 0x6d28d9,
+      emissive: new THREE.Color(0x7c3aed),
+      emissiveIntensity: 0.65,
+      metalness: 0.82,
+      roughness: 0.22,
+    }),
+    maglevPlasma: new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: new THREE.Color(0x22d3ee),
+      emissiveIntensity: 1.65,
+      metalness: 0.10,
+      roughness: 0.15,
+      transparent: true,
+      opacity: 0.78,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }),
+    piezoViolet: new THREE.MeshStandardMaterial({
+      color: 0x7c3aed,
+      emissive: new THREE.Color(0x5b21b6),
+      emissiveIntensity: 0.42,
+      metalness: 0.78,
+      roughness: 0.22,
+    }),
+    availableEmerald: new THREE.MeshStandardMaterial({
+      color: 0x059669,
+      emissive: new THREE.Color(0x047857),
+      emissiveIntensity: 0.32,
+      metalness: 0.74,
+      roughness: 0.24,
+    }),
+    availableGlow: new THREE.MeshStandardMaterial({
+      color: 0x10b981,
+      emissive: new THREE.Color(0x10b981),
+      emissiveIntensity: 1.45,
+      metalness: 0.15,
+      roughness: 0.18,
+      transparent: true,
+      opacity: 0.88,
+    }),
+    removedSteel: new THREE.MeshStandardMaterial({
+      color: 0x64748b,
+      metalness: 0.32,
+      roughness: 0.74,
+    }),
+    removedWarning: new THREE.MeshStandardMaterial({
+      color: 0xef4444,
+      emissive: new THREE.Color(0xdc2626),
+      emissiveIntensity: 1.35,
+      metalness: 0.14,
+      roughness: 0.26,
+    }),
+    ceramicWhite: new THREE.MeshStandardMaterial({
+      color: 0xf8fafc,
+      metalness: 0.08,
+      roughness: 0.14,
+    }),
+    tecCopper: new THREE.MeshStandardMaterial({
+      color: 0xd97736,
+      emissive: new THREE.Color(0x7c2d12),
+      emissiveIntensity: 0.18,
+      metalness: 0.90,
+      roughness: 0.20,
+    }),
+    laserViolet: new THREE.MeshStandardMaterial({
+      color: 0xa855f7,
+      emissive: new THREE.Color(0xa855f7),
+      emissiveIntensity: 1.85,
+      metalness: 0.05,
+      roughness: 0.12,
+      transparent: true,
+      opacity: 0.62,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }),
+    laserCyan: new THREE.MeshStandardMaterial({
+      color: 0x22d3ee,
+      emissive: new THREE.Color(0x06b6d4),
+      emissiveIntensity: 1.75,
+      metalness: 0.05,
+      roughness: 0.12,
+      transparent: true,
+      opacity: 0.58,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }),
+    hologramGrid: new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: new THREE.Color(0x818cf8),
+      emissiveIntensity: 1.35,
+      metalness: 0.08,
+      roughness: 0.18,
+      transparent: true,
+      opacity: 0.38,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }),
+  };
+
   return {
     palette: c,
     ...mats,
     materials: mats,
+    upgrade,
 
     /** Returns an independent clone of any named material (safe for animated emissive/color updates). */
     clone(name) {
-      const mat = mats[name];
+      const mat = mats[name] || upgrade[name] || (name.startsWith('upgrade.') ? upgrade[name.slice(8)] : null);
       if (!mat) {
         throw new Error(`Unknown shared material: "${name}"`);
       }
@@ -935,6 +1055,9 @@ export function createSharedMaterials(overrides = {}) {
 
     dispose() {
       for (const mat of Object.values(mats)) {
+        mat.dispose();
+      }
+      for (const mat of Object.values(upgrade)) {
         mat.dispose();
       }
     },

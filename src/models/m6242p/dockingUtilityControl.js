@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildBlowerImpeller } from './geometryUtils.js';
+import { getM6242PTiers, getTier, getDominantTier, resolveUpgradeMaterials } from './upgradeKit.js';
 
 /**
  * Builds the 3 lower, rear-docking, utility, and control/HMI/safety subsystems:
@@ -202,6 +203,69 @@ export function buildTesterDocking(sharedMaterials) {
   dockLed.position.set(0, 0.32, -0.886);
   headAssembly.add(dockLed);
 
+  // ---------------------------------------------------------------------------
+  // `traceability_rfid_2d` 4-Tier Auto-Docking Hardware on T5503HS Docking Ring:
+  //   - available : 4 precision emerald auto-docking beacons
+  //   - future    : 4-Point Laser Interferometer Zero-Drift Auto-Docking (4 violet-cyan beams + micron-lock reticles!)
+  // ---------------------------------------------------------------------------
+  const up = resolveUpgradeMaterials(sharedMaterials);
+
+  const availDockBeaconsGroup = new THREE.Group();
+  availDockBeaconsGroup.visible = false;
+  const dockBeacons = [];
+  for (const dx of [-0.44, 0.44]) {
+    for (const dz of [-0.28, 0.28]) {
+      const bMat = helpers.createLedMaterial(0x10b981, 1.9);
+      ownedMaterials.push(bMat);
+      const beacon = helpers.makeCyl(0.026, 0.026, 0.042, 14, bMat);
+      beacon.position.set(dx, 0.855, -0.47 + dz);
+      availDockBeaconsGroup.add(beacon);
+      dockBeacons.push(beacon);
+    }
+  }
+  headAssembly.add(availDockBeaconsGroup);
+
+  const futureInterferometerGroup = new THREE.Group();
+  futureInterferometerGroup.visible = false;
+  const interferoBeams = [];
+  const interferoRings = [];
+  for (const dx of [-0.44, 0.44]) {
+    for (const dz of [-0.28, 0.28]) {
+      const emitter = helpers.makeCyl(0.024, 0.028, 0.044, 14, up.piezoViolet);
+      emitter.position.set(dx, 0.85, -0.47 + dz);
+      futureInterferometerGroup.add(emitter);
+
+      const beamMat = new THREE.MeshBasicMaterial({
+        color: 0x22d3ee,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      ownedMaterials.push(beamMat);
+      const laserCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.26, 10), beamMat);
+      laserCyl.position.set(dx, 0.96, -0.47 + dz);
+      futureInterferometerGroup.add(laserCyl);
+      interferoBeams.push(laserCyl);
+
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xa855f7,
+        transparent: true,
+        opacity: 0.75,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      ownedMaterials.push(ringMat);
+      const lockRing = new THREE.Mesh(new THREE.RingGeometry(0.036, 0.052, 24), ringMat);
+      lockRing.rotation.x = -Math.PI / 2;
+      lockRing.position.set(dx, 0.90, -0.47 + dz);
+      futureInterferometerGroup.add(lockRing);
+      interferoRings.push(lockRing);
+    }
+  }
+  headAssembly.add(futureInterferometerGroup);
+
   // 6 Thick Curved Coaxial Test Umbilical Cables + 2 Chilled Coolant Hoses
   for (let i = 0; i < 6; i++) {
     const cx = -0.35 + i * 0.14;
@@ -295,8 +359,29 @@ export function buildTesterDocking(sharedMaterials) {
           dMat.emissiveIntensity = 0.8 + 0.6 * Math.sin(elapsed * 6);
         }
       }
+
+      // Toggle `traceability_rfid_2d` auto-docking beacons / 4-point laser interferometer
+      const tiers = getM6242PTiers(simState);
+      const traceTier = getTier(tiers, 'traceability_rfid_2d');
+      availDockBeaconsGroup.visible = traceTier === 'available';
+      futureInterferometerGroup.visible = !emo && traceTier === 'future';
+      if (traceTier === 'available') {
+        for (let i = 0; i < dockBeacons.length; i++) {
+          if (dockBeacons[i].material) {
+            dockBeacons[i].material.emissiveIntensity = 1.4 + 0.7 * Math.sin(elapsed * 6 + i);
+          }
+        }
+      } else if (traceTier === 'future' && !emo) {
+        for (let i = 0; i < interferoBeams.length; i++) {
+          if (interferoBeams[i].material) {
+            interferoBeams[i].material.opacity = 0.55 + 0.35 * Math.abs(Math.sin(elapsed * 9 + i));
+          }
+          interferoRings[i].rotation.z = elapsed * 2.5 * (i % 2 === 0 ? 1 : -1);
+        }
+      }
     },
     dispose() {
+      up.dispose();
       for (const t of ownedTextures) t.dispose();
       for (const m of ownedMaterials) m.dispose();
     },
@@ -347,14 +432,21 @@ export function buildThermalUtilityUnit(sharedMaterials) {
   hxFan.position.set(-1.52, 0.42, -0.40);
   group.add(hxFan);
 
-  // 2. Insulated LN2 Cryogenic Supply Cylinder, Manifold & Brass Solenoid Valves
-  const ln2Tank = helpers.makeCyl(0.11, 0.11, 0.56, 20, sharedMaterials.ln2Insulated);
-  ln2Tank.position.set(-1.04, 0.44, -0.64);
-  group.add(ln2Tank);
+  // 2. Rear-Side `LN2 Inlet` Port (`GATT10006` Verified!) + Cryogenic Valve Manifold + `Dry Air TH Unit`
+  // Rear-side external ANSI cryogenic LN2 inlet flange protruding cleanly at rear wall (`Z = -0.92..-0.99`)
+  const ln2Flange = helpers.makeCyl(0.068, 0.068, 0.024, 20, sharedMaterials.machinedStainless);
+  ln2Flange.rotation.x = Math.PI / 2;
+  ln2Flange.position.set(-1.04, 0.62, -0.965);
+  group.add(ln2Flange);
 
-  // Frost indicator rings around LN2 piping (glow icy cyan-white when temp < 0°C!)
+  const ln2PortNeck = helpers.makeCyl(0.036, 0.036, 0.14, 18, sharedMaterials.ln2Insulated);
+  ln2PortNeck.rotation.x = Math.PI / 2;
+  ln2PortNeck.position.set(-1.04, 0.62, -0.89);
+  group.add(ln2PortNeck);
+
+  // Cryogenic frost indicator collars on the rear LN2 inlet & riser pipe (glow icy cyan when temp < 0°C!)
   const frostMeshes = [];
-  for (const fy of [0.30, 0.56]) {
+  for (const fPos of [[-1.04, 0.62, -0.86], [-1.04, 0.72, -0.68]]) {
     const frostMat = new THREE.MeshStandardMaterial({
       color: 0xe0f2fe,
       emissive: new THREE.Color(0x38bdf8),
@@ -363,29 +455,49 @@ export function buildThermalUtilityUnit(sharedMaterials) {
       metalness: 0.1,
     });
     ownedMaterials.push(frostMat);
-    const ring = helpers.makeCyl(0.116, 0.116, 0.038, 20, frostMat);
-    ring.position.set(-1.04, fy, -0.64);
+    const ring = helpers.makeCyl(0.044, 0.044, 0.036, 18, frostMat);
+    ring.rotation.x = fPos[2] < -0.80 ? Math.PI / 2 : 0;
+    ring.position.set(fPos[0], fPos[1], fPos[2]);
     group.add(ring);
     frostMeshes.push(ring);
   }
 
-  // Insulated LN2 riser pipe going up toward Soak Chamber
+  // Insulated LN2 inlet-to-Soak riser pipe routed from Rear-Side `LN2 Inlet` (`Z = -0.95`)
   const ln2Pipe = helpers.makePipe(
     [
-      [-1.04, 0.70, -0.64],
-      [-1.04, 0.78, -0.52],
+      [-1.04, 0.62, -0.94],
+      [-1.04, 0.68, -0.74],
+      [-1.04, 0.77, -0.56],
       [-1.22, 0.81, -0.48],
     ],
     0.022,
     sharedMaterials.ln2Insulated,
-    16
+    18
   );
   group.add(ln2Pipe);
 
-  // Brass cryogenic proportional valve block
+  // Brass cryogenic proportional LN2 valve block
   const valveBlock = helpers.makeRoundedBox(0.18, 0.10, 0.14, 0.008, 2, sharedMaterials.brass);
   valveBlock.position.set(-1.04, 0.72, -0.34);
   group.add(valveBlock);
+
+  // Verified `GATT10006` **`Dry Air TH Unit`** (Temperature/Humidity Dry-Air Conditioning Module + Air Flow Meter)
+  const dryAirUnit = helpers.makeRoundedBox(0.30, 0.34, 0.32, 0.010, 2, sharedMaterials.advantestPanelSilver);
+  dryAirUnit.position.set(-1.04, 0.32, -0.56);
+  group.add(dryAirUnit);
+
+  const dryAirTrim = helpers.makeBox(0.304, 0.034, 0.324, sharedMaterials.anodizedBlue);
+  dryAirTrim.position.set(-1.04, 0.46, -0.56);
+  group.add(dryAirTrim);
+
+  // Transparent acrylic Air Flow Meter tube with bobbing red float ball on front of `Dry Air TH Unit`
+  const flowTube = helpers.makeCyl(0.018, 0.018, 0.18, 14, sharedMaterials.frostedAcrylic);
+  flowTube.position.set(-0.96, 0.32, -0.385);
+  group.add(flowTube);
+
+  const flowBall = new THREE.Mesh(new THREE.SphereGeometry(0.011, 12, 12), sharedMaterials.emoRed);
+  flowBall.position.set(-0.96, 0.34, -0.385);
+  group.add(flowBall);
 
   // 3. CDA Pneumatic FRL Unit & Dual Analog Pressure Gauges (`createPressureGaugeTexture`)
   const frlBack = helpers.makeRoundedBox(0.44, 0.32, 0.04, 0.006, 2, sharedMaterials.advantestPanelSilver);
@@ -418,9 +530,12 @@ export function buildThermalUtilityUnit(sharedMaterials) {
   }
 
   // 4. Multi-Channel Vacuum Ejector Manifold & Blue Pneumatic Distribution Hoses
+  const up = resolveUpgradeMaterials(sharedMaterials);
+
+  const vacManifoldGroup = new THREE.Group();
   const vacManifold = helpers.makeRoundedBox(0.32, 0.14, 0.18, 0.008, 2, sharedMaterials.anodizedBlue);
   vacManifold.position.set(-1.56, 0.26, -0.14);
-  group.add(vacManifold);
+  vacManifoldGroup.add(vacManifold);
 
   for (let i = 0; i < 4; i++) {
     const hx = -1.66 + i * 0.065;
@@ -434,8 +549,40 @@ export function buildThermalUtilityUnit(sharedMaterials) {
       sharedMaterials.pneumaticBlue,
       14
     );
-    group.add(hose);
+    vacManifoldGroup.add(hose);
   }
+  group.add(vacManifoldGroup);
+
+  // `vacuum_valve_sensor` Utility Sub-Groups
+  const removedUtilVac = helpers.makeBox(0.24, 0.12, 0.16, up.removedSteel);
+  removedUtilVac.position.set(-1.56, 0.26, -0.14);
+  removedUtilVac.visible = false;
+  group.add(removedUtilVac);
+
+  const availUtilMemsBar = helpers.makeBox(0.30, 0.022, 0.018, up.availableGlow);
+  availUtilMemsBar.position.set(-1.56, 0.30, -0.045);
+  availUtilMemsBar.visible = false;
+  group.add(availUtilMemsBar);
+
+  const futureUtilPiezoCore = helpers.makeRoundedBox(0.28, 0.12, 0.14, 0.008, 2, up.piezoViolet);
+  futureUtilPiezoCore.position.set(-1.56, 0.26, -0.14);
+  futureUtilPiezoCore.visible = false;
+  group.add(futureUtilPiezoCore);
+
+  // `dewpoint_n2_purge` Dew-Point Sensor / TDLAS Controller Pod on Utility Bay
+  const baseDewPod = helpers.makeRoundedBox(0.12, 0.10, 0.08, 0.006, 2, sharedMaterials.structuralCharcoal);
+  baseDewPod.position.set(-0.98, 0.54, -0.06);
+  group.add(baseDewPod);
+
+  const availDewMonitor = helpers.makeRoundedBox(0.16, 0.11, 0.08, 0.006, 2, up.availableEmerald);
+  availDewMonitor.position.set(-0.98, 0.54, -0.05);
+  availDewMonitor.visible = false;
+  group.add(availDewMonitor);
+
+  const futureTdlasRack = helpers.makeRoundedBox(0.20, 0.14, 0.10, 0.008, 2, up.maglevCoil);
+  futureTdlasRack.position.set(-0.98, 0.54, -0.05);
+  futureTdlasRack.visible = false;
+  group.add(futureTdlasRack);
 
   return {
     id: 'thermal-utility-unit',
@@ -444,9 +591,24 @@ export function buildThermalUtilityUnit(sharedMaterials) {
       const temp = simState?.temperature ?? 85;
       const emo = simState?.emoStop ?? false;
       const intensity = helpers.getThermalIntensity(temp);
+      const tiers = getM6242PTiers(simState);
+      const vacTier = getTier(tiers, 'vacuum_valve_sensor');
+      const dewTier = getTier(tiers, 'dewpoint_n2_purge');
+
+      vacManifoldGroup.visible = vacTier === 'baseline' || vacTier === 'available';
+      removedUtilVac.visible = vacTier === 'removed';
+      availUtilMemsBar.visible = vacTier === 'available';
+      futureUtilPiezoCore.visible = vacTier === 'future';
+
+      baseDewPod.visible = dewTier === 'baseline';
+      availDewMonitor.visible = dewTier === 'available';
+      futureTdlasRack.visible = dewTier === 'future';
 
       if (!emo) {
         hxFan.rotation.z += dt * (4.5 + intensity * 6.5);
+        flowBall.position.y = 0.34 + Math.sin(elapsed * 4.2) * 0.025 + (temp < 0 ? 0.03 : 0);
+      } else {
+        flowBall.position.y = 0.25;
       }
 
       // Activate cryo LN2 frost glow whenever temperature drops below 0°C
@@ -458,6 +620,7 @@ export function buildThermalUtilityUnit(sharedMaterials) {
       }
     },
     dispose() {
+      up.dispose();
       for (const t of ownedTextures) t.dispose();
       for (const m of ownedMaterials) m.dispose();
     },
@@ -554,6 +717,14 @@ export function buildControlHmiSafety(sharedMaterials) {
   monAccent.position.set(0, -0.152, 0.002);
   hmiHead.add(monAccent);
 
+  // Futuristic Violet-Cyan HMI Upgrade Glow Halo (`traceability_rfid_2d === 'future'` or dominant future)
+  const hmiHaloMat = helpers.createLedMaterial(0xa855f7, 1.65);
+  ownedMaterials.push(hmiHaloMat);
+  const hmiFutureHalo = helpers.makeBox(0.48, 0.36, 0.020, hmiHaloMat);
+  hmiFutureHalo.position.set(0, 0, -0.026);
+  hmiFutureHalo.visible = false;
+  hmiHead.add(hmiFutureHalo);
+
   // Live dynamic Advantest M6242P CanvasTexture HMI display
   const hmiController = helpers.createHmiScreenController({
     machineId: 'm6242p',
@@ -623,7 +794,8 @@ export function buildControlHmiSafety(sharedMaterials) {
   group.add(frontEmoCap);
 
   // ---------------------------------------------------------------------------
-  // C. 4-Tier Industrial Signal Tower (X: +1.74, Y: 2.15..2.62, Z: +0.80)
+  // C. Verified OEM 3-Tier Industrial Signal Tower: Green / White / Red (`GATT10006`!)
+  //    X: +1.74, Y: 2.15..2.62, Z: +0.80
   // ---------------------------------------------------------------------------
   const towerX = 1.74;
   const towerZ = 0.80;
@@ -632,20 +804,19 @@ export function buildControlHmiSafety(sharedMaterials) {
   towerFlange.position.set(towerX, 2.164, towerZ);
   group.add(towerFlange);
 
-  const towerMast = helpers.makeCyl(0.015, 0.015, 0.16, 14, sharedMaterials.polishedChrome);
-  towerMast.position.set(towerX, 2.245, towerZ);
+  const towerMast = helpers.makeCyl(0.015, 0.015, 0.18, 14, sharedMaterials.polishedChrome);
+  towerMast.position.set(towerX, 2.255, towerZ);
   group.add(towerMast);
 
   const towerBaseRing = helpers.makeCyl(0.044, 0.042, 0.032, 20, sharedMaterials.advantestTrimCharcoal);
-  towerBaseRing.position.set(towerX, 2.33, towerZ);
+  towerBaseRing.position.set(towerX, 2.35, towerZ);
   group.add(towerBaseRing);
 
-  // 4 stacked LED cylinders from bottom to top: Blue, Green, Amber, Red
+  // Verified M6242 3 stacked LED cylinders from bottom to top: Green, White, Red
   const tierDefs = [
-    { key: 'blue', y: 2.38, hex: 0x38bdf8 },
-    { key: 'green', y: 2.445, hex: 0x22c55e },
-    { key: 'amber', y: 2.51, hex: 0xf59e0b },
-    { key: 'red', y: 2.575, hex: 0xef4444 },
+    { key: 'green', y: 2.405, hex: 0x22c55e },
+    { key: 'white', y: 2.482, hex: 0xf8fafc },
+    { key: 'red',   y: 2.559, hex: 0xef4444 },
   ];
   const towerTiers = {};
   for (const td of tierDefs) {
@@ -657,14 +828,14 @@ export function buildControlHmiSafety(sharedMaterials) {
       metalness: 0.1,
     });
     ownedMaterials.push(mat);
-    const cyl = helpers.makeCyl(0.042, 0.042, 0.060, 22, mat);
+    const cyl = helpers.makeCyl(0.042, 0.042, 0.072, 22, mat);
     cyl.position.set(towerX, td.y, towerZ);
     group.add(cyl);
     towerTiers[td.key] = { mesh: cyl, hex: td.hex };
   }
 
   const towerCap = helpers.makeCyl(0.040, 0.044, 0.022, 20, sharedMaterials.advantestTrimCharcoal);
-  towerCap.position.set(towerX, 2.616, towerZ);
+  towerCap.position.set(towerX, 2.608, towerZ);
   group.add(towerCap);
 
   let hmiRefreshTimer = 0;
@@ -685,7 +856,16 @@ export function buildControlHmiSafety(sharedMaterials) {
         hmiController.redraw(simState);
       }
 
-      // Update 4-tier Signal Tower LEDs (always responsive even when paused!)
+      // Futuristic Violet-Cyan HMI Upgrade Glow
+      const tiers = getM6242PTiers(simState);
+      const showHmiFuture = getTier(tiers, 'traceability_rfid_2d') === 'future' || getDominantTier(tiers) === 'future';
+      hmiFutureHalo.visible = !emo && showHmiFuture;
+      if (hmiFutureHalo.visible && hmiFutureHalo.material) {
+        hmiFutureHalo.material.emissive.setHex(Math.sin(elapsed * 3.2) > 0 ? 0xa855f7 : 0x22d3ee);
+        hmiFutureHalo.material.emissiveIntensity = 1.2 + 0.55 * Math.sin(elapsed * 4.0);
+      }
+
+      // Update verified 3-Tier Signal Tower LEDs: Green / White / Red (always responsive even when paused!)
       const setTier = (key, intensity) => {
         const tier = towerTiers[key];
         const m = tier?.mesh?.material;
@@ -697,30 +877,25 @@ export function buildControlHmiSafety(sharedMaterials) {
       if (emo) {
         const blink = Math.sin(elapsed * 10) > 0 ? 2.4 : 0.18;
         setTier('red', blink);
-        setTier('amber', 0.06);
+        setTier('white', 0.06);
         setTier('green', 0.05);
-        setTier('blue', 0.05);
       } else if (!docked) {
-        setTier('red', 0.06);
-        setTier('amber', 1.4 + 0.5 * Math.sin(elapsed * 5));
+        setTier('red', 0.12);
+        setTier('white', 1.45 + 0.55 * Math.sin(elapsed * 6));
         setTier('green', 0.06);
-        setTier('blue', 0.15);
       } else if (autoTeach) {
         setTier('red', 0.05);
-        setTier('amber', 0.25);
-        setTier('green', 0.6);
-        setTier('blue', 1.7 + 0.6 * Math.sin(elapsed * 9));
+        setTier('white', 1.7 + 0.6 * Math.sin(elapsed * 9));
+        setTier('green', 0.7);
       } else if (playing) {
         setTier('red', 0.05);
-        setTier('amber', 0.08);
-        setTier('green', 1.85);
-        setTier('blue', 0.25);
+        setTier('white', 0.15);
+        setTier('green', 1.9);
       } else {
-        // Paused / Idle
+        // Paused / Standby
         setTier('red', 0.05);
-        setTier('amber', 1.35);
+        setTier('white', 1.4);
         setTier('green', 0.15);
-        setTier('blue', 0.10);
       }
 
       // PLC Servo Drive rack LEDs

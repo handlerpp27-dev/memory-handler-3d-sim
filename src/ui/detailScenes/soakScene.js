@@ -60,7 +60,8 @@ export function createSoakScene({ machineId = 'm6242p' } = {}) {
   roofBrand.position.set(0, 2.76, 1.12);
 
   wallGroup.add(rearOuter, rearLiner, leftOuter, leftLiner, roofOuter, roofBrand);
-  root.add(wrapExplodable(wallGroup, -0.35, 0.25, -0.35));
+  const wallWrapper = wrapExplodable(wallGroup, -0.35, 0.25, -0.35);
+  root.add(wallWrapper);
 
   // Front transparent thermal triple-pane window (explodes forward)
   const windowFrame = new THREE.Group();
@@ -92,6 +93,20 @@ export function createSoakScene({ machineId = 'm6242p' } = {}) {
     const post = makeRoundedBox(0.065, 2.34, 0.065, 0.01, 2, mats.chrome);
     post.position.set(rackX + px, 1.35, pz);
     rackGroup.add(post);
+
+    // STH-5800 patent details: US20220065920A1 guide-member integrated thermal lines + US11892500B2 rotary corrective fasteners!
+    if (!isM62) {
+      const thermalLine = makeCyl(0.018, 0.018, 2.18, 12, mats.copper);
+      thermalLine.position.set(rackX + px + Math.sign(px) * 0.055, 1.35, pz);
+      rackGroup.add(thermalLine);
+
+      for (const jy of [0.68, 1.38, 2.04]) {
+        const rotaryJoint = makeCyl(0.044, 0.044, 0.055, 14, mats.brass);
+        rotaryJoint.rotation.x = Math.PI / 2;
+        rotaryJoint.position.set(rackX + px, jy, pz + Math.sign(pz) * 0.045);
+        rackGroup.add(rotaryJoint);
+      }
+    }
   }
 
   // 6 Metallic Test Trays loaded with BGA packages stepping vertically through thermal stabilization
@@ -252,7 +267,120 @@ export function createSoakScene({ machineId = 'm6242p' } = {}) {
   }
   plenumGroup.add(impeller);
 
-  root.add(wrapExplodable(plenumGroup, 0.62, 0.08, 0));
+  const plenumWrapper = wrapExplodable(plenumGroup, 0.62, 0.08, 0);
+  root.add(plenumWrapper);
+
+  // === 4-TIER THERMAL & DEWPOINT UPGRADE SUB-GROUPS (Pre-Built Once, Zero Per-Frame Alloc!) ===
+  // [REMOVED: thermal_sensor_atc] Coarse flashing red/orange thermal gradient warning bars
+  const thermalRemovedGroup = new THREE.Group();
+  const gradBars = [];
+  for (let i = 0; i < 4; i++) {
+    const gBar = makeBox(1.7, 0.055, 0.04, i % 2 === 0 ? mats.removedWarn : mats.ledAmber);
+    gBar.position.set(rackX, 0.6 + i * 0.56, 0.62);
+    thermalRemovedGroup.add(gBar);
+    gradBars.push(gBar);
+  }
+  thermalRemovedGroup.visible = false;
+  root.add(thermalRemovedGroup);
+
+  // [AVAILABLE: thermal_sensor_atc] IR Pyrometer Sensor Pods + Emerald Target Dots + Finned Local ATC Manifold
+  const thermalAvailGroup = new THREE.Group();
+  for (let i = 0; i < 3; i++) {
+    const py = 0.65 + i * 0.68;
+    const irPod = makeRoundedBox(0.16, 0.12, 0.16, 0.014, 2, mats.availEmerald);
+    irPod.position.set(0.42, py, 0.62);
+    const irBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.85, 8), mats.availGlow);
+    irBeam.rotation.z = Math.PI / 2;
+    irBeam.position.set(-0.04, py, 0.42);
+    const irDot = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), mats.availGlow);
+    irDot.position.set(-0.46, py, 0.42);
+    thermalAvailGroup.add(irPod, irBeam, irDot);
+  }
+  const atcManifold = makeRoundedBox(0.24, 1.95, 0.24, 0.018, 2, mats.availEmerald);
+  atcManifold.position.set(plenumX - 0.18, 1.4, 0.72);
+  thermalAvailGroup.add(atcManifold);
+  thermalAvailGroup.visible = false;
+  root.add(thermalAvailGroup);
+
+  // [FUTURE: thermal_sensor_atc] Per-DUT Multi-Stage Copper/Violet TEC + 2-Phase Micro-Channel Direct ATC + NIR Laser Beams!
+  const thermalFutureGroup = new THREE.Group();
+  const nirBeams = [];
+  for (let t = 0; t < 5; t++) {
+    const ty = baseTierY + 0.16 + t * tierSpacing;
+    // Copper + Violet Stacked Peltier (TEC) Micro-Channel Cold-Plate directly above each tray!
+    const tecCopper = makeRoundedBox(1.56, 0.032, 0.96, 0.008, 2, mats.copper);
+    tecCopper.position.set(rackX, ty, 0);
+    const tecViolet = makeRoundedBox(1.48, 0.036, 0.88, 0.008, 2, mats.futureViolet);
+    tecViolet.position.set(rackX, ty + 0.034, 0);
+    const microCh = makeBox(1.52, 0.016, 0.04, mats.futureCyan);
+    microCh.position.set(rackX, ty + 0.056, 0.44);
+    thermalFutureGroup.add(tecCopper, tecViolet, microCh);
+  }
+  // Glowing Cyan 2-Phase Micro-Coolant Vertical Manifolds flanking the rack
+  for (const mx of [rackX - 0.94, rackX + 0.94]) {
+    const pipe = makeCyl(0.05, 0.05, 2.24, 16, mats.futureCyan);
+    pipe.position.set(mx, 1.38, 0.45);
+    const collar = makeCyl(0.08, 0.08, 0.14, 16, mats.futureViolet);
+    collar.position.set(mx, 2.46, 0.45);
+    thermalFutureGroup.add(pipe, collar);
+  }
+  // Overhead NIR Laser Thermal-Boost Emitter Array
+  const nirBar = makeRoundedBox(1.75, 0.12, 0.34, 0.016, 2, mats.futureViolet);
+  nirBar.position.set(rackX, 2.58, 0);
+  thermalFutureGroup.add(nirBar);
+  for (let b = 0; b < 4; b++) {
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.022, 2.1, 10), mats.futureHoloViolet);
+    beam.position.set(rackX - 0.54 + b * 0.36, 1.5, 0);
+    thermalFutureGroup.add(beam);
+    nirBeams.push(beam);
+  }
+  thermalFutureGroup.visible = false;
+  root.add(wrapExplodable(thermalFutureGroup, 0.15, 0.22, 0.25));
+
+  // [REMOVED: dewpoint_n2_purge] Sub-zero Frost Condensation Warning Crystals & Alert Strip
+  const frostWarnGroup = new THREE.Group();
+  const frostMat = new THREE.MeshStandardMaterial({
+    color: 0xe0f2fe,
+    emissive: new THREE.Color(0xef4444),
+    emissiveIntensity: 0.75,
+    roughness: 0.22,
+  });
+  for (let i = 0; i < 8; i++) {
+    const crys = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), frostMat);
+    crys.position.set(-1.28 + (i % 4) * 0.56, 0.55 + Math.floor(i / 4) * 1.15, 0.88);
+    frostWarnGroup.add(crys);
+  }
+  frostWarnGroup.visible = false;
+  root.add(frostWarnGroup);
+
+  // [AVAILABLE: dewpoint_n2_purge] Glowing Emerald-Cyan PID N2 Dry-Air Curtain Nozzle Bar
+  const dewAvailGroup = new THREE.Group();
+  const n2Bar = makeRoundedBox(2.05, 0.08, 0.12, 0.012, 2, mats.availEmerald);
+  n2Bar.position.set(rackX, 2.46, 0.94);
+  const n2Veil = new THREE.Mesh(new THREE.PlaneGeometry(1.96, 2.02), mats.availLaserSheet);
+  n2Veil.position.set(rackX, 1.44, 0.94);
+  dewAvailGroup.add(n2Bar, n2Veil);
+  dewAvailGroup.visible = false;
+  root.add(dewAvailGroup);
+
+  // [FUTURE: dewpoint_n2_purge] TDLAS Laser Moisture Spectrometer Posts + Violet-Cyan Micro Air-Lock Laser Veil!
+  const dewFutureGroup = new THREE.Group();
+  for (const dx of [rackX - 1.02, rackX + 1.02]) {
+    const post = makeRoundedBox(0.09, 2.2, 0.12, 0.012, 2, mats.futureViolet);
+    post.position.set(dx, 1.38, 0.95);
+    const lens = makeCyl(0.036, 0.036, 0.04, 14, mats.futureCyan);
+    lens.rotation.z = Math.PI / 2;
+    lens.position.set(dx + (dx < rackX ? 0.05 : -0.05), 1.9, 0.95);
+    dewFutureGroup.add(post, lens);
+  }
+  const tdlasBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 2.0, 10), mats.futureCyan);
+  tdlasBeam.rotation.z = Math.PI / 2;
+  tdlasBeam.position.set(rackX, 1.9, 0.95);
+  const airLockVeil = new THREE.Mesh(new THREE.PlaneGeometry(1.96, 2.04), mats.futureHoloViolet);
+  airLockVeil.position.set(rackX, 1.4, 0.95);
+  dewFutureGroup.add(tdlasBeam, airLockVeil);
+  dewFutureGroup.visible = false;
+  root.add(dewFutureGroup);
 
   // === 4. Dense 3D Swirling Convection Airflow Ribbons & Instanced Stream Particles ===
   const airflowGroup = new THREE.Group();
@@ -305,13 +433,21 @@ export function createSoakScene({ machineId = 'm6242p' } = {}) {
 
   root.add(airflowGroup);
 
-  const callouts = [
-    { label: '6단 수직 소크 엘리베이터', pos: new THREE.Vector3(rackX, 2.32, 0.58) },
-    { label: '핀 히터 카트리지 (가열)', pos: new THREE.Vector3(plenumX - 0.16, 2.24, 0.52) },
-    { label: 'LN2 극저온 증발 코일', pos: new THREE.Vector3(plenumX + 0.18, 0.72, 0.58) },
-    { label: '원심 대류 블로어 팬', pos: new THREE.Vector3(plenumX + 0.46, 1.98, 0.12) },
-    { label: '층류 에어 가이드 배플', pos: new THREE.Vector3(0.56, 1.62, 0.7) },
-  ];
+  const callouts = isM62
+    ? [
+        { label: '6단 수직 소크 엘리베이터 (-55~+125°C)', pos: new THREE.Vector3(rackX, 2.32, 0.58) },
+        { label: '핀 히터 카트리지 (가열)', pos: new THREE.Vector3(plenumX - 0.16, 2.24, 0.52) },
+        { label: 'LN2 극저온 증발 코일 (후면 인입)', pos: new THREE.Vector3(plenumX + 0.18, 0.72, 0.58) },
+        { label: '원심 대류 블로어 팬', pos: new THREE.Vector3(plenumX + 0.46, 1.98, 0.12) },
+        { label: '층류 에어 가이드 배플', pos: new THREE.Vector3(0.56, 1.62, 0.7) },
+      ]
+    : [
+        { label: '6단 수직 소크 랙 · US11892500B2 회전보정 파스너', pos: new THREE.Vector3(rackX, 2.32, 0.58) },
+        { label: '가이드 일체형 열제어 라인 (US20220065920A1)', pos: new THREE.Vector3(rackX - 0.92, 1.52, 0.58) },
+        { label: '핀 히터 카트리지 (가열)', pos: new THREE.Vector3(plenumX - 0.16, 2.24, 0.52) },
+        { label: 'LN2 극저온 증발 코일 (-60~+160°C)', pos: new THREE.Vector3(plenumX + 0.18, 0.72, 0.58) },
+        { label: '원심 대류 블로어 팬', pos: new THREE.Vector3(plenumX + 0.46, 1.98, 0.12) },
+      ];
 
   const dummy = new THREE.Object3D();
   const pPos = new THREE.Vector3();
@@ -329,16 +465,42 @@ export function createSoakScene({ machineId = 'm6242p' } = {}) {
       position: [2.75, 2.35, 4.15],
       target: [0.05, 1.38, 0.0],
     },
-    update(dt, { playing, speed, explodeFactor, temperature }) {
+    update(dt, { playing, speed, explodeFactor, temperature, tiers = {} }) {
       const temp = typeof temperature === 'number' ? temperature : 85;
+      const thermalTier = tiers.thermal_sensor_atc || 'baseline';
+      const dewTier = tiers.dewpoint_n2_purge || 'baseline';
       const thermalColor = getThermalColor(temp, tmpColor);
       const intensity = getThermalIntensity(temp);
+
+      // Apply Live 4-Tier 3D Hardware Visibility
+      const isFutureAtc = thermalTier === 'future';
+      thermalRemovedGroup.visible = thermalTier === 'removed';
+      thermalAvailGroup.visible = thermalTier === 'available';
+      thermalFutureGroup.visible = isFutureAtc;
+      // In Future Direct-ATC mode, hide bulky convection wall & blower plenum to showcase Zero-Chamber Direct TEC/2-Phase ATC!
+      wallWrapper.visible = !isFutureAtc;
+      plenumWrapper.visible = !isFutureAtc;
+      airflowGroup.visible = !isFutureAtc;
+
+      frostWarnGroup.visible = dewTier === 'removed' && temp < 0;
+      dewAvailGroup.visible = dewTier === 'available';
+      dewFutureGroup.visible = dewTier === 'future';
 
       if (playing) {
         const s = Math.min(speed, 4);
         flowPhase = (flowPhase + dt * 0.42 * s) % 1;
         stepPhase = (stepPhase + dt * 0.18 * s) % 1;
         impeller.rotation.x -= dt * 11.5 * s;
+      }
+
+      if (isFutureAtc) {
+        for (let i = 0; i < nirBeams.length; i++) {
+          nirBeams[i].scale.x = 0.8 + 0.35 * Math.sin(flowPhase * Math.PI * 12 + i);
+          nirBeams[i].scale.z = nirBeams[i].scale.x;
+        }
+      }
+      if (frostWarnGroup.visible) {
+        frostMat.emissiveIntensity = 0.45 + 0.55 * Math.abs(Math.sin(flowPhase * Math.PI * 8));
       }
 
       // Live thermal color sync across airflow ribbons, particles, coils & chamber light!
@@ -408,7 +570,7 @@ export function createSoakScene({ machineId = 'm6242p' } = {}) {
       return {
         stepIndex,
         statusLabel,
-        telemetry: `설정 온도: ${temp > 0 ? '+' : ''}${Math.round(temp)}°C · ${isCold ? 'LN2 ACTIVE' : isHot ? 'HEATER ACTIVE' : 'AMBIENT'} · 균일도 ±${isM62 ? '1.5' : '1.0'}°C`,
+        telemetry: `설정 온도: ${temp > 0 ? '+' : ''}${Math.round(temp)}°C · ${isCold ? 'LN2 ACTIVE' : isHot ? 'HEATER ACTIVE' : 'AMBIENT'} · 균일도 ${isM62 ? '±1.5°C (-55°C 옵션)' : '±1.0~1.5°C [추정]'}`,
       };
     },
     dispose() {

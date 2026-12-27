@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { getSTHTiers, getTier, resolveUpgradeMaterials } from './upgradeHelper.js';
 
 /**
  * Builds the Docking, Utility & Control Subsystems of SEMES STH-5800:
@@ -11,7 +12,7 @@ import * as THREE from 'three';
  * 08. `vertical-docking` — True 90° Upright Vertical Head Docking System & Switchable ATE Test Head
  * Bounds: X: -0.68..+0.68, Y: 0.00..2.02, Z: -2.18..-0.86
  *
- * Stands the Teradyne Magnum / Advantest T5503HS2 ATE Test Head 90° VERTICALLY UPRIGHT behind
+ * Stands the Teradyne Magnum VPM / Advantest T5833 / T5503 ATE Test Head 90° VERTICALLY UPRIGHT behind
  * the STH-5800 rear vertical test-site wall. Its front (+Z) vertical face carries the circular
  * TIU/DSA Vertical Docking Ring, Gold Pogo Tower, 4 Horizontal Guide Cones, and Cam Latches.
  * On `simState.docked === false`, cam latches unlock and the entire upright Vertical Plane
@@ -109,8 +110,50 @@ export function buildVerticalDockingModule(sharedMaterials, disposables) {
   }
 
   // --- 90° UPRIGHT VERTICAL ATE TEST HEAD (0.96m W × 1.18m H × 0.46m D, centered at Y = 1.38, Z = -1.24) ---
-  const advTex = helpers.createTesterBrandTexture('advantest');
-  const terTex = helpers.createTesterBrandTexture('teradyne');
+  // Uses explicit modelLine (`T5833 / T5503` for Advantest, `MAGNUM VPM` for Teradyne) with safe fallback
+  const makeSthTesterTex = (brand, modelLine) => {
+    if (typeof helpers.createTesterBrandTexture === 'function' && helpers.createTesterBrandTexture.length >= 2) {
+      return helpers.createTesterBrandTexture(brand, modelLine);
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 160;
+    const ctx = canvas.getContext('2d');
+    const isAdv = brand !== 'teradyne';
+    ctx.fillStyle = isAdv ? '#1f2735' : '#223342';
+    ctx.fillRect(0, 0, 512, 160);
+    ctx.fillStyle = isAdv ? '#C8102E' : '#0085AD';
+    ctx.fillRect(0, 0, 512, 16);
+    ctx.fillRect(0, 146, 512, 14);
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.22)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(10, 22, 492, 118);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '800 40px "Segoe UI", Arial, sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(isAdv ? 'ADVANTEST' : 'TERADYNE', 24, 66);
+    ctx.fillStyle = isAdv ? '#C8102E' : '#00A9CE';
+    ctx.fillRect(326, 40, 164, 40);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 17px "Consolas", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(modelLine, 408, 61);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '600 16px "Consolas", monospace';
+    ctx.fillText(
+      isAdv ? 'VERTICAL HEAD DOCKING · MEMORY ATE' : 'VERTICAL PLANE MANIPULATOR · ATE',
+      24,
+      114
+    );
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    return tex;
+  };
+
+  const advTex = makeSthTesterTex('advantest', 'T5833 / T5503');
+  const terTex = makeSthTesterTex('teradyne', 'MAGNUM VPM');
   const louverTex = helpers.createLouverTexture('#2a394a');
   disposables.textures.push(advTex, terTex, louverTex);
 
@@ -160,7 +203,7 @@ export function buildVerticalDockingModule(sharedMaterials, disposables) {
   accentRight.position.set(0.484, 1.38, -1.04);
   dockingCarriage.add(accentRight);
 
-  // Rear & Side Brand Nameplates (switches unmistakably between TERADYNE MAGNUM VU and ADVANTEST T5503HS2)
+  // Rear & Side Brand Nameplates (switches unmistakably between TERADYNE MAGNUM VPM and ADVANTEST T5833 / T5503)
   const plateRear = new THREE.Mesh(new THREE.PlaneGeometry(0.80, 0.25), faceplateMat);
   plateRear.name = 'ate-brand-plate-rear';
   plateRear.rotation.y = Math.PI;
@@ -249,15 +292,64 @@ export function buildVerticalDockingModule(sharedMaterials, disposables) {
 
   group.add(dockingCarriage);
 
+  // --- `traceability_rfid_2d` Vertical Auto-Docking Upgrade Hardware ---
+  const upDock = resolveUpgradeMaterials(sharedMaterials, disposables);
+
+  // `available`: 4 Glowing Emerald Auto-Docking Beacons on vertical head corners
+  const dockAvailBeacons = new THREE.Group();
+  dockAvailBeacons.visible = false;
+  for (const [bx, by] of [[-0.45, 0.90], [0.45, 0.90], [-0.45, 1.86], [0.45, 1.86]]) {
+    const b = helpers.makeCyl(0.026, 0.026, 0.055, 14, upDock.availableGlow);
+    b.rotation.x = Math.PI / 2;
+    b.position.set(bx, by, -0.99);
+    dockAvailBeacons.add(b);
+  }
+  dockingCarriage.add(dockAvailBeacons);
+
+  // `future`: 4-Point Vertical Laser Interferometer Zero-Drift Auto-Docking
+  // (4 crisp violet-cyan laser alignment beams + 4 micron-lock reticle rings locking the upright head to the rear 90° wall!)
+  const dockFutureInterf = new THREE.Group();
+  dockFutureInterf.name = 'vertical-docking-4pt-laser-interferometer';
+  dockFutureInterf.visible = false;
+  const interfRings = [];
+  for (const [ix, iy] of [[-0.44, 0.94], [0.44, 0.94], [-0.44, 1.82], [0.44, 1.82]]) {
+    const emitter = helpers.makeCyl(0.022, 0.026, 0.045, 14, upDock.piezoViolet);
+    emitter.rotation.x = Math.PI / 2;
+    emitter.position.set(ix, iy, -1.00);
+    dockFutureInterf.add(emitter);
+
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.24, 10), upDock.laserCyan);
+    beam.rotation.x = Math.PI / 2;
+    beam.position.set(ix, iy, -0.89);
+    dockFutureInterf.add(beam);
+
+    const reticle = new THREE.Mesh(new THREE.RingGeometry(0.036, 0.048, 24), upDock.laserViolet);
+    reticle.position.set(ix, iy, -0.86);
+    dockFutureInterf.add(reticle);
+    interfRings.push(reticle);
+  }
+  dockingCarriage.add(dockFutureInterf);
+
   const accentMeshes = [accentTop, accentBot, accentLeft, accentRight, dsaBezel];
   const plateMeshes = [plateRear, plateLeft, plateRight];
   let currentBrand = null;
-  let dockFactor = 1.0; // 1 = docked flush (+Z), 0 = retracted rearward (-Z) on floor rails
+  let dockFactor = 1.0;
+  let dockTime = 0;
 
   function update(dt, simState) {
+    dockTime += dt;
     const docked = simState?.docked ?? true;
     const testerType = simState?.testerType === 'teradyne' ? 'teradyne' : 'advantest';
     const emo = Boolean(simState?.emoStop);
+    const traceTier = getTier(simState, 'traceability_rfid_2d');
+
+    dockAvailBeacons.visible = traceTier === 'available';
+    dockFutureInterf.visible = traceTier === 'future' && !emo;
+    if (dockFutureInterf.visible) {
+      for (let i = 0; i < interfRings.length; i++) {
+        interfRings[i].rotation.z = dockTime * (i % 2 === 0 ? 2.2 : -2.2);
+      }
+    }
 
     // Smooth horizontal axial docking/undocking along -Z floor rails (works even while paused!)
     const targetDock = docked ? 1.0 : 0.0;
@@ -275,7 +367,7 @@ export function buildVerticalDockingModule(sharedMaterials, disposables) {
       c.mesh.rotation.y = c.side * smoothU * 0.95;
     }
 
-    // Dynamically switch Teradyne Magnum vs Advantest T5503HS2 upright vertical head styling
+    // Dynamically switch Teradyne Magnum VPM vs Advantest T5833 / T5503 upright vertical head styling
     if (testerType !== currentBrand) {
       currentBrand = testerType;
       const isTer = testerType === 'teradyne';
@@ -376,18 +468,19 @@ export function buildThermalUtilityModule(sharedMaterials, disposables) {
     group.add(cuPipe);
   }
 
-  // --- Solenoid Valve Bank & Vacuum Ejector Block ---
+  // --- Solenoid Valve Bank & 4-Tier `vacuum_valve_sensor` / `dewpoint_n2_purge` Utility Hardware ---
+  const upUtil = resolveUpgradeMaterials(sharedMaterials, disposables);
+  const valveBankGroup = new THREE.Group();
   const valveBlock = helpers.makeRoundedBox(0.38, 0.09, 0.12, 0.008, 2, sharedMaterials.anodizedBlue, 'solenoid-manifold');
   valveBlock.position.set(-1.02, 0.55, -0.22);
-  group.add(valveBlock);
+  valveBankGroup.add(valveBlock);
 
   for (let i = 0; i < 5; i++) {
     const coil = helpers.makeBox(0.045, 0.065, 0.055, sharedMaterials.darkMatte);
     coil.position.set(-1.16 + i * 0.07, 0.62, -0.22);
-    group.add(coil);
+    valveBankGroup.add(coil);
   }
 
-  // Pneumatic Blue CDA Tubing Bundle
   for (let i = 0; i < 3; i++) {
     const tube = helpers.makePipe(
       [
@@ -399,10 +492,35 @@ export function buildThermalUtilityModule(sharedMaterials, disposables) {
       sharedMaterials.pneumaticBlue,
       14
     );
-    group.add(tube);
+    valveBankGroup.add(tube);
   }
+  group.add(valveBankGroup);
+
+  // `vacuum_valve_sensor === 'removed'`: Bulky grey shared pressure switch + red LED
+  const utilValveRemoved = new THREE.Group();
+  utilValveRemoved.visible = false;
+  const greyBox = helpers.makeRoundedBox(0.24, 0.13, 0.14, 0.008, 2, upUtil.removedSteel);
+  greyBox.position.set(-1.02, 0.57, -0.22);
+  utilValveRemoved.add(greyBox);
+  const greyWarn = helpers.makeBox(0.14, 0.026, 0.02, upUtil.removedWarning);
+  greyWarn.position.set(-1.02, 0.59, -0.14);
+  utilValveRemoved.add(greyWarn);
+  group.add(utilValveRemoved);
+
+  // `vacuum_valve_sensor === 'available'`: Glowing emerald MEMS digital flow bar on utility manifold
+  const utilMemsAvail = helpers.makeBox(0.36, 0.020, 0.016, upUtil.availableGlow);
+  utilMemsAvail.position.set(-1.02, 0.55, -0.15);
+  utilMemsAvail.visible = false;
+  group.add(utilMemsAvail);
+
+  // `vacuum_valve_sensor === 'future'`: Sleek violet-cyan piezo micro-vacuum controller pod
+  const utilPiezoFuture = helpers.makeRoundedBox(0.34, 0.075, 0.10, 0.008, 2, upUtil.piezoViolet);
+  utilPiezoFuture.position.set(-1.02, 0.56, -0.22);
+  utilPiezoFuture.visible = false;
+  group.add(utilPiezoFuture);
 
   // --- 3 Detailed Analog Pressure Gauges (LN2, CDA, VAC) ---
+  const gaugeGroup = new THREE.Group();
   const gaugeSpecs = [
     { x: -1.50, label: 'LN2', angle: -0.45 },
     { x: -1.24, label: 'CDA', angle: 0.15 },
@@ -412,7 +530,7 @@ export function buildThermalUtilityModule(sharedMaterials, disposables) {
     const bezel = helpers.makeCyl(0.052, 0.052, 0.028, 18, sharedMaterials.machinedStainless);
     bezel.rotation.x = Math.PI / 2;
     bezel.position.set(g.x, 0.72, 0.02);
-    group.add(bezel);
+    gaugeGroup.add(bezel);
 
     const gTex = helpers.createPressureGaugeTexture(g.label, g.angle);
     disposables.textures.push(gTex);
@@ -420,8 +538,20 @@ export function buildThermalUtilityModule(sharedMaterials, disposables) {
     disposables.materials.push(gMat);
     const dial = new THREE.Mesh(new THREE.CircleGeometry(0.044, 20), gMat);
     dial.position.set(g.x, 0.72, 0.036);
-    group.add(dial);
+    gaugeGroup.add(dial);
   }
+  group.add(gaugeGroup);
+
+  // `dewpoint_n2_purge === 'available'` / `'future'`: PID Dew-Point / TDLAS Optical Monitor Box
+  const utilDewAvail = helpers.makeBox(0.46, 0.030, 0.024, upUtil.availableGlow);
+  utilDewAvail.position.set(-1.24, 0.80, 0.025);
+  utilDewAvail.visible = false;
+  group.add(utilDewAvail);
+
+  const utilTdlasFuture = helpers.makeRoundedBox(0.48, 0.085, 0.06, 0.008, 2, upUtil.piezoViolet);
+  utilTdlasFuture.position.set(-1.24, 0.76, 0.01);
+  utilTdlasFuture.visible = false;
+  group.add(utilTdlasFuture);
 
   // Cryo-Active & Heater-Active Thermal Utility LEDs
   const cryoLedMat = helpers.createLedMaterial(0x0ea5e9, 0.3);
@@ -439,13 +569,24 @@ export function buildThermalUtilityModule(sharedMaterials, disposables) {
   function update(dt, simState) {
     const temp = simState?.temperature ?? 85;
     const emo = Boolean(simState?.emoStop);
+    const valveTier = getTier(simState, 'vacuum_valve_sensor');
+    const dewTier = getTier(simState, 'dewpoint_n2_purge');
+
+    valveBankGroup.visible = valveTier === 'baseline' || valveTier === 'available';
+    utilValveRemoved.visible = valveTier === 'removed';
+    utilMemsAvail.visible = valveTier === 'available';
+    utilPiezoFuture.visible = valveTier === 'future';
+
+    gaugeGroup.visible = dewTier !== 'removed';
+    utilDewAvail.visible = dewTier === 'available';
+    utilTdlasFuture.visible = dewTier === 'future';
 
     const isCryo = temp < 15;
     const isHeat = temp > 45;
 
     if (cryoLed.material?.emissive) {
-      cryoLed.material.emissive.setHex(emo ? 0xef4444 : 0x0ea5e9);
-      cryoLed.material.emissiveIntensity = emo ? 0.3 : isCryo ? 1.65 : 0.18;
+      cryoLed.material.emissive.setHex((emo || (dewTier === 'removed' && temp < 0)) ? 0xef4444 : 0x0ea5e9);
+      cryoLed.material.emissiveIntensity = (dewTier === 'removed' && temp < 0) ? 1.85 : emo ? 0.3 : isCryo ? 1.65 : 0.18;
     }
     if (heatLed.material?.emissive) {
       heatLed.material.emissive.setHex(emo ? 0xef4444 : 0xf97316);
@@ -583,6 +724,14 @@ export function buildControlHmiModule(sharedMaterials, disposables) {
   screenMesh.position.set(0, -0.005, 0.02);
   monitorGroup.add(screenMesh);
 
+  // Futuristic HMI upgrade perimeter glow bezel (`traceability_rfid_2d` / overall upgrade halo)
+  const hmiHaloMat = helpers.createLedMaterial(0x8b5cf6, 1.5);
+  disposables.materials.push(hmiHaloMat);
+  const hmiHaloFrame = helpers.makeBox(0.48, 0.36, 0.012, hmiHaloMat, 'sth5800-hmi-upgrade-halo');
+  hmiHaloFrame.position.set(0, 0, -0.015);
+  hmiHaloFrame.visible = false;
+  monitorGroup.add(hmiHaloFrame);
+
   group.add(monitorGroup);
 
   // --- Volume 4: Top 4-Tier Industrial Signal Tower (X: +1.56, Y: 2.20..2.65, Z: +0.76) ---
@@ -625,6 +774,24 @@ export function buildControlHmiModule(sharedMaterials, disposables) {
     const playing = simState?.playing ?? true;
     const docked = simState?.docked ?? true;
     const autoTeaching = Boolean(simState?.autoTeaching);
+
+    // Update HMI upgrade perimeter glow halo (`future` violet-cyan / `available` emerald)
+    const tiers = getSTHTiers(simState);
+    let futN = 0;
+    let avaN = 0;
+    for (const v of Object.values(tiers)) {
+      if (v === 'future') futN++;
+      else if (v === 'available') avaN++;
+    }
+    const showFutHalo = tiers.traceability_rfid_2d === 'future' || futN >= 3;
+    const showAvaHalo = !showFutHalo && (tiers.traceability_rfid_2d === 'available' || avaN >= 3);
+    hmiHaloFrame.visible = showFutHalo || showAvaHalo;
+    if (hmiHaloFrame.visible && hmiHaloFrame.material?.emissive) {
+      const hHex = showFutHalo ? 0xa855f7 : 0x10b981;
+      hmiHaloFrame.material.color.setHex(hHex);
+      hmiHaloFrame.material.emissive.setHex(hHex);
+      hmiHaloFrame.material.emissiveIntensity = 1.2 + 0.45 * Math.sin(animTime * 4.0);
+    }
 
     // Depress & pulse Red EMO mushroom switch when triggered
     const targetEmoZ = emo ? 1.016 : 1.028;

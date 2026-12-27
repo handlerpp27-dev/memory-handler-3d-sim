@@ -95,6 +95,7 @@ export function buildM6242PModel(sharedMaterials) {
     'thermal-utility-unit',
     'control-hmi-safety',
     'align-vision-unit',
+    'exterior-enclosure',
   ]);
 
   return {

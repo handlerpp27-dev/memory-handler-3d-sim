@@ -109,11 +109,11 @@ function createStatorDeckTexture() {
   };
 
   // Zone A & Zone B Dual-Zone Test Matrix (rear-center: lower Y in UV = -Z in 3D)
-  drawZoneBox(280, 120, 210, 185, '#38bdf8', 'rgba(56, 189, 248, 0.08)', 'ZONE A · ACTIVE ATC', '256P DIRECT SOCKET');
-  drawZoneBox(534, 120, 210, 185, '#a855f7', 'rgba(168, 85, 247, 0.08)', 'ZONE B · DUAL SWAP', '0.4s PING-PONG');
+  drawZoneBox(280, 120, 210, 185, '#38bdf8', 'rgba(56, 189, 248, 0.08)', 'ZONE A · HYBRID ATC', '512P HARD-STOP');
+  drawZoneBox(534, 120, 210, 185, '#a855f7', 'rgba(168, 85, 247, 0.08)', 'ZONE B · DUAL SWAP', '1.2s MECH SWAP');
 
-  // Input Mass-Transfer Stamp Zone (front-left: +Z)
-  drawZoneBox(60, 415, 225, 190, '#22d3ee', 'rgba(34, 211, 238, 0.08)', 'MASS-TRANSFER IN', 'MEMS STAMP · 256CH/1s');
+  // Input High-Speed Micro-Vacuum Array Zone (front-left: +Z)
+  drawZoneBox(60, 415, 225, 190, '#22d3ee', 'rgba(34, 211, 238, 0.08)', '128CH PIEZO-VAC IN', '0.4ms VAR-PITCH ARRAY');
 
   // BIN Split Output Lanes (front-right: +Z)
   drawZoneBox(640, 405, 130, 200, '#22c55e', 'rgba(34, 197, 94, 0.08)', 'BIN1 PASS', 'AUTO STREAM');
@@ -895,17 +895,17 @@ export function createInnovationScene() {
     thermal: {
       position: [-2.15, 2.08, 1.55],
       target: [-0.75, 1.05, -0.68],
-      labelKo: '무챔버 직결 TEC·2상 ATC 헤드',
+      labelKo: '무챔버 직결 2상·TEC 하이브리드 ATC 헤드',
     },
     contact: {
       position: [2.35, 1.65, 1.25],
       target: [0.68, 0.72, -0.72],
-      labelKo: '능동 마이크로 푸셔 · 0.3s 레이저 세정',
+      labelKo: '30~60kN 다구역 피에조 프레스 · CRES 선별 레이저 세정',
     },
     loadunload: {
       position: [-0.35, 3.45, 4.35],
       target: [-0.25, 0.55, 0.95],
-      labelKo: 'MagLev 군집 자동분류 · 일괄전사 스탬프',
+      labelKo: 'MagLev 군집 자동분류 · 128ch 피에조 진공 어레이',
     },
     roadmap: {
       position: [0.0, 4.55, 5.15],
@@ -917,39 +917,39 @@ export function createInnovationScene() {
   const callouts = [
     {
       id: 'tec-head',
-      label: 'Direct TEC + 2상 ATC',
-      badge: '무챔버 · 80°C/s',
+      label: '하이브리드 TEC + 2상 ATC',
+      badge: '±0.5°C TSD · 10~25°C/s',
       position: [-0.78, 1.85, -0.68],
       pillars: ['overview', 'architecture', 'thermal', 'roadmap'],
       color: '#fb923c',
     },
     {
       id: 'laser-clean',
-      label: '0.3s 인라인 레이저 세정',
-      badge: '무정지 자가세정',
+      label: 'CRES 선별 레이저 세정',
+      badge: '이상 핀 0.5~2s · 전체 15s',
       position: [0.78, 1.18, -1.28],
       pillars: ['overview', 'architecture', 'contact'],
       color: '#22d3ee',
     },
     {
       id: 'active-pusher',
-      label: '개별 능동 마이크로 푸셔',
-      badge: 'Piezo/VCM · Warpage 0',
+      label: '30~60kN 다구역 피에조',
+      badge: '16~32구역 레벨링 · 하드스톱',
       position: [0.78, 1.68, -0.62],
       pillars: ['contact', 'thermal'],
       color: '#a855f7',
     },
     {
       id: 'mass-stamp',
-      label: '정전·MEMS 일괄 전사',
-      badge: '256칩 / 1초',
+      label: '128ch 피에조 진공 어레이',
+      badge: '0.4ms 밸브 · 가변 피치',
       position: [-2.05, 1.62, 1.18],
       pillars: ['overview', 'architecture', 'loadunload'],
       color: '#38bdf8',
     },
     {
       id: 'otf-vision',
-      label: 'On-the-Fly 3D 비전',
+      label: 'On-the-Fly 200fps 비전',
       badge: '무정지 주행 정렬',
       position: [-1.32, 1.12, 0.28],
       pillars: ['loadunload'],
@@ -958,7 +958,7 @@ export function createInnovationScene() {
     {
       id: 'maglev-split',
       label: 'MagLev 자동 BIN 분기',
-      badge: '3BIN 손실 0초',
+      badge: '3BIN 손실 0% · 하드스톱 착지',
       position: [1.55, 0.68, 1.18],
       pillars: ['overview', 'architecture', 'loadunload', 'roadmap'],
       color: '#22c55e',
@@ -1094,11 +1094,13 @@ export function createInnovationScene() {
 
     const activeZoneStr = zoneAActive ? 'ZONE A' : 'ZONE B';
     const idleZoneStr = zoneAActive ? 'ZONE B' : 'ZONE A';
-    const cleanStr = sweepActive ? `${idleZoneStr} 0.3s 레이저 세정` : `${idleZoneStr} 0.4s MagLev 스왑`;
+    const cleanStr = sweepActive
+      ? `${idleZoneStr} CRES 선별 레이저 세정 (0.5~2s)`
+      : `${idleZoneStr} 1.2s MagLev 스왑`;
 
     return {
-      statusLabel: `${activeZoneStr} 직결 ATC 테스트 중 · ${cleanStr}`,
-      telemetry: `ATC ${temperature > 0 ? '+' : ''}${Math.round(temperature)}°C · MagLev 20 Tiles · Index 0.4s`,
+      statusLabel: `${activeZoneStr} 하드스톱 착지 ATC 테스트 · ${cleanStr}`,
+      telemetry: `ATC ${temperature > 0 ? '+' : ''}${Math.round(temperature)}°C · MagLev 20 Tiles · Swap 1.2s`,
       activeZone: activeZoneStr,
     };
   }

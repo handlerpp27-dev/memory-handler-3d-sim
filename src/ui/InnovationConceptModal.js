@@ -24,19 +24,19 @@ const TABS = [
   },
   {
     key: 'thermal',
-    shortKo: '1. 무챔버 열제어 (TEC · ATC · 레이저)',
+    shortKo: '1. 무챔버 열제어 (하이브리드 ATC)',
     icon: '🔥',
     accent: '#fb923c',
   },
   {
     key: 'contact',
-    shortKo: '2. 컨택 난제 해결 (능동 푸셔 · 자가세정)',
+    shortKo: '2. 컨택 난제 (다구역 피에조 · 레이저)',
     icon: '⚡',
     accent: '#22d3ee',
   },
   {
     key: 'loadunload',
-    shortKo: '3. 로딩·언로딩 100k+ UPH (MagLev · 전사)',
+    shortKo: '3. 로딩·언로딩 (MagLev · 128ch)',
     icon: '🚀',
     accent: '#22c55e',
   },
@@ -63,165 +63,165 @@ const HORIZON_META = {
 
 const PILLAR_CONTENT = {
   overview: {
-    kicker: 'PILLAR 04 · INTEGRATED NEXT-GEN ARCHITECTURE',
-    title: 'Project HYPER-H1 — 무챔버 · MagLev 군집 · 듀얼존 연속 스왑 통합 셀',
+    kicker: 'PILLAR 04 · INTEGRATED NEXT-GEN ARCHITECTURE (IEEE/ASME CALIBRATED)',
+    title: 'Project HYPER-H1 — 무챔버 · MagLev 하드스톱 · 듀얼존 연속 스왑 통합 셀',
     painPoint:
-      '기존 대형 소크/디소크 챔버 + 단일 테스트 트레이 루프 + 직렬 P&P 갠트리 구조는 풋프린트(7.4m²), 3.7~5.6s 인덱스 손실, 체인지킷 교체 정지의 물리적 한계에 봉착.',
+      '기존 8단 대류 소크/디소크 챔버(풋프린트 ~7.4m², 온도 전환 25~45분) + 3.7~5.6s 사이트 인덱스 + 32-노즐 갱피커의 3BIN 분산 손실(-27.5%)이 생산성과 공간 효율의 물리적 병목.',
     breakthrough:
-      '챔버와 테스트 트레이를 완전 제거(Zero-Chamber · Zero-Tray)하고, 평면 MagLev 군집 이송 + 듀얼존 0.4s 연속 교대 테스트 + AI 무인 Lights-Out 셀로 패러다임 전환.',
+      '대류 챔버를 직결 하이브리드 ATC로 대체하고, 평면 6-DOF MagLev 군집(테스트 시 키네마틱 하드스톱 착지) + 듀얼존 1.2s 기계 스왑 + AI 무인 셀로 풋프린트당 생산성을 극대화.',
     kpis: [
-      { label: 'Index Time', value: '0.4s', delta: '-89% vs 3.7s', tone: 'good' },
-      { label: '설비 풋프린트', value: '-48%', delta: '3.8m² 콤팩트 셀', tone: 'good' },
-      { label: '목표 최대 UPH', value: '100k+', delta: 'Dual-Zone 1024P', tone: 'violet' },
-      { label: '체인지킷 교체', value: '< 3분', delta: 'SW 파라미터 전환', tone: 'cyan' },
+      { label: 'Dual-Zone Swap', value: '1.2s', delta: '기계 스왑 1.0~1.5s', tone: 'good' },
+      { label: '설비 풋프린트', value: '-45%', delta: '~3.8m² 무챔버 셀', tone: 'good' },
+      { label: '실효 UPEH (OEE 94%)', value: '85~95k+', delta: 'Dual 512P (2× ATE)', tone: 'violet' },
+      { label: '체인지킷 전환', value: '5~12분', delta: 'SW 피치 + 국부 ATC', tone: 'cyan' },
     ],
     cards: [
       {
         horizon: 'short',
-        title: 'Dual-Zone Ping-Pong 연속 스왑 아키텍처',
+        title: 'Dual-Zone Ping-Pong 연속 스왑 (1.0–1.5s 기계 스왑 · OEE 94%)',
         principle:
-          'Zone A가 512P 전기 테스트를 수행하는 동안 Zone B가 0.4s 내에 차기 MagLev 매트릭스 교체와 0.3s 레이저 소켓 세정을 병렬 완료하여 ATE 테스터 가동률을 98%+로 극대화.',
-        effects: ['Index Time < 0.5s', '테스터 가동률 98%+', 'UPEH +65~140%'],
-        challenge: '듀얼 존 ATE Load Board 스위칭/도킹 인터페이스 동기화 및 열간섭 차폐 설계',
+          'Zone A가 512P 전기 테스트를 수행하는 동안 Zone B가 1.0~1.5s 내 MagLev 스왑과 CRES 이상 핀 선별 레이저 세정을 병렬 완료 (0.4s는 대역폭 제한형 전기 RF Mux 전용; Dual 1024P 확장 시 ATE 테스터 2× CapEx 필요).',
+        effects: ['기계 스왑 1.0~1.5s', '테스터 가동률 95%+', '3BIN 손실 0%'],
+        challenge: 'Dual-Zone 1024P 구성 시 ATE 2대 CapEx 대비 CoT($/chip) 최적화 및 고속 도킹 열간섭 차폐',
       },
       {
         horizon: 'mid',
-        title: 'Zero-Chamber · Zero-Test-Tray 평면 MagLev 통합 셀',
+        title: 'Zero-Chamber 6-DOF MagLev 군집 + 키네마틱 하드스톱(Hard-Stop) 착지',
         principle:
-          '거대한 소크·디소크 챔버와 12장 순환 테스트 트레이를 없애고, 평면 전자기 고정자 데크 위에서 6-DOF 미니 팔레트가 직결 ATC 헤드 아래로 직접 집결·분산.',
-        effects: ['풋프린트 -48%', '소크 대기 0초', '체인지킷 비용 -70%'],
-        challenge: '고발열 512P 테스트 영역과 평면 MagLev 코일 데크 간 정밀 단열 및 EMI 차폐',
+          'Beckhoff XPlanar/ACOPOS 6D급 평면 MagLev의 수직 부상력은 4~140 N으로 512P 가압력(6.2~55.4 kN)을 직접 지지할 수 없으므로, 테스트 사이트 진입 시 정밀 키네마틱 하드스톱에 착지해 하중을 프레임으로 바이패스하고 SmCo 내열 자석·단열 실드를 적용.',
+        effects: ['풋프린트 -45%', '온도 전환 3~8분', '하중·열 완전 격리'],
+        challenge: '80~120°C 이상 NdFeB 감자 방지를 위한 SmCo 내열 자석 채택 및 하드스톱 ±5µm 반복 착지 정밀도',
       },
       {
         horizon: 'moonshot',
-        title: 'AI Zero-Escape Lights-Out 자율 무인 테스트 셀',
+        title: 'AI Zero-Escape Lights-Out 자율 무인 셀 (SEMI E79 OEE 93~95%)',
         principle:
-          '실시간 핀 접촉저항 AI, 열화상 디지털 트윈, OHT 자동 공급/회수를 통합하여 잼(Jam) 자가 복구·예지 세정·수율 드리프트 자동 보정을 24/7 무인 수행.',
-        effects: ['오퍼레이터 개입 0', 'False-Fail -85%', '설비 종합효율(OEE) 96%'],
-        challenge: '다중 설비 MES/ATE 폐루프 자율 제어 보안 인증 및 이종 패키지 학습 데이터 표준화',
+          '실시간 핀 접촉저항(CRES) 드리프트 AI, 온다이 TSD 열화상 디지털 트윈, OHT 자동 공급을 통합해 과검출(False-Fail)을 0.2~0.4% 수준으로 억제하고 외부 트레이 결함 포함 Jam Rate 하한(1/40k~1/60k)에 근접.',
+        effects: ['Jam Rate 1/40k~1/60k', 'False-Fail -70~80%', 'SEMI E79 OEE 94%'],
+        challenge: '외부 휨 JEDEC 트레이·파손 패키지 등 비가역 잼 자동 리젝트 복구(MTTR < 0.8분) 및 MES 보안 폐루프',
       },
     ],
   },
 
   thermal: {
-    kicker: 'PILLAR 01 · ZERO-CHAMBER ULTRA-FAST THERMAL CONTROL',
-    title: '무챔버 초고속 열제어 — Multi-Stage TEC · 2상 마이크로채널 ATC · NIR 레이저',
+    kicker: 'PILLAR 01 · ZERO-CHAMBER HYBRID ATC & TWO-PHASE MICROCHANNEL',
+    title: '무챔버 초고속 열제어 — 프리칠드+TEC 하이브리드 · 2상 마이크로채널 · 노출다이 레이저',
     painPoint:
-      '강제 대류 에어 챔버는 120~300초 소크 대기, 25~45분 온도 전환 로스, 저온 결로·LN2 소비 폭증 및 HBM/DDR5 개별 칩 자가발열(Self-Heating) 실시간 보상이 불가능.',
+      '강제 대류 챔버는 120~300초 소크(8단 버퍼로 정상상태 지연은 숨기나 풋프린트 7.4m²·온도 전환 25~45분·LN₂ 20~50 L/hr 소모)와 개별 칩 자가발열 실시간 추종 한계가 뚜렷함.',
     breakthrough:
-      '공기 챔버를 제거하고 각 DUT 상단에 다단 펠티어(TEC) + 2상 마이크로채널 직결 ATC + NIR 레이저를 밀착시켜 0초 소크 · ±0.2°C 정밀 제어 구현.',
+      '상온→-40°C 단독 TEC의 저효율(COP 0.08~0.20)을 피하는 프리칠드 유체+다단 TEC 하이브리드 및 2상 마이크로채널 직결 ATC(TSD 폐루프 ±0.5°C)로 챔버 부피와 전환 로스를 혁신.',
     kpis: [
-      { label: '소크 대기 시간', value: '0초', delta: '120s → 즉시 램프', tone: 'good' },
-      { label: '온도 램프 속도', value: '80°C/s', delta: '전환 40분 → 15초', tone: 'good' },
-      { label: '칩당 온도 정밀도', value: '±0.2°C', delta: '기존 ±1.5°C 대비 7.5×', tone: 'cyan' },
-      { label: 'LN2 / 공조 전력', value: '-62%', delta: '무챔버 결로 제로', tone: 'violet' },
+      { label: '온도 전환 시간', value: '3~8분', delta: '25~45분 → 85% 단축', tone: 'good' },
+      { label: '패키지 Tj 램프', value: '10~25°C/s', delta: '헤드 단품 >100°C/s', tone: 'good' },
+      { label: '칩당 온도 정밀도', value: '±0.5°C', delta: '온다이 TSD 폐루프', tone: 'cyan' },
+      { label: 'LN₂ / 공조 전력', value: '-55%', delta: '저-GWP 폐루프 칠러', tone: 'violet' },
     ],
     cards: [
       {
         horizon: 'short',
-        title: '다단 펠티어(Multi-Stage TEC) + 액랭 하이브리드 직결 헤드',
+        title: '프리칠드 유체 루프(-20°C) + 다단 펠티어(TEC) 하이브리드 직결 헤드',
         principle:
-          '컨택 푸셔 끝단에 초박형 다단 TEC와 칩별 RTD 센서를 내장해 DUT 케이스와 직접 열전도 결합, 상온 환경에서도 국부 -40°C~+150°C를 3초 내 도달.',
-        effects: ['소크시간 0초', '온도 정밀도 ±0.3°C', 'LN2 사용량 -55%'],
-        challenge: '512P 고밀도 배열 시 다단 TEC 모듈 집적도 확보 및 국부 결로 방지 Dry-Air 마이크로 커튼',
+          '상온(+25°C)에서 -40°C로 단독 Bi₂Te₃ TEC를 구동하면 COP가 0.08~0.20으로 붕괴하므로, 프리칠드 액랭 루프(-20°C)로 기저 열부하를 제거하고 다단 TEC + 온다이 TSD 센서로 ±0.5°C 초고속 트림 제어 수행.',
+        effects: ['온도 정밀도 ±0.5°C', 'Tj 램프 10~25°C/s', 'LN₂ 소비 -55%'],
+        challenge: '건조 접촉 열저항(R_TIM 0.15~2.0 cm²K/W) 편차 저감 및 노점 -70~-80°C 국부 결로 차단 Dry-Air 커튼',
       },
       {
         horizon: 'mid',
         title: '2상 마이크로채널(Two-Phase Micro-Channel) 직결 액티브 ATC',
         principle:
-          '푸셔 내부 미세 유로에서 친환경 유전체 냉매가 기화(비등 열전달)하며 100W+ 고발열 HBM/AI 메모리 칩의 순간 전력 스파이크를 밀리초 단위로 흡수.',
-        effects: ['고발열 대응 150W/DUT', '풋프린트 -45%', '열폭주 불량 0%'],
-        challenge: '고압 2상 미세유로 균일 유량 분배 매니폴드 설계 및 고속 Z-스트로크 내구성 씰링',
+          '푸셔 내부 미세유로 비등 열전달(IEEE T-CPMT/ITherm 526~1,000 W/cm² 검증)로 512P DDR5/LPDDR5X(0.5~3 W/DUT) 자가발열을 완전 보상하고, 32~64P HBM3E/HBM4(10~40 W/stack) 고발열 스파이크를 밀리초 단위로 흡수.',
+        effects: ['DDR5 512P 0.5~3W 완전보상', 'HBM 10~40W/stack 대응', '풋프린트 -45%'],
+        challenge: '다채널 512P 배열의 Ledinegg 2상 유량 불균일(Maldistribution) 억제 및 고속 Z-스트로크 내압 씰링',
       },
       {
         horizon: 'moonshot',
-        title: 'NIR 초고속 레이저 가열 + 고체 자기열량(Magnetocaloric) 냉각',
+        title: '노출 다이(Exposed-Die) 808–980nm 레이저 가열 + 폐루프 2상 극저온 칠러',
         principle:
-          '실리콘 투과형 근적외선(NIR) 레이저로 다이 접합부(Tj)를 0.2초 만에 직접 가열하고, 냉매 없는 고체 자기열량 소자로 무진동 극저온(-60°C)을 구현.',
-        effects: ['Tj 도달 < 0.3초', '무냉매 친환경(GWP 0)', '전력 소비 -70%'],
-        challenge: '패키지 몰드(EMC) 반사율 편차 보상 광학 피드백 및 자기열량 소재 고주파 스위칭 효율',
+          '카본블랙 EMC 몰드는 NIR 투과율 ≈ 0%이고 실리콘은 >1100nm를 투과하므로, 808–980nm 흡수형 레이저 급속 가열(0.5~1.5s)은 Exposed-Die HBM·SoC 전용으로 적용하고 EMC 몰드 패키지는 전도형 2상 ATC·저-GWP 칠러(-55°C)로 분리 운영.',
+        effects: ['Exposed-Die Tj 0.5~1.5s', 'EMC/Bare-Die 물리 분리', '저-GWP HFO 폐루프'],
+        challenge: '자기열량(Magnetocaloric) -60°C 냉각은 다합금 AMR 회전 유체 루프가 필요한 TRL 2–3 탐색 연구단계(무진동 고체 소자 아님)',
       },
     ],
   },
 
   contact: {
-    kicker: 'PILLAR 02 · ACTIVE CONTACT & ZERO-DOWNTIME SOCKET',
-    title: '512P 컨택 난제 해결 — 능동 마이크로 푸셔 · 0.3s 레이저 자가세정 · 비접촉 테스트',
+    kicker: 'PILLAR 02 · 512P HIGH-FORCE PRESS, SELECTIVE LASER & NON-CONTACT LIMITS',
+    title: '512P 컨택 난제 해결 — 30~60kN 다구역 피에조 레벨링 · 선별 레이저 세정 · 하이브리드 비접촉',
     painPoint:
-      '512P 동시 압착 시 3~5톤급 하중으로 보드 휨(Warpage)·BGA 크랙·공면도 오불량(False-Fail)이 발생하고, 소켓 핀 산화 세정 정지와 10Gbps+ 고속 신호 손실이 심각.',
+      '512P 동시 압착은 JEDEC 볼 수에 따라 6.2~17.9 kN(DDR5)에서 23.7~55.4 kN(LPDDR5X 315B)에 달해 보드 휨·JEDEC 워페이지(≤0.08~0.10mm) 오불량(False-Fail)과 소켓 핀 산화 세정 다운타임이 막대.',
     breakthrough:
-      '칩별 Piezo/VCM 능동 컴플라이언스 푸셔 + 실시간 접촉저항 AI + 유휴존 0.3초 인라인 레이저 자가세정 + 차세대 비접촉 RF/광 인터페이스로 컨택 한계 돌파.',
+      '30~60 kN 매크로 서보프레스 + 16~32구역 피에조 액티브 레벨링으로 실하중과 공면도를 동시 확보하고, CRES AI 이상 핀 0.5~2s 선별 레이저 세정으로 무정지 고신뢰 컨택 실현.',
     kpis: [
-      { label: 'False-Fail 오불량', value: '-80%', delta: '칩별 능동 하중 제어', tone: 'good' },
-      { label: '소켓 세정 다운타임', value: '0분', delta: '0.3s 인라인 자동세정', tone: 'good' },
-      { label: '최대 지원 대역폭', value: '24+ Gbps', delta: '초단경로 · 비접촉 RF', tone: 'cyan' },
-      { label: 'BGA 크랙/워페이지', value: 'Zero', delta: '하중 편차 ±1.5% 이내', tone: 'violet' },
+      { label: '512P 가압 용량', value: '6.2~55.4kN', delta: 'DDR5 ~ LPDDR5X 315B', tone: 'good' },
+      { label: 'False-Fail 복구', value: '-70~80%', delta: '과검출 0.4~0.8%p 회수', tone: 'good' },
+      { label: '선별 레이저 세정', value: '0.5~2.0s', delta: '전체 512P 10~25s', tone: 'cyan' },
+      { label: '하중 균일도', value: '±0.5%', delta: '16~32구역 피에조', tone: 'violet' },
     ],
     cards: [
       {
         horizon: 'short',
-        title: '칩별 Piezo/VCM 능동 컴플라이언스 푸셔 + 접촉저항 AI',
+        title: '30~60 kN 매크로 서보프레스 + 16~32구역 피에조 액티브 레벨링 + CRES AI',
         principle:
-          '일체형 강체 매치플레이트 대신 각 DUT마다 독립 보이스코일(VCM)/피에조 마이크로 푸셔가 개별 변위와 힘(10~30g/pin)을 폐루프 제어하고 핀 저항 이상을 즉시 감지.',
-        effects: ['False-Fail -80%', '보드 휨·BGA 크랙 0', '소켓 수명 +2.5×'],
-        challenge: '512채널 초소형 힘/변위 액추에이터 원가 절감 및 고온(+150°C) 내열 드라이버 집적',
+          '소형 VCM은 1~5 N 한계로 칩당 25~62 N 압착이 물리적으로 불가하므로, 30~60 kN 매크로 서보프레스(하드스톱 착지) 위에 16~32구역 피에조/유압 액티브 레벨링과 10 kHz 로드셀·접촉저항(CRES) AI를 결합해 하중 편차 ±0.5% 달성.',
+        effects: ['하중 편차 ±0.5%', '과검출(Overkill) -75%', 'BGA 크랙·워페이지 억제'],
+        challenge: '고온(+150°C) 환경 16~32구역 피에조 스택 열드리프트 보상 및 512P 소켓 핀 접촉저항 실시간 ATE 연계',
       },
       {
         horizon: 'mid',
-        title: '인라인 0.3초 마이크로 레이저 · CO₂ 드라이아이스 자가세정',
+        title: 'CRES AI 연동 인라인 레이저 소켓 세정 (선별 0.5~2s / 전체 10~25s)',
         principle:
-          '듀얼존 교대 중 비어있는 소켓 위로 초단펄스 UV 레이저 또는 극미세 드라이아이스 빔이 0.3초간 스캔해 솔더 산화물·플럭스 잔사를 무접촉 증발 제거.',
-        effects: ['세정 정지시간 0분', '클리닝 시트 소모품 -90%', '접촉저항 균일도 +95%'],
-        challenge: '금(Au) 도금 핀 모재 손상 없는 레이저 플루언스 윈도우 정밀 제어 및 파티클 국소 집진',
+          '512P 전체(52k~161k 핀)를 0.3초에 스캔하는 것은 물리적으로 불가하므로, 유휴 존 교대 시 CRES AI가 산화·오염을 감지한 이상 사이트만 0.5~2.0초 선별 레이저 세정하고 전체 보드는 로트간 10~25초 무분해 자동 스캔 (BiTS 2015 300회 금도금 보존 검증).',
+        effects: ['이상 핀 0.5~2s 즉시 복구', '전체 512P 10~25s 무분해', '연마 시트 소모품 -85%'],
+        challenge: '금(Au) 도금 손상 없는 레이저 플루언스 공정창 유지 및 증발 산화물 국소 진공 집진 설계',
       },
       {
         horizon: 'moonshot',
-        title: '비접촉 유도결합(Inductive) · 밀리미터파 RF · 광(Optical) 테스트',
+        title: '하이브리드 비접촉 테스트 (고속 I/O 32Gbps+ 근접장/광 + 저하중 DC 핀)',
         principle:
-          '물리적 포고핀을 없애고 근접장 60GHz+ RF 코일 또는 실리콘 포토닉스 광커플러로 100µm 공극 너머 초고속 데이터(32Gbps+)를 무하중·무마모 전송.',
-        effects: ['컨택 하중 0 N', '핀 마모·교체 영구 제거', '32Gbps+ 초고속 SI'],
-        challenge: '메모리 칩 내부 초소형 비접촉 테스트 패드/코일 DfT 표준화 및 대용량 전력 무선 공급',
+          'Kuroda/Miura(IEEE ISSCC/JSSC) 유도결합 비접촉 링크는 10~30µm 초근접 공극과 온다이 DfT 코일이 필수이며 BGA 솔더볼 DC Open/Short·µA 누설검사는 물리적 접점이 반드시 필요하므로, 고속 I/O만 비접촉 커플링하고 소수 저하중 DC 핀과 하이브리드 결합.',
+        effects: ['고속 I/O 32Gbps+ SI 확보', '물리 핀 수 70%+ 감축', '웨이퍼 KGD 완전 비접촉'],
+        challenge: '메모리 칩 내부 초소형 DfT 인덕티브/광 커플러 표준화 및 패키지 몰드 두께(10~30µm) 공극 제약 극복',
       },
     ],
   },
 
   loadunload: {
-    kicker: 'PILLAR 03 · BREAKING 100K+ UPH LOAD / UNLOAD BOTTLENECK',
-    title: '로딩·언로딩 100k+ UPH 돌파 — MagLev 군집 자동분류 · MEMS 일괄전사 · 주행 비전',
+    kicker: 'PILLAR 03 · ZERO-PENALTY 3BIN MAGLEV & 128CH PIEZO-VACUUM ARRAY',
+    title: '로딩·언로딩 병목 돌파 — 6-DOF MagLev 3BIN 자동분기 · 64~128ch 피에조 진공 어레이',
     painPoint:
-      '기존 16~32 노즐 P&P 갠트리는 가감속 관성·진동 한계로 40k UPH 벽에 갇혀 있으며, 3BIN 이상 분류 시 추가 왕복 행정으로 UPH가 최대 30% 급감.',
+      '32-노즐 갱피커는 3BIN(양품 95%) 조건에서 1회 흡착 블록에 비양품이 섞일 확률이 1-0.95³²=80.6%에 달해 2~3개 스토커를 다중 방문하며 UPH가 -27.5%(40k→29k) 급감.',
     breakthrough:
-      '평면 6-DOF MagLev 미니 팔레트가 이동 중 스스로 BIN1/2/3 경로로 자동 분기(3BIN 손실 0초!)하고, 입출력단에 256칩 정전/MEMS 일괄 전사 스탬프를 결합.',
+      '6-DOF MagLev 미니 팔레트가 이동 중 스스로 BIN1/2/3로 자율 분기해 3BIN 손실을 0%로 없애고, FBGA ESD/탈락 위험이 없는 64~128ch 0.4ms 피에조 마이크로밸브 가변피치 진공 어레이를 결합.',
     kpis: [
-      { label: '3BIN 분류 UPH 손실', value: '0%', delta: '주행 중 자동 BIN 분기', tone: 'good' },
-      { label: '일괄 전사 처리량', value: '256칩/1s', delta: '기존 P&P 대비 8× 고속', tone: 'good' },
-      { label: '비전 정렬 정지시간', value: '0초', delta: 'On-the-Fly 3D 스캔', tone: 'cyan' },
-      { label: '이론 핸들러 UPH', value: '120k+', delta: 'Index 0.4s · Zero-P&P', tone: 'violet' },
+      { label: '3BIN 분류 손실', value: '0%', delta: '갱피커 -27.5% 완전 해소', tone: 'good' },
+      { label: '병렬 피에조 진공', value: '64~128ch', delta: '0.4ms 밸브 · 가변 피치', tone: 'good' },
+      { label: '비전 정렬 정지', value: '0초', delta: 'On-the-Fly 200fps', tone: 'cyan' },
+      { label: '실효 UPEH 목표', value: '85~95k+', delta: 'Dual 512P (단일 42~65k)', tone: 'violet' },
     ],
     cards: [
       {
         horizon: 'short',
-        title: 'On-the-Fly 3D 라인레이저 비전 + 하이브리드 고속 리니어 피커',
+        title: 'On-the-Fly 200fps 3D 라인 비전 + 고추력 코어리스 리니어 피커',
         principle:
-          '정지(Stop-and-Shoot) 정렬을 없애고 칩 이송 중 초고속 3D 라인레이저로 ΔX·ΔY·Δθ·볼 공면도를 동시 계측, 이동 궤적에 실시간 보정값을 반영.',
-        effects: ['비전 정지시간 0초', '로딩 사이클 -35%', '볼 불량 사전 100% 검출'],
-        challenge: '고속 이동(3 m/s+) 중 모션 블러 없는 서브마이크론(±5µm) 광학 캘리브레이션 유지',
+          '정지(Stop-and-Shoot) 정렬을 제거하고 칩 이송 중 200fps 3D 라인레이저로 ΔX·ΔY·Δθ·볼 공면도를 동시 계측하며, 듀얼 언로더(UL-1/UL-2) 병렬 분배로 3BIN 손실을 5% 미만으로 축소.',
+        effects: ['비전 정지시간 0초', '3BIN 손실 < 5%', '로딩 사이클 -30%'],
+        challenge: '고속 주행(2~3 m/s) 중 모션 블러 없는 ±5µm 광학 캘리브레이션 및 3D 포인트클라우드 실시간 연산',
       },
       {
         horizon: 'mid',
-        title: 'Zero-Test-Tray 6-DOF MagLev 군집(Swarm) 미니 팔레트 자동분류',
+        title: '6-DOF MagLev 군집(Swarm) 자동 BIN 분기 + 키네마틱 하드스톱 착지',
         principle:
-          '4~16칩 단위 초경량 자기부상 타일이 평면 코일 데크 위를 무마찰 군집 주행하며, 테스트 직후 PASS(녹색)·RETEST(황색 루프)·FAIL(적색) 레인으로 즉각 자율 분기.',
-        effects: ['3BIN UPH 손실 0%', '재검(Retest) 즉시 루프백', '파티클·마모 제로'],
-        challenge: '수십 대 MagLev 타일 초저지연 충돌 회피 경로 알고리즘 및 고밀도 정전/진공 파지 유지',
+          'Beckhoff XPlanar / ACOPOS 6D급(2~3 m/s, 2g, ±5µm, 0.4~14 kg) 미니 팔레트가 테스트 직후 PASS(녹색)·RETEST(황색 루프)·FAIL(적색)로 자율 분기해 3BIN 다중 방문 손실(-27.5%)을 0%로 완전 제거 (컨택 시 하드스톱 착지).',
+        effects: ['3BIN UPH 손실 0%', '재검(Retest) 즉시 루프백', '무마모·파티클 제로'],
+        challenge: '고정자 타일 발열(15~50 W/셔틀) 수랭 냉각, 다수 셔틀 충돌 회피 제어 및 테스트존 열차폐 설계',
       },
       {
         horizon: 'moonshot',
-        title: '정전(Electrostatic) · MEMS 병렬 일괄 전사 스탬프 (Mass Transfer)',
+        title: '64~128ch 피에조 마이크로밸브 가변피치 초고속 진공 어레이 (vs PDMS/ESC)',
         principle:
-          '마이크로 LED 양산용 정전·엘라스토머 MEMS 스탬프를 반도체 패키지에 확장하여 고객 트레이와 MagLev 팔레트 간 128~256개 칩을 단 1회 스트로크(1초)로 동시 전사.',
-        effects: ['256칩 1초 일괄 이송', 'UPEH +240% 돌파', '진공 노즐·밸브 100% 제거'],
-        challenge: '이종 패키지 두께·휨 편차 대응 개별 MEMS 전사 셀 선택적 탈착(Selective Release) 정밀도',
+          '마이크로 LED용 PDMS 스탬프는 거칠고 무거운(0.2~0.5g) FBGA에서 탈락하며, 정전 척(ESC, 500~2000V)은 DRAM의 250~500V CDM ESD 파괴 위험과 피치 변환 불가가 치명적이므로, 노즐 팁 0.4ms 피에조 밸브 기반 64~128ch 가변피치 진공 어레이로 안전하게 병렬 고속화.',
+        effects: ['CDM ESD 리스크 0', '단일 512P 42~65k UPH', '듀얼 셀 85~110k UPH'],
+        challenge: '128채널 독립 노즐 Z-컴플라이언스·가변피치 캠 경량화 및 고객/테스트 트레이 간 고속 동기화',
       },
     ],
   },
@@ -230,51 +230,51 @@ const PILLAR_CONTENT = {
 const COMPARISON_ROWS = [
   {
     metric: '열제어 아키텍처',
-    m6242p: '강제 대류 소크/디소크 챔버 (-55~125°C)',
-    sth5800: '광대역 대류 챔버 (-60~160°C · LN2)',
-    hyper: '무챔버 직결 Multi-TEC + 2상 ATC + NIR',
+    m6242p: '강제 대류 8단 소크/디소크 (-55~125°C)',
+    sth5800: '광대역 대류 챔버 (-60~160°C · LN₂)',
+    hyper: '무챔버 프리칠드+TEC 하이브리드 · 2상 마이크로채널 ATC',
   },
   {
-    metric: '소크 대기 / 온도 전환',
-    m6242p: '소크 ~120s / 전환 30~45분',
-    sth5800: '소크 ~120s / 전환 25~40분',
-    hyper: '소크 0초 / 전환 < 15초 (80°C/s)',
+    metric: '온도 전환 / 정밀도',
+    m6242p: '전환 30~45분 / ±1.5°C (대류)',
+    sth5800: '전환 25~40분 / ±1.0~1.5°C',
+    hyper: '전환 3~8분 / ±0.5°C (온다이 TSD 폐루프 · 10~25°C/s)',
   },
   {
     metric: '512P 컨택 · 공면도',
-    m6242p: '수평 하부 일괄 푸셔 (강체 Match Plate)',
+    m6242p: '수평 하부 일괄 푸셔 (10~30 kN)',
     sth5800: '90° 수직 일괄 푸셔 (수평 압착)',
-    hyper: '칩별 Piezo/VCM 능동 푸셔 + 접촉저항 AI',
+    hyper: '30~60 kN 매크로 서보 + 16~32구역 피에조 + 하드스톱 착지',
   },
   {
     metric: '소켓 핀 세정',
-    m6242p: '주기적 생산 정지 + 클리닝 시트 교체',
-    sth5800: '주기적 정지 + 수동/반자동 세정',
-    hyper: '유휴 존 0.3초 인라인 레이저 자가세정 (0분 정지)',
+    m6242p: '주기적 생산 정지 + 연마 시트 (15~30분)',
+    sth5800: '주기적 정지 + 반자동 시트 세정',
+    hyper: 'CRES AI 선별 레이저 (0.5~2s) + 로트간 전체 10~25s 무분해',
   },
   {
-    metric: '이송 · BIN 분류 방식',
-    m6242p: '테스트 트레이 + 듀얼 복합 암 P&P',
-    sth5800: '테스트 트레이 + 리니어 P&P 소터',
-    hyper: '6-DOF MagLev 군집 자동 분기 + MEMS 일괄 전사',
+    metric: '이송 · 3BIN 분류',
+    m6242p: '테스트 트레이 + 듀얼 언로더 UL-1/2',
+    sth5800: '테스트 트레이 + 32-피커 (3BIN -27.5%)',
+    hyper: '6-DOF MagLev 자율 분기 (3BIN 0%) + 64~128ch 피에조 진공',
   },
   {
-    metric: 'Index Time / 3BIN 손실',
-    m6242p: '3.7s / 3BIN 시 소폭 저하',
-    sth5800: '5.6s / 3BIN 시 ~29k UPH 기준',
-    hyper: '0.4s (Dual-Zone Swap) / 3BIN 손실 0%',
+    metric: 'Site Index / OEE',
+    m6242p: '3.7s / SEMI E79 OEE ~88~90%',
+    sth5800: '5.6s / SEMI E79 OEE ~88~90%',
+    hyper: '1.0~1.5s (기계 스왑) / OEE 93~95% · Jam 1/50k',
   },
   {
     metric: '풋프린트 (W×D)',
     m6242p: '3.8 × 1.96 m (7.45 m²)',
     sth5800: '3.6 × 1.90 m (6.84 m²)',
-    hyper: '2.4 × 1.60 m (3.84 m² · -48%)',
+    hyper: '2.4 × 1.60 m (~3.84 m² · -45% 무챔버)',
   },
   {
-    metric: '최대 병렬도 · 목표 UPH',
-    m6242p: '512P (확장 768P) · 최대 42,200 UPH',
-    sth5800: '512P · 3BIN 29,000 / 1BIN 40,000 UPH',
-    hyper: '512P~1024P Dual-Zone · 100,000+ UPH 돌파',
+    metric: '실효 UPEH · CapEx',
+    m6242p: '512P (1× ATE) · 34~38k 실효 (최대 42.2k)',
+    sth5800: '512P (1× ATE) · 3BIN 26~29k (1BIN 40k)',
+    hyper: '512P (1× ATE) 41~44k · Dual 1024P (2× ATE) 85~95k+',
   },
 ];
 
@@ -286,9 +286,9 @@ const ROADMAP_STAGES = [
     tone: 'short',
     title: '기존 512P 플랫폼 핵심 병목 즉시 제거',
     items: [
-      '다단 TEC 직결 보조 헤드 + On-the-Fly 3D 라인 비전 적용',
-      '칩별 능동 Piezo/VCM 마이크로 푸셔 + 접촉저항 AI 조기 경보',
-      'False-Fail -65% · 실질 UPH +25~40% 즉시 개선',
+      '코어리스 리니어 모터 + On-the-Fly 200fps 비전 + Class AA RTD/IR',
+      '30~60 kN 4코너 서보프레스 + 10 kHz 로드셀 · CRES 드리프트 경보',
+      'False-Fail 0.8~1.1% 개선 · 실효 UPEH 36k~41k (동일 1× ATE)',
     ],
   },
   {
@@ -296,23 +296,23 @@ const ROADMAP_STAGES = [
     phase: 'PHASE 2 · HYBRID ZERO-CHAMBER',
     trl: 'TRL 6–7 · 차세대 시제품/양산 파일럿',
     tone: 'mid',
-    title: '무챔버 2상 ATC + 평면 MagLev 듀얼존 전환',
+    title: '프리칠드+TEC/2상 ATC + 6-DOF MagLev 하드스톱 셀',
     items: [
-      '소크/디소크 챔버 제거 · 2상 마이크로채널 직결 ATC 본격 적용',
-      '6-DOF MagLev 군집 자동 BIN 분기 + 0.3초 인라인 레이저 세정',
-      '풋프린트 -45% · Index < 0.5s · 3BIN 손실 0% 달성',
+      '대류 챔버 제거 · 구역/직결 하이브리드 ATC (전환 3~8분, ±0.5°C)',
+      '6-DOF MagLev 자동 BIN 분기(3BIN 손실 0%) + CRES 0.5~2s 선별 레이저',
+      '풋프린트 -45% · 기계 스왑 1.2s · Dual 512P (2× ATE) 82~88k UPEH',
     ],
   },
   {
     year: '2030 ~ 2032+',
-    phase: 'PHASE 3 · FULL HYPER-H1 CELL',
-    trl: 'TRL 3–5 · 파괴적 문샷 아키텍처',
+    phase: 'PHASE 3 · FRONTIER HYPER-H1 CELL',
+    trl: 'TRL 3–5 · 프론티어 R&D 아키텍처',
     tone: 'moonshot',
-    title: '100k+ UPH 비접촉 · MEMS 전사 · 무인 자율 셀',
+    title: '128ch 피에조 진공 · 노출다이 레이저 · 하이브리드 비접촉',
     items: [
-      '정전/MEMS 256칩 일괄 전사 + NIR 레이저·자기열량 무냉매 열제어',
-      '비접촉 RF/광(32Gbps+) 테스트 + AI Zero-Escape Lights-Out 무인화',
-      'UPEH +240% · 100,000+ UPH · 풋프린트당 생산성 4.5배 혁신',
+      '64~128ch 0.4ms 피에조 진공 어레이 + Exposed-Die 808–980nm 레이저',
+      '고속 I/O 비접촉(32Gbps+) + 저하중 DC 핀 하이브리드 · OEE 94%',
+      'Dual 1024P 셀 85~95k+ 실효 UPEH · 풋프린트당 생산성 ~3.5× 혁신',
     ],
   },
 ];
@@ -495,6 +495,54 @@ const ICM_STYLES = `
 .icm-temp-btn.is-active[data-temp="150"] {
   background: rgba(249, 115, 22, 0.28);
   border-color: rgba(251, 146, 60, 0.72);
+}
+
+.icm-apply-future-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffffff;
+  background: linear-gradient(135deg, #7c3aed 0%, #9333ea 52%, #0891b2 100%);
+  border: 1px solid rgba(196, 181, 253, 0.78);
+  box-shadow:
+    0 0 18px rgba(147, 51, 234, 0.45),
+    0 0 0 1px rgba(56, 189, 248, 0.24) inset;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform 0.15s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.icm-apply-future-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.1);
+  box-shadow:
+    0 4px 24px rgba(147, 51, 234, 0.65),
+    0 0 14px rgba(56, 189, 248, 0.45);
+}
+
+.icm-apply-future-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.icm-sim-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(148, 163, 184, 0.18);
+  flex-wrap: wrap;
+}
+
+.icm-sim-footer-note {
+  font-size: 11px;
+  font-weight: 600;
+  color: #cbd5e1;
 }
 
 .icm-close-btn {
@@ -1238,6 +1286,32 @@ const ICM_STYLES = `
   color: #94a3b8;
 }
 
+@media (max-width: 1340px) {
+  .icm-header {
+    padding: 9px 14px;
+    gap: 8px;
+  }
+  .icm-title {
+    font-size: 14px;
+  }
+  .icm-temp-label {
+    display: none;
+  }
+  .icm-apply-future-btn {
+    padding: 5px 10px;
+    font-size: 11.5px;
+  }
+  .icm-tabs {
+    gap: 4px;
+    padding: 6px 10px;
+  }
+  .icm-tab-btn {
+    gap: 4px;
+    padding: 5px 7px;
+    font-size: 10.8px;
+  }
+}
+
 @media (max-width: 1100px) {
   .icm-body {
     grid-template-columns: 1fr;
@@ -1266,8 +1340,8 @@ export class InnovationConceptModal {
     this._showCallouts = true;
     this._temperature = this._readInitialTemp();
 
-    // Roadmap interactive calculator state
-    this._calcTestTime = 30;
+    // Roadmap interactive calculator state (40s DRAM baseline)
+    this._calcTestTime = 40;
     this._calcHyperPara = 1024;
 
     // Three.js resources (allocated on open, cleanly disposed on close)
@@ -1347,6 +1421,14 @@ export class InnovationConceptModal {
               `
               ).join('')}
             </div>
+            <button
+              type="button"
+              class="icm-apply-future-btn"
+              data-action="apply-future-main"
+              title="메인 3D 설비에 미래 혁신(MagLev · Direct TEC · 능동 푸셔 · AI 3D 비전 · 레이저 도킹) 사양을 즉시 적용하고 본체 보기"
+            >
+              🚀 3D 본체에 미래 혁신 사양 적용
+            </button>
             <button type="button" class="icm-close-btn" data-action="close" aria-label="닫기" title="닫기 (ESC)">✕</button>
           </div>
         </header>
@@ -1373,7 +1455,7 @@ export class InnovationConceptModal {
                   <span class="icm-live-dot"></span>
                   <span class="icm-status-text">HYPER-H1 실시간 3D 프로토타입 가동 중</span>
                 </div>
-                <div class="icm-telemetry-pill">ATC +85°C · MagLev 20 Tiles · Index 0.4s</div>
+                <div class="icm-telemetry-pill">ATC +85°C · MagLev 20 Tiles · Swap 1.2s</div>
               </div>
             </div>
 
@@ -1443,7 +1525,9 @@ export class InnovationConceptModal {
       const actionBtn = e.target.closest('[data-action]');
       if (actionBtn) {
         const act = actionBtn.dataset.action;
-        if (act === 'toggle-play') {
+        if (act === 'apply-future-main') {
+          this._applyFutureVisionToMain();
+        } else if (act === 'toggle-play') {
           this._playing = !this._playing;
           this._syncViewportControls();
         } else if (act === 'toggle-labels') {
@@ -1469,6 +1553,21 @@ export class InnovationConceptModal {
         this._updateRoadmapCalculatorDOM();
       }
     });
+  }
+
+  _applyFutureVisionToMain() {
+    const store = this._simState;
+    if (store) {
+      const raw = typeof store.get === 'function' ? store.get() : store;
+      const target = raw?.activeMachine || store.activeMachine || 'm6242p';
+      if (typeof store.applyMechatronicsPresetAndCommit === 'function') {
+        store.applyMechatronicsPresetAndCommit(target, 'future_vision');
+      } else {
+        store.applyMechatronicsPreset?.(target, 'future_vision');
+        store.applyMechatronicsToSim?.(target);
+      }
+    }
+    this.close();
   }
 
   _normalizePillarKey(key) {
@@ -1638,62 +1737,80 @@ export class InnovationConceptModal {
   }
 
   _computeUpeh(testTimeSec, hyperPara) {
-    const tt = Math.max(5, Number(testTimeSec) || 30);
-    // M6242P: 512P, 3.7s index, ~0.95 3BIN efficiency, practical cap ~42.2k on 40s-like reference scaled by physics
-    const m62Uph = Math.round((512 * 3600) / (tt + 3.7) * 0.94);
-    // STH-5800: 512P, 5.6s index, 3BIN ~0.92 efficiency
-    const sthUph = Math.round((512 * 3600) / (tt + 5.6) * 0.91);
-    // Project HYPER-H1: Dual-Zone Continuous Swap (0.4s index, 0% 3BIN penalty, 0s soak)
-    const hyperUph = Math.round((hyperPara * 3600) / (tt + 0.4));
+    const tt = Math.max(5, Number(testTimeSec) || 40);
+    // Max-plus bottleneck + SEMI E79 OEE calibrated physics (docs/deep-audit-papers-physics.md §3.2 & §4.1):
+    // - Advantest M6242P (512P, 1x ATE, 3BIN): Index 3.7s, Dual-Unloader P&P ceiling 43.7s (~42.2k gross), OEE 0.90
+    const m62Tact = Math.max(tt + 3.7, 43.7);
+    const m62Uph = Math.round(((512 * 3600) / m62Tact) * 0.9);
+    // - SEMES STH-5800 (512P, 1x ATE, 3BIN): Index 5.6s, 32-picker 3BIN multi-stop ceiling 63.5s (~29k gross), OEE 0.90
+    const sthTact = Math.max(tt + 5.6, 63.5);
+    const sthUph = Math.round(((512 * 3600) / sthTact) * 0.9);
+    // - Project HYPER-H1: Mechanical Dual-Zone MagLev Swap 1.2s (1.0~1.5s), 0% 3BIN penalty, OEE 0.94,
+    //   128ch piezo-vac + MagLev ceiling (~65k single 512P / ~115k dual 1024P gross)
+    const hyperGrossCap = hyperPara >= 1024 ? 115000 : 65000;
+    const hyperTact = Math.max(tt + 1.2, (hyperPara * 3600) / hyperGrossCap);
+    const hyperUph = Math.round(((hyperPara * 3600) / hyperTact) * 0.94);
+
     const maxVal = Math.max(m62Uph, sthUph, hyperUph, 1);
     const multVsM62 = (hyperUph / Math.max(1, m62Uph)).toFixed(2);
-    return { m62Uph, sthUph, hyperUph, maxVal, multVsM62 };
+    const capexNote =
+      hyperPara >= 1024
+        ? '기계 스왑 1.2s · OEE 94% · ⚠️ Dual 1024P 구성은 ATE 테스터 2× CapEx 필요 (풋프린트당 생산성 ~3.5×)'
+        : '기계 스왑 1.2s · OEE 94% · 동일 1× ATE CapEx 비교 (3BIN 손실 0% · CoT 절감)';
+    return { m62Uph, sthUph, hyperUph, maxVal, multVsM62, capexNote };
   }
 
   _renderRoadmapPane() {
-    const { m62Uph, sthUph, hyperUph, maxVal, multVsM62 } = this._computeUpeh(
+    const { m62Uph, sthUph, hyperUph, maxVal, multVsM62, capexNote } = this._computeUpeh(
       this._calcTestTime,
       this._calcHyperPara
     );
 
     this._contentPane.innerHTML = `
       <div class="icm-section-head">
-        <div class="icm-section-kicker">PILLAR 05 · EXECUTIVE COMPARISON & TRL ROADMAP</div>
+        <div class="icm-section-kicker">PILLAR 05 · EXECUTIVE COMPARISON & TRL ROADMAP (MAX-PLUS + OEE CALIBRATED)</div>
         <h2 class="icm-section-title">현행 (M6242P · STH-5800) vs 차세대 혁신 (HYPER-H1) 종합 비교</h2>
       </div>
 
       <div class="icm-sim-card">
         <div class="icm-sim-top">
-          <div class="icm-sim-title">⚡ 실시간 UPEH 시뮬레이터 (3BIN 양산 조건 기준)</div>
+          <div class="icm-sim-title">⚡ 실효 UPEH 시뮬레이터 (Max-Plus 병목 · 3BIN · OEE 반영)</div>
           <div class="icm-sim-controls">
             <label class="icm-slider-wrap">
               <span>Test Time</span>
               <input type="range" class="icm-slider" min="5" max="120" step="1" value="${this._calcTestTime}" data-calc-test-time />
               <span class="icm-slider-val" data-calc-tt-label>${this._calcTestTime}s</span>
             </label>
-            <div class="icm-para-seg" role="group" aria-label="HYPER-H1 병렬도 선택">
-              <button type="button" class="icm-para-btn ${this._calcHyperPara === 512 ? 'is-active' : ''}" data-hyper-para="512">512P</button>
-              <button type="button" class="icm-para-btn ${this._calcHyperPara === 1024 ? 'is-active' : ''}" data-hyper-para="1024">1024P Dual</button>
+            <div class="icm-para-seg" role="group" aria-label="HYPER-H1 병렬도 및 ATE 구성 선택">
+              <button type="button" class="icm-para-btn ${this._calcHyperPara === 512 ? 'is-active' : ''}" data-hyper-para="512">512P (1× ATE)</button>
+              <button type="button" class="icm-para-btn ${this._calcHyperPara === 1024 ? 'is-active' : ''}" data-hyper-para="1024">1024P (2× ATE)</button>
             </div>
           </div>
         </div>
 
         <div class="icm-bars">
           <div class="icm-bar-row">
-            <span class="icm-bar-name">Advantest M6242P</span>
+            <span class="icm-bar-name">M6242P (1× ATE)</span>
             <div class="icm-bar-track"><div class="icm-bar-fill is-m62" data-bar="m62" style="width:${((m62Uph / maxVal) * 100).toFixed(1)}%"></div></div>
-            <span class="icm-bar-val" data-val="m62">${fmtK(m62Uph)} UPH</span>
+            <span class="icm-bar-val" data-val="m62">${fmtK(m62Uph)} UPEH</span>
           </div>
           <div class="icm-bar-row">
-            <span class="icm-bar-name">SEMES STH-5800</span>
+            <span class="icm-bar-name">STH-5800 (1× ATE)</span>
             <div class="icm-bar-track"><div class="icm-bar-fill is-sth" data-bar="sth" style="width:${((sthUph / maxVal) * 100).toFixed(1)}%"></div></div>
-            <span class="icm-bar-val" data-val="sth">${fmtK(sthUph)} UPH</span>
+            <span class="icm-bar-val" data-val="sth">${fmtK(sthUph)} UPEH</span>
           </div>
           <div class="icm-bar-row">
-            <span class="icm-bar-name">🚀 HYPER-H1 (Next)</span>
+            <span class="icm-bar-name">🚀 HYPER-H1</span>
             <div class="icm-bar-track"><div class="icm-bar-fill is-hyper" data-bar="hyper" style="width:${((hyperUph / maxVal) * 100).toFixed(1)}%"></div></div>
             <span class="icm-bar-val is-hyper" data-val="hyper">${fmtK(hyperUph)} (${multVsM62}×)</span>
           </div>
+        </div>
+
+        <div class="icm-sim-footer">
+          <span class="icm-sim-footer-note" data-calc-capex-note>${escapeHtml(capexNote)}</span>
+          <button type="button" class="icm-apply-future-btn" data-action="apply-future-main">
+            🚀 3D 본체에 미래 혁신 사양 적용
+          </button>
         </div>
       </div>
 
@@ -1742,13 +1859,16 @@ export class InnovationConceptModal {
 
   _updateRoadmapCalculatorDOM() {
     if (!this._contentPane) return;
-    const { m62Uph, sthUph, hyperUph, maxVal, multVsM62 } = this._computeUpeh(
+    const { m62Uph, sthUph, hyperUph, maxVal, multVsM62, capexNote } = this._computeUpeh(
       this._calcTestTime,
       this._calcHyperPara
     );
 
     const ttLabel = this._contentPane.querySelector('[data-calc-tt-label]');
     if (ttLabel) ttLabel.textContent = `${this._calcTestTime}s`;
+
+    const capexEl = this._contentPane.querySelector('[data-calc-capex-note]');
+    if (capexEl) capexEl.textContent = capexNote;
 
     this._contentPane.querySelectorAll('[data-hyper-para]').forEach((btn) => {
       btn.classList.toggle('is-active', Number(btn.dataset.hyperPara) === this._calcHyperPara);
@@ -1760,8 +1880,8 @@ export class InnovationConceptModal {
       if (bar) bar.style.width = `${((val / maxVal) * 100).toFixed(1)}%`;
       if (label) label.textContent = text;
     };
-    setBar('m62', m62Uph, `${fmtK(m62Uph)} UPH`);
-    setBar('sth', sthUph, `${fmtK(sthUph)} UPH`);
+    setBar('m62', m62Uph, `${fmtK(m62Uph)} UPEH`);
+    setBar('sth', sthUph, `${fmtK(sthUph)} UPEH`);
     setBar('hyper', hyperUph, `${fmtK(hyperUph)} (${multVsM62}×)`);
   }
 

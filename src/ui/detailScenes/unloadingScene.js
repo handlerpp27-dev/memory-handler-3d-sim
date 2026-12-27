@@ -12,6 +12,7 @@ import {
   buildHelicalSpring,
   buildSmcValveBank,
   buildArticulatedDragChain,
+  buildMagLevDeck,
   buildDioramaPedestal,
   wrapExplodable,
   applyExplodeFactor,
@@ -21,30 +22,28 @@ import {
 
 /**
  * Zone 5: 언로딩부 (RIGHT DESOAK Exit Test Tray -> 2×3 Selective-Vacuum Gang Sorting Head -> LEFT-to-CENTER Multi-BIN Stockers)
- * Upgraded to OEM-grade multi-nozzle selective-vacuum gang sorting hardware:
- *  - RIGHT (X = +1.56): DESOAK Exit Portal (N2 Air-Curtain Arch) + Desoaked 512P Test Tray + Animated Latch Opener
- *  - CENTER-RIGHT (X = +0.58): Unloader Buffer Shuttle Plate + Deck-Mounted Bottom-Up Presence Vision Window (flashes FOV!)
- *  - LEFT-to-CENTER: 3 Open-Front Multi-BIN Customer Tray Bays + Mini Elevators:
- *      * BIN1 PASS   @ X = -0.24 (closest to DESOAK exit Test Tray -> shortest travel for ~90%+ Pass yield!)
- *      * BIN2 RETEST @ X = -1.14
- *      * BIN3 FAIL   @ X = -2.04
- *  - OVERHEAD: 2×3 (6-Plunger) Selective-Vacuum Gang Sorting Head with top-mounted 6-ch SMC Solenoid Valve Bank
- *    (per-channel BIN-colored LEDs: Green/Amber/Red), helical springs, fanned blue/black hoses, articulated U-loop drag-chain,
- *    and INDEPENDENT Z-plunger drops per BIN grade!
+ * Live 4-Tier Mechatronics Hardware Morphing (removed / baseline / available / future):
+ *  - gantry_drive: belt-stepper vs OEM vs emerald linear motor vs violet-cyan 6-DOF MagLev hovering 3BIN auto-routing shuttle!
+ *  - nozzle_z_pitch: chunky grey pneumatic sleeves vs OEM vs emerald VCM coils vs violet µN piezo nozzles!
+ *  - vacuum_valve_sensor: single grey shared switch vs OEM SMC bank vs emerald MEMS bar vs glowing 0.4ms nozzle-tip piezo collars!
+ *  - traceability_rfid_2d: hidden tags vs emerald FRAM RFID wave arches vs violet-cyan laser digital-twin tracking beams!
  */
 export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
   const isM62 = machineId === 'm6242p';
   const mats = createDetailMaterials(machineId);
 
   const root = new THREE.Group();
-  root.add(buildDioramaPedestal(3.55, 0));
+  root.add(buildDioramaPedestal(3.58, 0));
 
-  // Main machine bed
-  const deck = makeRoundedBox(5.2, 0.14, 2.48, 0.025, 3, mats.chassisDark);
+  const deck = makeRoundedBox(5.24, 0.14, 2.52, 0.025, 3, mats.chassisDark);
   deck.position.set(-0.04, 0.07, 0);
   root.add(deck);
 
-  // BIN definitions (ordered right-to-left: PASS closest to DESOAK exit Test Tray!)
+  // [FUTURE: gantry_drive] Illuminated Violet-Cyan 6-DOF MagLev Planar Stator Deck across unloading plane!
+  const magLevDeck = buildMagLevDeck({ width: 5.06, depth: 2.34, y: 0.155, mats });
+  magLevDeck.visible = false;
+  root.add(magLevDeck);
+
   const BIN_META = [
     { key: 'pass', label: 'BIN1 PASS', hex: 0x22c55e, mat: mats.binPass, ledMat: mats.ledGreen, bayX: -0.24 },
     { key: 'retest', label: 'BIN2 RETEST', hex: 0xf59e0b, mat: mats.binRetest, ledMat: mats.ledAmber, bayX: -1.14 },
@@ -133,7 +132,7 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
   openerGroup.add(openerBase, openerPins);
   root.add(wrapExplodable(openerGroup, 0.35, -0.32, 0.15));
 
-  // Desoaked Metallic 512P Test Tray Carrier (2×3 macro batch matching our 6-plunger gang head!)
+  // Desoaked Metallic 512P Test Tray Carrier
   const srcTrayGroup = new THREE.Group();
   const tfL = makeRoundedBox(0.1, 0.08, 1.56, 0.012, 2, mats.brightAlum);
   tfL.position.set(srcX - 0.66, trayY, 0);
@@ -149,15 +148,13 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
   peekDeck.position.set(srcX, trayY - 0.005, 0);
   srcTrayGroup.add(tfL, tfR, tfF, tfB, tfStripe, peekDeck);
 
-  // 2×3 = 6 Mixed-BIN BGA Chips picked simultaneously by the 6-plunger gang head!
-  // 3× BIN1 PASS (Green), 2× BIN2 RETEST (Amber), 1× BIN3 FAIL (Red)
   const gangLayout = [
-    { col: 0, row: 0, binIdx: 0 }, // PASS
-    { col: 1, row: 0, binIdx: 0 }, // PASS
-    { col: 0, row: 1, binIdx: 1 }, // RETEST
-    { col: 1, row: 1, binIdx: 0 }, // PASS
-    { col: 0, row: 2, binIdx: 2 }, // FAIL
-    { col: 1, row: 2, binIdx: 1 }, // RETEST
+    { col: 0, row: 0, binIdx: 0 },
+    { col: 1, row: 0, binIdx: 0 },
+    { col: 0, row: 1, binIdx: 1 },
+    { col: 1, row: 1, binIdx: 0 },
+    { col: 0, row: 2, binIdx: 2 },
+    { col: 1, row: 2, binIdx: 1 },
   ];
   const gangPitchX = 0.34;
   const gangPitchZ = 0.36;
@@ -195,7 +192,6 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
   const bufVisX = 0.56;
   const bufVisGroup = new THREE.Group();
 
-  // Deck-mounted Bottom-Up Presence Vision Sensor Box (rear half Z = -0.25)
   const visBox = makeRoundedBox(0.62, 0.34, 0.72, 0.016, 2, mats.chassisDark);
   visBox.position.set(bufVisX, 0.31, -0.26);
   const visLens = makeCyl(0.11, 0.13, 0.16, 18, mats.stainless);
@@ -217,7 +213,6 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
   visCone.position.set(bufVisX, 0.85, -0.26);
   bufVisGroup.add(visBox, visLens, visRing, visGlass, visCone);
 
-  // Machined Unloader Buffer Shuttle Staging Nest (front half Z = +0.46)
   const bufRail = buildLinearRail({ length: 0.58, width: 0.06, height: 0.04, mats });
   bufRail.position.set(bufVisX, 0.16, 0.46);
   const bufShuttle = makeRoundedBox(0.52, 0.08, 0.56, 0.012, 2, mats.brightAlum);
@@ -230,9 +225,11 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
 
   root.add(wrapExplodable(bufVisGroup, 0.08, -0.18, 0.32));
 
-  // === 3. LEFT-to-CENTER (3 Side-by-Side Open-Front Multi-BIN Customer Tray Bays + Mini Elevators) ===
+  // === 3. LEFT-to-CENTER (3 Side-by-Side Open-Front Multi-BIN Customer Tray Bays + Traceability RFID/Laser) ===
   const binBays = [];
   const binGroup = new THREE.Group();
+  const rfidAvailArches = [];
+  const rfidFutureReticles = [];
 
   for (let b = 0; b < BIN_META.length; b++) {
     const meta = BIN_META[b];
@@ -254,6 +251,25 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
 
     const guidePost = makeCyl(0.024, 0.024, 0.76, 12, mats.chrome);
     guidePost.position.set(0, 0.5, -0.58);
+
+    // [AVAILABLE: traceability_rfid_2d] Glowing Emerald FRAM RFID Wave Arch over each BIN bay!
+    const rfidArch = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.016, 8, 28, Math.PI), mats.availGlow);
+    rfidArch.position.set(0, 0.74, 0.56);
+    rfidArch.visible = false;
+    bay.add(rfidArch);
+    rfidAvailArches.push(rfidArch);
+
+    // [FUTURE: traceability_rfid_2d] Violet-Cyan Laser Digital-Twin Reticle Ring hovering over BIN bay!
+    const fReticle = new THREE.Group();
+    const rRing = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.28, 24), mats.futureCyan);
+    rRing.rotation.x = -Math.PI / 2;
+    rRing.position.set(0, 0.92, 0);
+    const rBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.26, 0.42, 16, 1, true), mats.futureHoloViolet);
+    rBeam.position.set(0, 1.12, 0);
+    fReticle.add(rRing, rBeam);
+    fReticle.visible = false;
+    bay.add(fReticle);
+    rfidFutureReticles.push(fReticle);
 
     const elevator = new THREE.Group();
     const plat = makeRoundedBox(0.7, 0.045, 1.18, 0.008, 2, mats.stainless);
@@ -309,12 +325,13 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
   }
   root.add(binGroup);
 
-  // === 4. Overhead OEM Portal + 2×3 (6-Plunger) Selective-Vacuum Gang Sorting Head + SMC Bank + Drag-Chain ===
+  // === 4. Overhead OEM Portal (Hidden in Future MagLev Mode!) + 2×3 Selective-Vacuum Gang Head ===
   const gantryGroup = new THREE.Group();
+  const mechPortal = new THREE.Group();
   for (const gx of [-2.48, 2.42]) {
     const col = makeRoundedBox(0.16, 2.48, 0.22, 0.018, 2, mats.chassisDark);
     col.position.set(gx, 1.3, -0.82);
-    gantryGroup.add(col);
+    mechPortal.add(col);
   }
   const xBeam = makeRoundedBox(5.06, 0.24, 0.26, 0.02, 2, isM62 ? mats.chassisLight : mats.brushedAlum);
   xBeam.position.set(-0.03, 2.42, -0.8);
@@ -325,9 +342,28 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
   xRail.rotation.x = Math.PI / 2;
   const goldScale = makeBox(4.74, 0.022, 0.012, mats.gold);
   goldScale.position.set(-0.03, 2.4, -0.665);
-  gantryGroup.add(xBeam, beamAccent, xRail, goldScale);
+  mechPortal.add(xBeam, beamAccent, xRail, goldScale);
 
-  // STH-5800 linear-motor copper magnet track along sorting gantry
+  // [REMOVED: gantry_drive] Belt-stepper block + amber warning
+  const gantryRemovedGroup = new THREE.Group();
+  const stepperBlk = makeRoundedBox(0.42, 0.26, 0.3, 0.016, 2, mats.removedGrey);
+  stepperBlk.position.set(2.42, 2.42, -0.8);
+  const warnLed = makeCyl(0.055, 0.055, 0.14, 14, mats.ledAmber);
+  warnLed.position.set(2.42, 2.62, -0.8);
+  gantryRemovedGroup.add(stepperBlk, warnLed);
+  gantryRemovedGroup.visible = false;
+  mechPortal.add(gantryRemovedGroup);
+
+  // [AVAILABLE: gantry_drive] Glowing Emerald Coreless Linear-Motor Stator Track
+  const gantryAvailGroup = new THREE.Group();
+  const emTrack = makeBox(4.74, 0.09, 0.035, mats.availEmerald);
+  emTrack.position.set(-0.03, 2.4, -0.66);
+  const emStrip = makeBox(4.84, 0.03, 0.025, mats.availGlow);
+  emStrip.position.set(-0.03, 2.56, -0.68);
+  gantryAvailGroup.add(emTrack, emStrip);
+  gantryAvailGroup.visible = false;
+  mechPortal.add(gantryAvailGroup);
+
   if (!isM62) {
     const poleCount = 26;
     const poleGeo = new THREE.BoxGeometry(0.11, 0.07, 0.025);
@@ -339,10 +375,9 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
       copperInst.setMatrixAt(i, pDummy.matrix);
     }
     copperInst.instanceMatrix.needsUpdate = true;
-    gantryGroup.add(copperInst);
+    mechPortal.add(copperInst);
   }
 
-  // Articulated Ribbed U-Loop Cable Drag-Chain along sorting gantry!
   const dragChain = buildArticulatedDragChain({
     xMin: -2.4,
     xMax: 2.35,
@@ -353,27 +388,59 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
     linkCount: 30,
     mats,
   });
-  gantryGroup.add(dragChain.mesh);
+  mechPortal.add(dragChain.mesh);
+  gantryGroup.add(mechPortal);
 
   // Sorting X-Carriage + Y-Arm + Wide 2×3 Gang Sorting Head
   const sortCarriage = new THREE.Group();
+  const carriageArm = new THREE.Group();
   const cBlock = makeRoundedBox(0.58, 0.34, 0.32, 0.018, 2, mats.chassisDark);
   cBlock.position.set(0, 2.4, -0.66);
   const yRailArm = makeRoundedBox(0.42, 0.14, 1.46, 0.016, 2, isM62 ? mats.brandAccent : mats.brightAlum);
   yRailArm.position.set(0, 2.34, -0.04);
-  sortCarriage.add(cBlock, yRailArm);
+  carriageArm.add(cBlock, yRailArm);
+  sortCarriage.add(carriageArm);
 
   const gangHead = new THREE.Group();
   const headPlate = makeRoundedBox(0.68, 0.14, 1.18, 0.018, 2, mats.brushedAlum);
   headPlate.position.y = 2.02;
   gangHead.add(headPlate);
 
-  // Top-mounted 6-Channel SMC Solenoid Valve Bank with independent BIN-colored LED per channel!
+  // [FUTURE: gantry_drive] Hovering MagLev 3BIN Auto-Routing Shuttle Cap & Plasma Levitation Ring!
+  const magLevHeadPod = new THREE.Group();
+  const mlCap = makeRoundedBox(0.84, 0.16, 1.32, 0.026, 3, mats.futureViolet);
+  mlCap.position.y = 2.12;
+  const mlRing = makeRoundedBox(0.92, 0.045, 1.38, 0.02, 2, mats.futureCyan);
+  mlRing.position.y = 2.04;
+  const mlField = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 1.5), mats.futurePlasma);
+  mlField.rotation.x = -Math.PI / 2;
+  mlField.position.y = 1.96;
+  magLevHeadPod.add(mlCap, mlRing, mlField);
+  magLevHeadPod.visible = false;
+  gangHead.add(magLevHeadPod);
+
+  // Top-mounted 6-Channel SMC Solenoid Valve Bank
   const smcBank = buildSmcValveBank({ channels: 6, length: 1.06, axis: 'z', mats, initialLedHex: 0x38bdf8 });
   smcBank.group.position.set(0, 2.13, 0);
   gangHead.add(smcBank.group);
 
-  // 6 Independent Z-Plungers (each strokes down independently when dropping its BIN grade!)
+  // [REMOVED: vacuum_valve_sensor] Single bulky grey shared pressure switch
+  const vacRemovedSwitch = new THREE.Group();
+  const swBox = makeRoundedBox(0.32, 0.18, 0.34, 0.016, 2, mats.removedGrey);
+  swBox.position.y = 2.18;
+  const swRed = makeBox(0.24, 0.036, 0.08, mats.removedWarn);
+  swRed.position.set(0, 2.28, 0.12);
+  vacRemovedSwitch.add(swBox, swRed);
+  vacRemovedSwitch.visible = false;
+  gangHead.add(vacRemovedSwitch);
+
+  // [AVAILABLE: vacuum_valve_sensor] Glowing Emerald MEMS Pressure/Flow Bar
+  const vacAvailBar = makeBox(0.04, 0.045, 1.02, mats.availGlow);
+  vacAvailBar.position.set(0.11, 2.22, 0);
+  vacAvailBar.visible = false;
+  gangHead.add(vacAvailBar);
+
+  // 6 Independent Z-Plungers with 4-tier visual sleeves!
   const plungers = [];
   for (let i = 0; i < gangLayout.length; i++) {
     const item = gangLayout[i];
@@ -381,7 +448,6 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
     const px = (item.col - 0.5) * gangPitchX;
     const pz = (item.row - 1) * gangPitchZ;
 
-    // Static guide collar on head plate + pneumatic tube
     const collar = makeCyl(0.042, 0.042, 0.08, 14, mats.brass);
     collar.position.set(px, 1.94, pz);
     gangHead.add(collar);
@@ -402,7 +468,6 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
     );
     gangHead.add(hose);
 
-    // Independently stroked Z-plunger assembly!
     const pGroup = new THREE.Group();
     pGroup.position.set(px, 0, pz);
 
@@ -417,6 +482,29 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
       axis: 'y',
     });
     spring.position.y = 1.72;
+
+    // [REMOVED: nozzle_z_pitch] Chunky grey pneumatic cylinder
+    const pneumSleeve = makeCyl(0.056, 0.056, 0.34, 12, mats.removedGrey);
+    pneumSleeve.position.y = 1.72;
+    pneumSleeve.visible = false;
+
+    // [AVAILABLE: nozzle_z_pitch] Emerald VCM coil
+    const vcmCoil = makeCyl(0.048, 0.048, 0.24, 16, mats.availEmerald);
+    vcmCoil.position.y = 1.72;
+    vcmCoil.visible = false;
+
+    // [FUTURE: nozzle_z_pitch] Violet µN smart piezo nozzle
+    const piezoStack = makeCyl(0.042, 0.036, 0.3, 16, mats.futureViolet);
+    piezoStack.position.y = 1.68;
+    piezoStack.visible = false;
+
+    // [FUTURE: vacuum_valve_sensor] Glowing 0.4ms nozzle-tip piezo micro-valve collar!
+    const piezoValveMat = makeEmissiveMat(0x22d3ee, 1.8);
+    const piezoValveCollar = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.013, 8, 18), piezoValveMat);
+    piezoValveCollar.rotation.x = Math.PI / 2;
+    piezoValveCollar.position.y = 1.38;
+    piezoValveCollar.visible = false;
+
     const suctionCup = makeCyl(0.018, 0.042, 0.072, 14, mats.vacuumTip);
     suctionCup.position.y = 1.32;
 
@@ -438,12 +526,19 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
     carriedChip.position.y = 1.24;
     carriedChip.visible = false;
 
-    pGroup.add(shaft, spring, suctionCup, ledRing, carriedChip);
+    pGroup.add(shaft, spring, pneumSleeve, vcmCoil, piezoStack, piezoValveCollar, suctionCup, ledRing, carriedChip);
     gangHead.add(pGroup);
 
     plungers.push({
       group: pGroup,
       chip: carriedChip,
+      spring,
+      pneumSleeve,
+      vcmCoil,
+      piezoStack,
+      piezoValveCollar,
+      piezoValveMat,
+      hose,
       ringMat,
       smcLedMat: smcBank.ledMats[i],
       binIdx: item.binIdx,
@@ -475,32 +570,47 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
       position: [-0.45, 2.68, 5.15],
       target: [-0.14, 1.08, 0.0],
     },
-    update(dt, { playing, speed, explodeFactor }) {
+    update(dt, { playing, speed, explodeFactor, tiers = {} }) {
+      const gantryTier = tiers.gantry_drive || 'baseline';
+      const nozzleTier = tiers.nozzle_z_pitch || 'baseline';
+      const vacTier = tiers.vacuum_valve_sensor || 'baseline';
+      const rfidTier = tiers.traceability_rfid_2d || 'baseline';
+
+      const isMagLev = gantryTier === 'future';
+      mechPortal.visible = !isMagLev;
+      carriageArm.visible = !isMagLev;
+      magLevDeck.visible = isMagLev;
+      magLevHeadPod.visible = isMagLev;
+      gantryRemovedGroup.visible = gantryTier === 'removed';
+      gantryAvailGroup.visible = gantryTier === 'available';
+
+      smcBank.group.visible = vacTier === 'baseline' || vacTier === 'available';
+      vacRemovedSwitch.visible = vacTier === 'removed';
+      vacAvailBar.visible = vacTier === 'available';
+
+      for (const a of rfidAvailArches) a.visible = rfidTier === 'available';
+      for (const r of rfidFutureReticles) {
+        r.visible = rfidTier === 'future';
+        if (r.visible) r.rotation.y = localPhase * Math.PI * 6;
+      }
+
+      const motionScale = gantryTier === 'removed' ? 0.72 : isMagLev ? 1.25 : 1.0;
       if (playing) {
         const s = Math.min(speed, 4);
-        localPhase = (localPhase + dt * 0.11 * s) % 1;
+        localPhase = (localPhase + dt * 0.11 * motionScale * s) % 1;
         curtainPhase = (curtainPhase + dt * 1.4 * s) % 1;
       }
 
-      // Animate cool N2 air-curtain shimmer flowing downward at DESOAK exit portal
       curtainMat.opacity = 0.18 + Math.sin(curtainPhase * Math.PI * 2) * 0.06;
       for (let i = 0; i < curtainStreaks.length; i++) {
         const f = (curtainPhase + i * 0.17) % 1;
         curtainStreaks[i].position.y = 1.38 - f * 0.78;
       }
 
-      // Full 6-Plunger Selective-Vacuum Sorting Choreography:
-      // 0.00 - 0.18: All 6 plungers drop together at RIGHT DESOAK Test Tray -> vacuum-pick all 6 mixed-BIN chips!
-      // 0.18 - 0.32: Transit across Bottom-Up Presence Vision + Buffer (FOV cone flashes!) -> arrive at BIN1 PASS
-      // 0.32 - 0.48: Selective Drop @ BIN1 PASS (-0.24): ONLY 3 Green PASS plungers drop & release!
-      // 0.48 - 0.66: Move to BIN2 RETEST (-1.14) -> ONLY 2 Amber RETEST plungers drop & release!
-      // 0.66 - 0.84: Move to BIN3 FAIL (-2.04) -> ONLY 1 Red FAIL plunger drops & releases!
-      // 0.84 - 1.00: High-speed return to RIGHT DESOAK Test Tray!
-
       let curX = srcX;
       let latchOpen = 0;
       let visionFlash = false;
-      const plungerDrops = [0, 0, 0]; // per BIN index (0=PASS, 1=RETEST, 2=FAIL)
+      const plungerDrops = [0, 0, 0];
       const binReleased = [false, false, false];
       let pickedFromSource = false;
       let stepIndex = 0;
@@ -527,7 +637,9 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
         pickedFromSource = true;
         visionFlash = curX > 0.15 && curX < 1.02;
         stepIndex = 1;
-        statusLabel = visionFlash
+        statusLabel = isMagLev
+          ? '2. 6-DOF 자기부상 호버 3BIN 자동 경로 라우팅'
+          : visionFlash
           ? '2. 하부 존재 비전 스캔 통과 · BIN별 노즐 매핑 확인'
           : '3. BIN1 PASS 최단 동선 고속 이송';
       } else if (localPhase < 0.48) {
@@ -535,7 +647,7 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
         pickedFromSource = true;
         const down = smoothstep(0.32, 0.38, localPhase);
         const up = smoothstep(0.42, 0.48, localPhase);
-        plungerDrops[0] = down * (1 - up) * 0.52; // ONLY PASS plungers drop!
+        plungerDrops[0] = down * (1 - up) * 0.52;
         binReleased[0] = localPhase >= 0.4;
         stepIndex = 2;
         statusLabel = '3. 선택 진공 해제 — BIN1 PASS 3개 노즐만 독립 하강 적재';
@@ -546,7 +658,7 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
         binReleased[0] = true;
         const down = smoothstep(0.55, 0.6, localPhase);
         const up = smoothstep(0.62, 0.66, localPhase);
-        plungerDrops[1] = down * (1 - up) * 0.52; // ONLY RETEST plungers drop!
+        plungerDrops[1] = down * (1 - up) * 0.52;
         binReleased[1] = localPhase >= 0.61;
         stepIndex = 2;
         statusLabel = '3. 선택 진공 해제 — BIN2 RETEST 2개 노즐만 독립 하강 적재';
@@ -558,7 +670,7 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
         binReleased[1] = true;
         const down = smoothstep(0.73, 0.78, localPhase);
         const up = smoothstep(0.8, 0.84, localPhase);
-        plungerDrops[2] = down * (1 - up) * 0.52; // ONLY FAIL plunger drops!
+        plungerDrops[2] = down * (1 - up) * 0.52;
         binReleased[2] = localPhase >= 0.79;
         stepIndex = 2;
         statusLabel = '3. 선택 진공 해제 — BIN3 FAIL 1개 노즐만 독립 하강 격리';
@@ -574,25 +686,29 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
       }
 
       sortCarriage.position.x = curX;
-      dragChain.update(curX);
+      gangHead.position.y = isMagLev ? Math.sin(localPhase * Math.PI * 12) * 0.032 : 0;
+      if (!isMagLev) dragChain.update(curX);
 
-      // Buffer shuttle subtle reciprocating slide
       bufShuttle.position.x = bufVisX + Math.sin(localPhase * Math.PI * 4) * 0.08;
       bufPad.position.x = bufShuttle.position.x;
 
-      // Bottom-Up Presence Vision flashes bright cyan as gang head flies over it!
       visRingMat.emissiveIntensity = visionFlash ? 2.5 : 0.65;
       visConeMat.opacity = visionFlash ? 0.34 : 0.08;
 
-      // Latch Opener & latches animate on pick
       openerPins.position.y = latchOpen * 0.13;
       for (const lp of latches) lp.rotation.z = latchOpen * 0.65;
 
-      // Update each of the 6 independent plungers, carried chips, and per-channel BIN SMC valve LEDs!
       for (const p of plungers) {
         const held = pickedFromSource && !binReleased[p.binIdx];
         p.group.position.y = -plungerDrops[p.binIdx];
         p.chip.visible = held;
+
+        p.spring.visible = nozzleTier === 'baseline';
+        p.pneumSleeve.visible = nozzleTier === 'removed';
+        p.vcmCoil.visible = nozzleTier === 'available';
+        p.piezoStack.visible = nozzleTier === 'future';
+        p.piezoValveCollar.visible = vacTier === 'future';
+        p.hose.visible = vacTier !== 'future' && !isMagLev;
 
         if (held) {
           p.ringMat.color.setHex(p.binMeta.hex);
@@ -601,6 +717,9 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
           p.smcLedMat.color.setHex(p.binMeta.hex);
           p.smcLedMat.emissive.setHex(p.binMeta.hex);
           p.smcLedMat.emissiveIntensity = 2.0;
+          p.piezoValveMat.color.setHex(p.binMeta.hex);
+          p.piezoValveMat.emissive.setHex(p.binMeta.hex);
+          p.piezoValveMat.emissiveIntensity = 2.3;
         } else {
           p.ringMat.color.setHex(0x334155);
           p.ringMat.emissive.setHex(0x0f172a);
@@ -608,15 +727,16 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
           p.smcLedMat.color.setHex(0x334155);
           p.smcLedMat.emissive.setHex(0x0f172a);
           p.smcLedMat.emissiveIntensity = 0.15;
+          p.piezoValveMat.color.setHex(0x22d3ee);
+          p.piezoValveMat.emissive.setHex(0x22d3ee);
+          p.piezoValveMat.emissiveIntensity = 0.45;
         }
       }
 
-      // Source chips visible until picked
       for (const sc of sourceChips) {
         sc.mesh.visible = !pickedFromSource;
       }
 
-      // Reveal sorted BIN chips in each bay as that BIN grade is selectively released!
       const batchCounts = [binReleased[0] ? 3 : 0, binReleased[1] ? 2 : 0, binReleased[2] ? 1 : 0];
       for (let b = 0; b < binBays.length; b++) {
         const bay = binBays[b];
@@ -631,10 +751,15 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
 
       applyExplodeFactor(root, explodeFactor);
 
+      const driveTag = isMagLev
+        ? 'MagLev 호버 3BIN'
+        : vacTier === 'future'
+        ? '0.4ms 피에조 밸브'
+        : '6-노즐 선택 진공';
       return {
         stepIndex,
         statusLabel,
-        telemetry: `6-노즐 선택 진공 · PASS ${batchCounts[0]}/3 · RT ${batchCounts[1]}/2 · FAIL ${batchCounts[2]}/1`,
+        telemetry: `${driveTag} · PASS ${batchCounts[0]}/3 · RT ${batchCounts[1]}/2 · FAIL ${batchCounts[2]}/1`,
       };
     },
     dispose() {

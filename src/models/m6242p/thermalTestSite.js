@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {
+  M6242P_TEST_TRAY_DIMS,
   build512PTestTray,
   createAirflowStream,
   buildBlowerImpeller,
@@ -7,6 +8,7 @@ import {
   stageProgress,
   pingPongSmooth,
 } from './geometryUtils.js';
+import { getM6242PTiers, getTier, resolveUpgradeMaterials } from './upgradeKit.js';
 
 /**
  * Builds the 4 rear-upper Thermal & High-Parallel 512P Contact Chamber subsystems:
@@ -97,15 +99,13 @@ export function buildSoakChamber(sharedMaterials) {
     }
   }
 
-  // 3 prominent high-contrast metallic 512P test trays stepping cleanly through the 8-tier thermal soak rack
+  // 3 prominent high-contrast metallic 512P test trays (unified M6242P_TEST_TRAY_DIMS!)
   const soakTrays = [];
   const soakSlots = [1, 3, 5];
   for (let i = 0; i < soakSlots.length; i++) {
     const slot = soakSlots[i];
     const tray = build512PTestTray(sharedMaterials, {
-      width: 0.58,
-      depth: 0.38,
-      height: 0.028,
+      ...M6242P_TEST_TRAY_DIMS,
       cols: 16,
       rows: 8,
       populated: true,
@@ -167,6 +167,106 @@ export function buildSoakChamber(sharedMaterials) {
   ownedMaterials.push(airflow.mat);
   group.add(airflow.mesh);
 
+  // ---------------------------------------------------------------------------
+  // 4-Tier Upgrade Hardware for Soak Chamber (`thermal_sensor_atc` & `dewpoint_n2_purge`)
+  // ---------------------------------------------------------------------------
+  const up = resolveUpgradeMaterials(sharedMaterials);
+
+  // `thermal_sensor_atc === 'removed'`: Coarse red/orange thermal gradient warning bar
+  const removedThermBarMat = helpers.createLedMaterial(0xf97316, 1.5);
+  ownedMaterials.push(removedThermBarMat);
+  const removedThermBar = helpers.makeBox(0.86, 0.028, 0.018, removedThermBarMat);
+  removedThermBar.position.set(cx, 1.94, 0.028);
+  removedThermBar.visible = false;
+  group.add(removedThermBar);
+
+  // `thermal_sensor_atc === 'available'`: IR Pyrometer Pod + Emerald Thermal Target Laser Dot
+  const availIrGroup = new THREE.Group();
+  availIrGroup.visible = false;
+  const irPod = helpers.makeCyl(0.028, 0.022, 0.075, 14, up.availableEmerald);
+  irPod.rotation.x = Math.PI / 2;
+  irPod.position.set(cx, 1.84, -0.02);
+  availIrGroup.add(irPod);
+  const irLaserDot = new THREE.Mesh(
+    new THREE.SphereGeometry(0.016, 12, 12),
+    helpers.createLedMaterial(0x10b981, 2.2)
+  );
+  ownedMaterials.push(irLaserDot.material);
+  irLaserDot.position.set(cx + 0.04, 1.50, cz + 0.04);
+  availIrGroup.add(irLaserDot);
+  group.add(availIrGroup);
+
+  // `thermal_sensor_atc === 'future'`: Stacked Copper/Violet TEC Micro-Channel Cold-Plates
+  // + Glowing Cyan 2-Phase Micro-Coolant Manifolds + Overhead NIR Laser Thermal-Boost Pods!
+  const futureTecGroup = new THREE.Group();
+  futureTecGroup.visible = false;
+  for (let i = 0; i < 3; i++) {
+    const ty = 1.18 + i * 0.22;
+    const copperPlate = helpers.makeRoundedBox(0.64, 0.022, 0.42, 0.004, 2, up.tecCopper);
+    copperPlate.position.set(cx + 0.04, ty, cz + 0.04);
+    futureTecGroup.add(copperPlate);
+
+    const peltierLayer = helpers.makeBox(0.58, 0.014, 0.36, up.piezoViolet);
+    peltierLayer.position.set(cx + 0.04, ty + 0.016, cz + 0.04);
+    futureTecGroup.add(peltierLayer);
+  }
+  // Glowing Cyan 2-Phase Micro-Coolant Manifolds
+  const coolantPipeMat = helpers.createLedMaterial(0x22d3ee, 1.5);
+  ownedMaterials.push(coolantPipeMat);
+  for (const dz of [-0.62, -0.26]) {
+    const mPipe = helpers.makePipe(
+      [
+        [-1.72, 1.05, dz],
+        [-1.66, 1.44, dz],
+        [-1.68, 1.86, dz],
+      ],
+      0.015,
+      coolantPipeMat,
+      14
+    );
+    futureTecGroup.add(mPipe);
+  }
+  // Overhead NIR Laser Thermal-Boost Emitter Array
+  const nirBeams = [];
+  for (const dx of [-0.18, 0.18]) {
+    const emitter = helpers.makeCyl(0.026, 0.020, 0.052, 12, up.piezoViolet);
+    emitter.position.set(cx + dx, 1.92, cz);
+    futureTecGroup.add(emitter);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.036, 0.72, 10, 1, true), up.laserViolet);
+    beam.position.set(cx + dx, 1.54, cz);
+    futureTecGroup.add(beam);
+    nirBeams.push(beam);
+  }
+  group.add(futureTecGroup);
+
+  // `dewpoint_n2_purge === 'available'`: Emerald-Cyan PID N2 Air Curtain Nozzle Bar on Soak Portal
+  const availN2Bar = helpers.makeRoundedBox(0.84, 0.022, 0.024, 0.004, 2, up.availableGlow);
+  availN2Bar.position.set(cx, 1.88, 0.012);
+  availN2Bar.visible = false;
+  group.add(availN2Bar);
+
+  // `dewpoint_n2_purge === 'future'`: TDLAS Optical Posts + Shimmering Violet-Cyan Air-Lock Veil
+  const futureTdlasGroup = new THREE.Group();
+  futureTdlasGroup.visible = false;
+  for (const sx of [-1.74, -0.86]) {
+    const post = helpers.makeCyl(0.018, 0.018, 0.84, 12, up.piezoViolet);
+    post.position.set(sx, 1.44, 0.022);
+    futureTdlasGroup.add(post);
+  }
+  const soakVeilMat = new THREE.MeshBasicMaterial({
+    color: 0x22d3ee,
+    transparent: true,
+    opacity: 0.24,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  ownedMaterials.push(soakVeilMat);
+  const soakVeil = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.84), soakVeilMat);
+  soakVeil.position.set(cx, 1.445, 0.022);
+  futureTdlasGroup.add(soakVeil);
+  group.add(futureTdlasGroup);
+
   return {
     id: 'soak-chamber',
     object3D: group,
@@ -174,9 +274,34 @@ export function buildSoakChamber(sharedMaterials) {
       const temp = simState?.temperature ?? 85;
       const phase = simState?.cyclePhase ?? 0;
       const emo = simState?.emoStop ?? false;
+      const tiers = getM6242PTiers(simState);
+      const thermTier = getTier(tiers, 'thermal_sensor_atc');
+      const dewTier = getTier(tiers, 'dewpoint_n2_purge');
 
       helpers.getThermalColor(temp, _tmpColor);
       const intensity = helpers.getThermalIntensity(temp);
+
+      // Toggle `thermal_sensor_atc` & `dewpoint_n2_purge` 4-tier visuals
+      const isFutureTherm = thermTier === 'future';
+      backWall.visible = !isFutureTherm;
+      leftWall.visible = !isFutureTherm;
+      removedThermBar.visible = thermTier === 'removed';
+      availIrGroup.visible = thermTier === 'available';
+      futureTecGroup.visible = isFutureTherm;
+      availN2Bar.visible = dewTier === 'available';
+      futureTdlasGroup.visible = !emo && dewTier === 'future';
+
+      if (thermTier === 'removed' && removedThermBar.material) {
+        removedThermBar.material.emissiveIntensity = 0.8 + 0.9 * Math.abs(Math.sin(elapsed * 6));
+      } else if (thermTier === 'future') {
+        for (let i = 0; i < nirBeams.length; i++) {
+          nirBeams[i].visible = !emo;
+        }
+      }
+      if (dewTier === 'future' && soakVeil.material) {
+        soakVeil.material.color.setHex(Math.sin(elapsed * 4.5) > 0 ? 0x22d3ee : 0xa855f7);
+        soakVeil.material.opacity = 0.16 + 0.14 * Math.abs(Math.sin(elapsed * 5));
+      }
 
       // Update thermal coils smoothly with temperature even when paused
       for (const cm of coilMeshes) {
@@ -184,7 +309,7 @@ export function buildSoakChamber(sharedMaterials) {
         if (!m) continue;
         m.color.copy(_tmpColor);
         m.emissive.copy(_tmpColor);
-        m.emissiveIntensity = emo ? 0.12 : 0.35 + intensity * 1.15;
+        m.emissiveIntensity = emo ? 0.12 : (thermTier === 'removed' ? 0.2 : 0.35 + intensity * 1.15);
       }
 
       // Blower impellers spin continuously unless EMO stopped
@@ -205,6 +330,7 @@ export function buildSoakChamber(sharedMaterials) {
       airflow.update(dt, elapsed, _tmpColor, intensity, !emo);
     },
     dispose() {
+      up.dispose();
       for (const st of soakTrays) st.tray.dispose();
       for (const m of ownedMaterials) m.dispose();
     },
@@ -274,19 +400,19 @@ export function buildTestSiteContact(sharedMaterials) {
   });
   ownedMaterials.push(loadBoardMat);
 
-  // Hi-Fix PCB Substrate (seated on base flange at Y = 0.98)
-  const hiFixBoard = helpers.makeRoundedBox(0.94, 0.032, 0.62, 0.006, 2, sharedMaterials.pcbDark);
+  // Hi-Fix PCB Substrate matched cleanly to unified 512P Test Tray dims (`M6242P_TEST_TRAY_DIMS`)
+  const hiFixBoard = helpers.makeRoundedBox(0.68, 0.032, 0.46, 0.006, 2, sharedMaterials.pcbDark);
   hiFixBoard.position.set(0, 0.975, cz);
   group.add(hiFixBoard);
 
-  const hiFixTopFace = new THREE.Mesh(new THREE.PlaneGeometry(0.90, 0.58), loadBoardMat);
+  const hiFixTopFace = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.42), loadBoardMat);
   hiFixTopFace.rotation.x = -Math.PI / 2;
   hiFixTopFace.position.set(0, 0.992, cz);
   group.add(hiFixTopFace);
 
   // 4 Chrome Hard-Docking Guide Pins around Hi-Fix Socket Array
-  for (const dx of [-0.42, 0.42]) {
-    for (const dz of [-0.26, 0.26]) {
+  for (const dx of [-0.29, 0.29]) {
+    for (const dz of [-0.19, 0.19]) {
       const pin = helpers.makeCyl(0.014, 0.016, 0.14, 14, sharedMaterials.polishedChrome);
       pin.position.set(dx, 1.06, cz + dz);
       group.add(pin);
@@ -297,12 +423,12 @@ export function buildTestSiteContact(sharedMaterials) {
     }
   }
 
-  // 512P Precision Socket Matrix (16 rows × 32 cols = 512 sockets in 1 InstancedMesh!)
+  // 512P Precision Socket Matrix (16 rows × 32 cols = 512 sockets matched to unified 0.50m×0.32m tray!)
   const cols = 32;
   const rows = 16;
   const totalSites = cols * rows;
-  const arrW = 0.72;
-  const arrD = 0.44;
+  const arrW = 0.44;
+  const arrD = 0.26;
   const stepX = arrW / cols;
   const stepZ = arrD / rows;
   const startX = -arrW * 0.5 + stepX * 0.5;
@@ -358,11 +484,9 @@ export function buildTestSiteContact(sharedMaterials) {
   group.add(socketMesh);
   group.add(pulseMesh);
 
-  // Active high-contrast metallic 512P Carrier Test Tray seated inside Contact Chamber
+  // Active high-contrast metallic 512P Carrier Test Tray (unified M6242P_TEST_TRAY_DIMS — zero size morph!)
   const siteTray = build512PTestTray(sharedMaterials, {
-    width: 0.78,
-    depth: 0.50,
-    height: 0.028,
+    ...M6242P_TEST_TRAY_DIMS,
     cols: 16,
     rows: 8,
     populated: true,
@@ -380,6 +504,134 @@ export function buildTestSiteContact(sharedMaterials) {
   chamberGlowBar.position.set(0, 1.48, -0.84);
   group.add(chamberGlowBar);
 
+  // ---------------------------------------------------------------------------
+  // 4-Tier Upgrade Hardware for Test Site Contact:
+  //   - `pusher_press_loadcell === 'future'`: Animated 0.3s UV Cyan-Violet Laser Socket Self-Cleaning Sweep Bar!
+  //   - `thermal_sensor_atc`: removed warning / available IR pyrometer + ATC / future TEC + 2-phase + NIR array
+  //   - `dewpoint_n2_purge`: removed cryo frost warning / available PID N2 nozzles / future TDLAS air-lock veil
+  // ---------------------------------------------------------------------------
+  const up = resolveUpgradeMaterials(sharedMaterials);
+
+  // 1. UV Cyan-Violet Laser Socket Self-Cleaning Sweep Bar (`pusher_press_loadcell === 'future'`)
+  const uvCleanGroup = new THREE.Group();
+  uvCleanGroup.visible = false;
+  const uvSweepBar = helpers.makeRoundedBox(0.032, 0.022, 0.56, 0.004, 2, up.piezoViolet);
+  uvSweepBar.position.set(0, 1.072, cz);
+  uvCleanGroup.add(uvSweepBar);
+  const uvBeamMat = new THREE.MeshBasicMaterial({
+    color: 0x22d3ee,
+    transparent: true,
+    opacity: 0.58,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  ownedMaterials.push(uvBeamMat);
+  const uvBeamPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.068), uvBeamMat);
+  uvBeamPlane.rotation.y = Math.PI / 2;
+  uvBeamPlane.position.set(0, 1.038, cz);
+  uvCleanGroup.add(uvBeamPlane);
+  group.add(uvCleanGroup);
+
+  // 2. `thermal_sensor_atc` Test-Site Sub-Groups
+  const removedSiteWarnMat = helpers.createLedMaterial(0xf97316, 1.6);
+  ownedMaterials.push(removedSiteWarnMat);
+  const removedSiteWarn = helpers.makeBox(1.24, 0.024, 0.016, removedSiteWarnMat);
+  removedSiteWarn.position.set(0, 1.47, 0.022);
+  removedSiteWarn.visible = false;
+  group.add(removedSiteWarn);
+
+  const availAtcGroup = new THREE.Group();
+  availAtcGroup.visible = false;
+  for (const sx of [-0.46, 0.46]) {
+    const irHead = helpers.makeCyl(0.024, 0.018, 0.068, 12, up.availableEmerald);
+    irHead.position.set(sx, 1.46, cz);
+    availAtcGroup.add(irHead);
+    const finManifold = helpers.makeRoundedBox(0.14, 0.08, 0.44, 0.006, 2, up.availableEmerald);
+    finManifold.position.set(sx * 1.28, 1.18, cz);
+    availAtcGroup.add(finManifold);
+  }
+  group.add(availAtcGroup);
+
+  const futureSiteTecGroup = new THREE.Group();
+  futureSiteTecGroup.visible = false;
+  // Copper/Violet Multi-Stage TEC Cold-Plate Collar around 512P Hi-Fix Socket Bed
+  const tecCollar = helpers.makeRoundedBox(1.06, 0.036, 0.72, 0.006, 2, up.tecCopper);
+  tecCollar.position.set(0, 0.96, cz);
+  futureSiteTecGroup.add(tecCollar);
+  for (const sx of [-0.52, 0.52]) {
+    const tecStack = helpers.makeRoundedBox(0.08, 0.09, 0.62, 0.006, 2, up.piezoViolet);
+    tecStack.position.set(sx, 1.01, cz);
+    futureSiteTecGroup.add(tecStack);
+  }
+  const siteCoolantMat = helpers.createLedMaterial(0x22d3ee, 1.6);
+  ownedMaterials.push(siteCoolantMat);
+  for (const dz of [-0.74, -0.16]) {
+    const cPipe = helpers.makePipe(
+      [
+        [-0.64, 0.98, dz],
+        [0.0, 0.96, dz],
+        [0.64, 0.98, dz],
+      ],
+      0.013,
+      siteCoolantMat,
+      14
+    );
+    futureSiteTecGroup.add(cPipe);
+  }
+  // Overhead NIR Laser Thermal-Boost Emitter Array right over 512P Contact Bed
+  for (const ex of [-0.28, 0.0, 0.28]) {
+    const pod = helpers.makeCyl(0.024, 0.018, 0.044, 12, up.piezoViolet);
+    pod.position.set(ex, 1.48, cz);
+    futureSiteTecGroup.add(pod);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.038, 0.34, 10, 1, true), up.laserViolet);
+    beam.position.set(ex, 1.30, cz);
+    futureSiteTecGroup.add(beam);
+  }
+  group.add(futureSiteTecGroup);
+
+  // 3. `dewpoint_n2_purge` Sub-Groups on Test Site
+  const frostWarnMat = new THREE.MeshBasicMaterial({
+    color: 0xbae6fd,
+    transparent: true,
+    opacity: 0.45,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  ownedMaterials.push(frostWarnMat);
+  const removedFrostWarn = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.46, 24), frostWarnMat);
+  removedFrostWarn.rotation.x = -Math.PI / 2;
+  removedFrostWarn.position.set(0, 1.028, cz);
+  removedFrostWarn.visible = false;
+  group.add(removedFrostWarn);
+
+  const availSiteN2Bar = helpers.makeRoundedBox(1.30, 0.020, 0.022, 0.004, 2, up.availableGlow);
+  availSiteN2Bar.position.set(0, 1.46, 0.016);
+  availSiteN2Bar.visible = false;
+  group.add(availSiteN2Bar);
+
+  const futureSiteTdlasGroup = new THREE.Group();
+  futureSiteTdlasGroup.visible = false;
+  for (const sx of [-0.66, 0.66]) {
+    const post = helpers.makeCyl(0.016, 0.016, 0.46, 12, up.piezoViolet);
+    post.position.set(sx, 1.22, 0.018);
+    futureSiteTdlasGroup.add(post);
+  }
+  const siteVeilMat = new THREE.MeshBasicMaterial({
+    color: 0xa855f7,
+    transparent: true,
+    opacity: 0.22,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  ownedMaterials.push(siteVeilMat);
+  const siteVeil = new THREE.Mesh(new THREE.PlaneGeometry(1.32, 0.46), siteVeilMat);
+  siteVeil.position.set(0, 1.22, 0.018);
+  futureSiteTdlasGroup.add(siteVeil);
+  group.add(futureSiteTdlasGroup);
+
   return {
     id: 'test-site-contact',
     object3D: group,
@@ -389,6 +641,10 @@ export function buildTestSiteContact(sharedMaterials) {
       const docked = simState?.docked ?? true;
       const emo = simState?.emoStop ?? false;
       const temp = simState?.temperature ?? 85;
+      const tiers = getM6242PTiers(simState);
+      const pusherTier = getTier(tiers, 'pusher_press_loadcell');
+      const thermTier = getTier(tiers, 'thermal_sensor_atc');
+      const dewTier = getTier(tiers, 'dewpoint_n2_purge');
 
       // Thermal glow strip responds continuously to temperature
       helpers.getThermalColor(temp, _tmpColor);
@@ -405,12 +661,44 @@ export function buildTestSiteContact(sharedMaterials) {
       const indexOut = smoothstep(0.68, 0.75, phase);
       const traySlideX = -0.18 * (1 - indexIn) + 0.18 * indexOut;
 
-      // Press engagement matches Pusher Match Kit plunge (when docked!)
       const pressDown = docked
         ? smoothstep(0.51, 0.56, phase) * (1 - smoothstep(0.66, 0.70, phase))
         : 0;
       siteTray.group.position.set(traySlideX, THREE.MathUtils.lerp(1.16, 1.036, pressDown), cz);
       siteTray.setThermalTint(_tmpColor, emo ? 0.1 : tInt);
+
+      // 1. Animated 0.3s UV Cyan-Violet Laser Socket Self-Cleaning Sweep Bar between contacts!
+      const showUvClean = !emo && pusherTier === 'future' && pressDown < 0.25;
+      uvCleanGroup.visible = showUvClean;
+      if (showUvClean) {
+        const sweepX = Math.sin(elapsed * 9.5) * 0.36;
+        uvSweepBar.position.x = sweepX;
+        uvBeamPlane.position.x = sweepX;
+        if (uvBeamPlane.material) {
+          uvBeamPlane.material.color.setHex(Math.sin(elapsed * 18) > 0 ? 0x22d3ee : 0xa855f7);
+          uvBeamPlane.material.opacity = 0.42 + 0.26 * Math.abs(Math.sin(elapsed * 16));
+        }
+      }
+
+      // 2. `thermal_sensor_atc` Test-Site Tier Toggle
+      rearBulkhead.visible = thermTier !== 'future';
+      removedSiteWarn.visible = thermTier === 'removed';
+      availAtcGroup.visible = thermTier === 'available';
+      futureSiteTecGroup.visible = thermTier === 'future';
+
+      // 3. `dewpoint_n2_purge` Test-Site Tier Toggle
+      const showFrostWarn = dewTier === 'removed' && temp < 0;
+      removedFrostWarn.visible = showFrostWarn;
+      if (showFrostWarn && removedFrostWarn.material) {
+        removedFrostWarn.material.color.setHex(Math.sin(elapsed * 5) > 0 ? 0xbae6fd : 0xef4444);
+        removedFrostWarn.material.opacity = 0.28 + 0.25 * Math.abs(Math.sin(elapsed * 5));
+      }
+      availSiteN2Bar.visible = dewTier === 'available';
+      futureSiteTdlasGroup.visible = !emo && dewTier === 'future';
+      if (dewTier === 'future' && siteVeil.material) {
+        siteVeil.material.color.setHex(Math.sin(elapsed * 4.8) > 0 ? 0x22d3ee : 0xa855f7);
+        siteVeil.material.opacity = 0.14 + 0.12 * Math.abs(Math.sin(elapsed * 5.2));
+      }
 
       // 512P Electrical Test Signal Pulse during Stage 6 (`activeStage === 5`)
       const isTesting = !emo && docked && (activeStage === 5 || (phase >= 0.56 && phase <= 0.68));
@@ -443,6 +731,7 @@ export function buildTestSiteContact(sharedMaterials) {
       }
     },
     dispose() {
+      up.dispose();
       siteTray.dispose();
       for (const tex of ownedTextures) tex.dispose();
       for (const m of ownedMaterials) m.dispose();
@@ -460,31 +749,45 @@ export function buildPusherMatchKit(sharedMaterials) {
 
   // Bounds: X: -0.66..+0.66, Y: 1.56..2.06, Z: -0.84..-0.04
   const cz = -0.44;
+  const up = resolveUpgradeMaterials(sharedMaterials);
+  const ownedMaterials = [];
 
   // Heavy fixed upper press bridge yoke (300..500 kgf twin-column reaction frame)
   const topYoke = helpers.makeRoundedBox(1.28, 0.095, 0.76, 0.014, 3, sharedMaterials.advantestTrimCharcoal);
   topYoke.position.set(0, 1.99, cz);
   group.add(topYoke);
 
-  // Twin high-force servo/pneumatic cylinders mounted on top yoke with crimson collars
+  // Twin high-force servo/pneumatic cylinders mounted on top yoke with crimson collars (hidden on 'removed')
+  const oemServoCylsGroup = new THREE.Group();
   for (const sx of [-0.34, 0.34]) {
     const cylHousing = helpers.makeCyl(0.115, 0.115, 0.22, 24, sharedMaterials.structuralCharcoal);
     cylHousing.position.set(sx, 1.84, cz);
-    group.add(cylHousing);
+    oemServoCylsGroup.add(cylHousing);
 
     const crimsonCollar = helpers.makeCyl(0.122, 0.122, 0.032, 24, sharedMaterials.advantestCrimson);
     crimsonCollar.position.set(sx, 1.91, cz);
-    group.add(crimsonCollar);
+    oemServoCylsGroup.add(crimsonCollar);
 
     const servoCap = helpers.makeCyl(0.088, 0.095, 0.06, 20, sharedMaterials.brushedAluminum);
     servoCap.position.set(sx, 2.025, cz);
-    group.add(servoCap);
+    oemServoCylsGroup.add(servoCap);
 
-    // Extending twin press piston rods
     const piston = helpers.makeCyl(0.042, 0.042, 0.26, 18, sharedMaterials.polishedChrome);
     piston.position.set(sx, 1.71, cz);
-    group.add(piston);
+    oemServoCylsGroup.add(piston);
   }
+  group.add(oemServoCylsGroup);
+
+  // `pusher_press_loadcell === 'removed'`: Plain Grey Pneumatic Press Cylinder + Red Uneven-Force Bar
+  const removedPressGroup = new THREE.Group();
+  removedPressGroup.visible = false;
+  const plainCyl = helpers.makeCyl(0.135, 0.135, 0.26, 18, up.removedSteel);
+  plainCyl.position.set(0, 1.84, cz);
+  removedPressGroup.add(plainCyl);
+  const plainRod = helpers.makeCyl(0.045, 0.045, 0.24, 14, up.removedSteel);
+  plainRod.position.set(0, 1.70, cz);
+  removedPressGroup.add(plainRod);
+  group.add(removedPressGroup);
 
   // 4 Fixed Corner Chrome Linear Guide Shafts + Bronze Bushings
   for (const dx of [-0.56, 0.56]) {
@@ -498,6 +801,22 @@ export function buildPusherMatchKit(sharedMaterials) {
       group.add(bushing);
     }
   }
+
+  // `pusher_press_loadcell === 'available'`: 4-Corner Glowing Emerald 10kHz Piezo Load-Cell Columns
+  const availableLoadcellGroup = new THREE.Group();
+  availableLoadcellGroup.visible = false;
+  const lcLedMeshes = [];
+  for (const dx of [-0.56, 0.56]) {
+    for (const dz of [-0.30, 0.30]) {
+      const lcMat = helpers.createLedMaterial(0x10b981, 1.7);
+      ownedMaterials.push(lcMat);
+      const lcCol = helpers.makeCyl(0.040, 0.040, 0.11, 16, lcMat);
+      lcCol.position.set(dx, 1.84, cz + dz);
+      availableLoadcellGroup.add(lcCol);
+      lcLedMeshes.push(lcCol);
+    }
+  }
+  group.add(availableLoadcellGroup);
 
   // ---------------------------------------------------------------------------
   // Moving Plunge Assembly: Match Plate Change Kit + 512P Floating Pushers
@@ -513,6 +832,74 @@ export function buildPusherMatchKit(sharedMaterials) {
   platen.position.y = 0.03;
   plungeGroup.add(platen);
 
+  // `pusher_press_loadcell === 'removed'`: Red Uneven-Force Warning Pulse Bar on Platen
+  const unevenForceMat = helpers.createLedMaterial(0xef4444, 1.7);
+  ownedMaterials.push(unevenForceMat);
+  const unevenForceBar = helpers.makeBox(1.14, 0.022, 0.022, unevenForceMat);
+  unevenForceBar.position.set(0, 0.03, 0.342);
+  unevenForceBar.visible = false;
+  plungeGroup.add(unevenForceBar);
+
+  // `pusher_press_loadcell === 'available'`: Synchronized Emerald Force-Balance Ring around 512P Press
+  const balanceRingMat = helpers.createLedMaterial(0x10b981, 1.6);
+  ownedMaterials.push(balanceRingMat);
+  const availBalanceRing = new THREE.Group();
+  availBalanceRing.visible = false;
+  const brFront = helpers.makeBox(1.20, 0.020, 0.016, balanceRingMat);
+  brFront.position.set(0, 0.03, 0.342);
+  const brBack = helpers.makeBox(1.20, 0.020, 0.016, balanceRingMat);
+  brBack.position.set(0, 0.03, -0.342);
+  availBalanceRing.add(brFront, brBack);
+  plungeGroup.add(availBalanceRing);
+
+  // `pusher_press_loadcell === 'future'`: Multi-Zone Piezo Active Leveling Matrix (4×8=32 violet-gold stacks!)
+  // + Glowing Cyan/Violet FBG Fiber-Optic Harnesses!
+  const futurePiezoMatrixGroup = new THREE.Group();
+  futurePiezoMatrixGroup.visible = false;
+  const pzCols = 8;
+  const pzRows = 4;
+  const pzGeo = new THREE.CylinderGeometry(0.020, 0.022, 0.058, 10);
+  const pzVioletInst = new THREE.InstancedMesh(pzGeo, up.piezoViolet, pzCols * pzRows);
+  const pzGoldCapGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.014, 10);
+  const pzGoldInst = new THREE.InstancedMesh(pzGoldCapGeo, sharedMaterials.gold, pzCols * pzRows);
+  let pzIdx = 0;
+  for (let r = 0; r < pzRows; r++) {
+    for (let c = 0; c < pzCols; c++) {
+      const px = -0.44 + c * 0.125;
+      const pz = -0.21 + r * 0.14;
+      _dummy.position.set(px, 0.082, pz);
+      _dummy.rotation.set(0, 0, 0);
+      _dummy.scale.set(1, 1, 1);
+      _dummy.updateMatrix();
+      pzVioletInst.setMatrixAt(pzIdx, _dummy.matrix);
+      _dummy.position.set(px, 0.116, pz);
+      _dummy.updateMatrix();
+      pzGoldInst.setMatrixAt(pzIdx, _dummy.matrix);
+      pzIdx++;
+    }
+  }
+  pzVioletInst.instanceMatrix.needsUpdate = true;
+  pzGoldInst.instanceMatrix.needsUpdate = true;
+  futurePiezoMatrixGroup.add(pzVioletInst, pzGoldInst);
+
+  // Glowing FBG Fiber-Optic Harnesses looping from platen up to yoke
+  const fbgMat = helpers.createLedMaterial(0x22d3ee, 1.7);
+  ownedMaterials.push(fbgMat);
+  for (const sx of [-0.46, 0.46]) {
+    const fbgLoop = helpers.makePipe(
+      [
+        [sx, 0.08, 0.24],
+        [sx * 1.12, 0.22, 0.34],
+        [sx * 0.92, 0.34, 0.18],
+      ],
+      0.011,
+      fbgMat,
+      14
+    );
+    futurePiezoMatrixGroup.add(fbgLoop);
+  }
+  plungeGroup.add(futurePiezoMatrixGroup);
+
   // Quick-lock crimson change-kit clamp levers on front edge of Match Plate
   for (const lx of [-0.42, 0.42]) {
     const latch = helpers.makeRoundedBox(0.14, 0.028, 0.036, 0.004, 2, sharedMaterials.advantestCrimson);
@@ -520,16 +907,16 @@ export function buildPusherMatchKit(sharedMaterials) {
     plungeGroup.add(latch);
   }
 
-  // Official Advantest `Match Plate` Change Kit slab
-  const matchPlate = helpers.makeRoundedBox(0.84, 0.032, 0.52, 0.006, 2, sharedMaterials.machinedStainless);
+  // Official Advantest `Match Plate` Change Kit slab matched to unified 512P Test Tray dims
+  const matchPlate = helpers.makeRoundedBox(0.58, 0.032, 0.38, 0.006, 2, sharedMaterials.machinedStainless);
   matchPlate.position.y = -0.018;
   plungeGroup.add(matchPlate);
 
-  // 512P Floating Pusher Block Matrix underneath Match Plate (16×32 InstancedMesh!)
+  // 512P Floating Pusher Block Matrix underneath Match Plate (16×32 InstancedMesh matched to 0.44×0.26 socket array!)
   const cols = 32;
   const rows = 16;
-  const arrW = 0.72;
-  const arrD = 0.44;
+  const arrW = 0.44;
+  const arrD = 0.26;
   const stepX = arrW / cols;
   const stepZ = arrD / rows;
   const startX = -arrW * 0.5 + stepX * 0.5;
@@ -555,13 +942,31 @@ export function buildPusherMatchKit(sharedMaterials) {
   return {
     id: 'pusher-match-kit',
     object3D: group,
-    update(dt, simState) {
+    update(dt, simState, elapsed) {
       const phase = simState?.cyclePhase ?? 0;
       const activeStage = simState?.activeStage ?? 0;
       const docked = simState?.docked ?? true;
+      const tiers = getM6242PTiers(simState);
+      const pressTier = getTier(tiers, 'pusher_press_loadcell');
+
+      // Toggle `pusher_press_loadcell` 4-tier visuals
+      oemServoCylsGroup.visible = pressTier !== 'removed';
+      removedPressGroup.visible = pressTier === 'removed';
+      unevenForceBar.visible = pressTier === 'removed';
+      availableLoadcellGroup.visible = pressTier === 'available';
+      availBalanceRing.visible = pressTier === 'available';
+      futurePiezoMatrixGroup.visible = pressTier === 'future';
+
+      if (pressTier === 'removed' && unevenForceBar.material) {
+        unevenForceBar.material.emissiveIntensity = 0.8 + 1.1 * Math.abs(Math.sin((elapsed || 0) * 7.5));
+      } else if (pressTier === 'available') {
+        const pulse = 1.2 + 0.8 * currentStroke;
+        for (const lc of lcLedMeshes) {
+          if (lc.material) lc.material.emissiveIntensity = pulse;
+        }
+      }
 
       // Plunge down onto the 512P Test Tray during Contact/Test stages (activeStage 4 or 5)
-      // Automatically retract safely to upper home position if undocked (docking interlock!)
       let targetStroke = 0;
       if (docked) {
         if (activeStage === 4 || activeStage === 5) {
@@ -574,11 +979,13 @@ export function buildPusherMatchKit(sharedMaterials) {
         }
       }
 
-      // Smooth damped plunge (0 -> 0.51m downward stroke so Match Plate meets Test Tray at Y~1.05!)
       currentStroke = THREE.MathUtils.lerp(currentStroke, targetStroke, Math.min(1, dt * 10));
       plungeGroup.position.y = restY - currentStroke * 0.51;
     },
-    dispose() {},
+    dispose() {
+      up.dispose();
+      for (const m of ownedMaterials) m.dispose();
+    },
   };
 }
 
@@ -662,9 +1069,7 @@ export function buildDesoakChamber(sharedMaterials) {
   for (let i = 0; i < desoakSlots.length; i++) {
     const slot = desoakSlots[i];
     const tray = build512PTestTray(sharedMaterials, {
-      width: 0.58,
-      depth: 0.38,
-      height: 0.028,
+      ...M6242P_TEST_TRAY_DIMS,
       cols: 16,
       rows: 8,
       populated: true,
@@ -727,6 +1132,96 @@ export function buildDesoakChamber(sharedMaterials) {
   ownedMaterials.push(recoveryStream.mat);
   group.add(recoveryStream.mesh);
 
+  // ---------------------------------------------------------------------------
+  // 4-Tier Upgrade Hardware for Desoak Chamber (`thermal_sensor_atc` & `dewpoint_n2_purge`)
+  // ---------------------------------------------------------------------------
+  const up = resolveUpgradeMaterials(sharedMaterials);
+
+  const removedDesoakThermMat = helpers.createLedMaterial(0xf97316, 1.5);
+  ownedMaterials.push(removedDesoakThermMat);
+  const removedDesoakThermBar = helpers.makeBox(0.86, 0.028, 0.018, removedDesoakThermMat);
+  removedDesoakThermBar.position.set(cx, 1.94, 0.028);
+  removedDesoakThermBar.visible = false;
+  group.add(removedDesoakThermBar);
+
+  const availDesoakIr = helpers.makeCyl(0.028, 0.022, 0.072, 14, up.availableEmerald);
+  availDesoakIr.rotation.x = Math.PI / 2;
+  availDesoakIr.position.set(cx, 1.84, -0.02);
+  availDesoakIr.visible = false;
+  group.add(availDesoakIr);
+
+  const futureDesoakTecGroup = new THREE.Group();
+  futureDesoakTecGroup.visible = false;
+  for (let i = 0; i < 3; i++) {
+    const ty = 1.18 + i * 0.22;
+    const copperPlate = helpers.makeRoundedBox(0.64, 0.022, 0.42, 0.004, 2, up.tecCopper);
+    copperPlate.position.set(cx - 0.04, ty, cz + 0.04);
+    futureDesoakTecGroup.add(copperPlate);
+
+    const peltierLayer = helpers.makeBox(0.58, 0.014, 0.36, up.piezoViolet);
+    peltierLayer.position.set(cx - 0.04, ty + 0.016, cz + 0.04);
+    futureDesoakTecGroup.add(peltierLayer);
+  }
+  const dCoolantMat = helpers.createLedMaterial(0x22d3ee, 1.5);
+  ownedMaterials.push(dCoolantMat);
+  for (const dz of [-0.62, -0.26]) {
+    const mPipe = helpers.makePipe(
+      [
+        [1.72, 1.05, dz],
+        [1.66, 1.44, dz],
+        [1.68, 1.86, dz],
+      ],
+      0.015,
+      dCoolantMat,
+      14
+    );
+    futureDesoakTecGroup.add(mPipe);
+  }
+  group.add(futureDesoakTecGroup);
+
+  // `dewpoint_n2_purge === 'removed'`: Frost/Condensation Warning Glow at Desoak Portal when temp < 0°C
+  const desoakFrostMat = new THREE.MeshBasicMaterial({
+    color: 0xbae6fd,
+    transparent: true,
+    opacity: 0.35,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  ownedMaterials.push(desoakFrostMat);
+  const desoakFrostWarn = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.84), desoakFrostMat);
+  desoakFrostWarn.position.set(cx, 1.445, 0.022);
+  desoakFrostWarn.visible = false;
+  group.add(desoakFrostWarn);
+
+  // `dewpoint_n2_purge === 'available'`: Glowing Emerald-Cyan PID N2 Curtain Nozzles
+  const availDesoakN2Bar = helpers.makeRoundedBox(0.84, 0.024, 0.026, 0.004, 2, up.availableGlow);
+  availDesoakN2Bar.position.set(cx, 1.86, 0.014);
+  availDesoakN2Bar.visible = false;
+  group.add(availDesoakN2Bar);
+
+  // `dewpoint_n2_purge === 'future'`: TDLAS Moisture Spectrometer Posts + Shimmering Violet-Cyan Air-Lock Veil
+  const futureDesoakTdlasGroup = new THREE.Group();
+  futureDesoakTdlasGroup.visible = false;
+  for (const sx of [0.86, 1.74]) {
+    const post = helpers.makeCyl(0.018, 0.018, 0.84, 12, up.piezoViolet);
+    post.position.set(sx, 1.44, 0.022);
+    futureDesoakTdlasGroup.add(post);
+  }
+  const desoakVeilMat = new THREE.MeshBasicMaterial({
+    color: 0x22d3ee,
+    transparent: true,
+    opacity: 0.26,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  ownedMaterials.push(desoakVeilMat);
+  const desoakVeil = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.84), desoakVeilMat);
+  desoakVeil.position.set(cx, 1.445, 0.022);
+  futureDesoakTdlasGroup.add(desoakVeil);
+  group.add(futureDesoakTdlasGroup);
+
   return {
     id: 'desoak-chamber',
     object3D: group,
@@ -734,12 +1229,35 @@ export function buildDesoakChamber(sharedMaterials) {
       const temp = simState?.temperature ?? 85;
       const phase = simState?.cyclePhase ?? 0;
       const emo = simState?.emoStop ?? false;
+      const tiers = getM6242PTiers(simState);
+      const thermTier = getTier(tiers, 'thermal_sensor_atc');
+      const dewTier = getTier(tiers, 'dewpoint_n2_purge');
+
+      // Toggle Desoak 4-tier hardware
+      const isFutureTherm = thermTier === 'future';
+      backWall.visible = !isFutureTherm;
+      rightWall.visible = !isFutureTherm;
+      removedDesoakThermBar.visible = thermTier === 'removed';
+      availDesoakIr.visible = thermTier === 'available';
+      futureDesoakTecGroup.visible = isFutureTherm;
+
+      const showFrost = dewTier === 'removed' && temp < 0;
+      desoakFrostWarn.visible = showFrost;
+      if (showFrost && desoakFrostWarn.material) {
+        desoakFrostWarn.material.color.setHex(Math.sin(elapsed * 5) > 0 ? 0xbae6fd : 0xef4444);
+        desoakFrostWarn.material.opacity = 0.24 + 0.22 * Math.abs(Math.sin(elapsed * 5));
+      }
+      availDesoakN2Bar.visible = dewTier === 'available';
+      futureDesoakTdlasGroup.visible = !emo && dewTier === 'future';
+      if (dewTier === 'future' && desoakVeil.material) {
+        desoakVeil.material.color.setHex(Math.sin(elapsed * 4.5 + 1) > 0 ? 0x22d3ee : 0xa855f7);
+        desoakVeil.material.opacity = 0.16 + 0.14 * Math.abs(Math.sin(elapsed * 5.5));
+      }
 
       // Desoak recovery color: blends thermal extremity 65% back toward clean ambient dry-air cyan/silver
       helpers.getThermalColor(temp, _tmpColor);
       _tmpColor.lerp(_ambientColor, 0.58);
       if (temp < 0) {
-        // Emphasize crisp N2 defrost purge curtain during sub-zero cryo testing
         _tmpColor.lerp(_n2CyanColor, 0.35);
       }
       const intensity = helpers.getThermalIntensity(temp);
@@ -760,6 +1278,7 @@ export function buildDesoakChamber(sharedMaterials) {
       recoveryStream.update(dt, elapsed, _tmpColor, 0.35 + intensity * 0.65, !emo);
     },
     dispose() {
+      up.dispose();
       for (const dtTray of desoakTrays) dtTray.tray.dispose();
       for (const m of ownedMaterials) m.dispose();
     },

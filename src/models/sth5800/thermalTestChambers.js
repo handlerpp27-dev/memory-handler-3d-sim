@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { getTier, resolveUpgradeMaterials } from './upgradeHelper.js';
 
 /**
  * Builds the 4 Rear Thermal & 512P High-Parallel Test Contact Modules of SEMES STH-5800:
@@ -101,6 +102,8 @@ export function buildSoakChamberModule(sharedMaterials, disposables) {
   group.add(frontWindow);
 
   // --- Dual Rear Finned Heater & LN2 Cryogenic Heat-Exchanger Coils ---
+  const upSoak = resolveUpgradeMaterials(sharedMaterials, disposables);
+  const soakBaselineThermalGroup = new THREE.Group();
   const thermalGlowMeshes = [];
   for (let i = 0; i < 6; i++) {
     const coilMat = helpers.createThermalCoilMaterial(85);
@@ -108,16 +111,14 @@ export function buildSoakChamberModule(sharedMaterials, disposables) {
     const coil = helpers.makeCyl(0.016, 0.016, 0.78, 12, coilMat, `soak-thermal-coil-${i}`);
     coil.rotation.z = Math.PI / 2;
     coil.position.set(cx, 1.12 + i * 0.135, -0.77);
-    group.add(coil);
+    soakBaselineThermalGroup.add(coil);
     thermalGlowMeshes.push(coil);
   }
 
-  // LN2 cryo distribution manifold bar at rear left
   const ln2Manifold = helpers.makeCyl(0.022, 0.022, 0.88, 14, sharedMaterials.ln2Insulated);
   ln2Manifold.position.set(-1.55, 1.46, -0.75);
-  group.add(ln2Manifold);
+  soakBaselineThermalGroup.add(ln2Manifold);
 
-  // Thermal glow ambient strip inside top ceiling
   const ceilingStripMat = helpers.createThermalCoilMaterial(85);
   disposables.materials.push(ceilingStripMat);
   const ceilingStrip = helpers.makeBox(0.84, 0.018, 0.04, ceilingStripMat, 'soak-thermal-glow-bar');
@@ -130,25 +131,101 @@ export function buildSoakChamberModule(sharedMaterials, disposables) {
   for (const tx of [-1.36, -0.92]) {
     const shroud = helpers.makeCyl(0.165, 0.165, 0.04, 20, sharedMaterials.structuralCharcoal);
     shroud.position.set(tx, 1.96, -0.46);
-    group.add(shroud);
+    soakBaselineThermalGroup.add(shroud);
 
     const turbine = buildBlowerTurbine(sharedMaterials, 0.145);
     turbine.position.set(tx, 1.94, -0.46);
-    group.add(turbine);
+    soakBaselineThermalGroup.add(turbine);
     turbines.push(turbine);
   }
+  group.add(soakBaselineThermalGroup);
 
-  // --- 6-Slot Multi-Tray Vertical Elevator Rack ---
-  // Twin vertical lift leadscrews
+  // --- `thermal_sensor_atc` 4-Tier Soak Hardware ---
+  // `removed`: coarse red/orange thermal gradient warning bars
+  const soakRemovedGrad = new THREE.Group();
+  soakRemovedGrad.visible = false;
+  for (let i = 0; i < 3; i++) {
+    const gBar = helpers.makeBox(0.88, 0.024, 0.022, upSoak.removedWarning);
+    gBar.position.set(cx, 1.15 + i * 0.30, -0.02);
+    soakRemovedGrad.add(gBar);
+  }
+  group.add(soakRemovedGrad);
+
+  // `available`: IR pyrometer heads with glowing emerald target dots + finned local ATC manifold
+  const soakAvailAtc = new THREE.Group();
+  soakAvailAtc.visible = false;
+  for (const px of [-1.42, -0.86]) {
+    const pyro = helpers.makeCyl(0.024, 0.020, 0.065, 14, sharedMaterials.structuralCharcoal);
+    pyro.position.set(px, 1.89, -0.14);
+    soakAvailAtc.add(pyro);
+    const dot = helpers.makeCyl(0.012, 0.012, 0.012, 12, upSoak.availableGlow);
+    dot.position.set(px, 1.855, -0.14);
+    soakAvailAtc.add(dot);
+  }
+  const atcManifold = helpers.makeRoundedBox(0.82, 0.085, 0.09, 0.008, 2, upSoak.availableEmerald);
+  atcManifold.position.set(cx, 1.91, -0.68);
+  soakAvailAtc.add(atcManifold);
+  group.add(soakAvailAtc);
+
+  // `future`: Per-DUT Multi-Stage TEC + 2-Phase Micro-Channel Direct ATC + NIR Laser Thermal-Boost Array
+  const soakFutureTec = new THREE.Group();
+  soakFutureTec.name = 'soak-future-tec-2phase-atc';
+  soakFutureTec.visible = false;
+  // Stacked copper/violet Peltier (TEC) micro-channel cold-plates along rear & top
+  for (let i = 0; i < 4; i++) {
+    const tecCopperPlate = helpers.makeRoundedBox(0.76, 0.032, 0.075, 0.006, 2, upSoak.tecCopper);
+    tecCopperPlate.position.set(cx, 1.16 + i * 0.19, -0.74);
+    soakFutureTec.add(tecCopperPlate);
+
+    const tecVioletStage = helpers.makeBox(0.72, 0.018, 0.082, upSoak.piezoViolet);
+    tecVioletStage.position.set(cx, 1.185 + i * 0.19, -0.74);
+    soakFutureTec.add(tecVioletStage);
+  }
+  // Glowing cyan 2-phase micro-coolant manifolds framing both sides of the TEC stack
+  for (const mx of [-1.54, -0.74]) {
+    const microTube = helpers.makeCyl(0.020, 0.020, 0.86, 14, upSoak.laserCyan);
+    microTube.position.set(mx, 1.48, -0.72);
+    soakFutureTec.add(microTube);
+  }
+  // Overhead NIR Laser Thermal-Boost Emitter Array
+  const nirBar = helpers.makeRoundedBox(0.84, 0.042, 0.12, 0.008, 2, upSoak.maglevDeck);
+  nirBar.position.set(cx, 1.94, -0.42);
+  soakFutureTec.add(nirBar);
+  const nirCurtain = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.68), upSoak.laserViolet);
+  nirCurtain.position.set(cx, 1.56, -0.42);
+  soakFutureTec.add(nirCurtain);
+  group.add(soakFutureTec);
+
+  // --- 6-Slot Multi-Tray Vertical Elevator Rack + US11892500B2 Rotary Corrective-Fastener Joints ---
   for (const [rx, rz] of [[-1.48, -0.22], [-0.80, -0.22], [-1.48, -0.62], [-0.80, -0.62]]) {
     const rod = helpers.makeCyl(0.009, 0.009, 0.96, 10, sharedMaterials.polishedChrome);
     rod.position.set(rx, 1.45, rz);
     group.add(rod);
   }
+  // Wrapping belt/chain vertical drive connectors on left & right rack walls (US11892500B2 / KR102568868B1)
+  for (const bx of [-1.52, -0.76]) {
+    const belt = helpers.makeBox(0.012, 0.92, 0.028, sharedMaterials.cableBlack);
+    belt.position.set(bx, 1.45, -0.42);
+    group.add(belt);
+  }
 
   const rackGroup = new THREE.Group();
   rackGroup.name = 'soak-elevator-rack';
   rackGroup.position.set(cx, 1.42, -0.42);
+
+  // US11892500B2 Rotary Corrective-Fastener Joints coupling guide blocks to wrapping belt (prevents eccentric tilt!)
+  for (const side of [-1, 1]) {
+    const fixedBlock = helpers.makeRoundedBox(0.036, 0.068, 0.056, 0.005, 2, sharedMaterials.anodizedBlue);
+    fixedBlock.position.set(side * 0.34, 0.08, 0);
+    rackGroup.add(fixedBlock);
+    const rotaryPivot = helpers.makeCyl(0.013, 0.013, 0.066, 12, sharedMaterials.brass);
+    rotaryPivot.rotation.x = Math.PI / 2;
+    rotaryPivot.position.set(side * 0.365, 0.08, 0);
+    rackGroup.add(rotaryPivot);
+    const compLink = helpers.makeBox(0.026, 0.044, 0.024, sharedMaterials.machinedStainless);
+    compLink.position.set(side * 0.382, 0.08, 0);
+    rackGroup.add(compLink);
+  }
 
   // High-contrast titanium carrier frame material for Soak buffered 512P Test Trays
   const soakTrayFrameMat = new THREE.MeshStandardMaterial({
@@ -160,13 +237,15 @@ export function buildSoakChamberModule(sharedMaterials, disposables) {
   });
   disposables.materials.push(soakTrayFrameMat);
 
-  // InstancedMesh for thermal-tinted BGA chips riding on all 5 buffered Soak Test Trays (1 draw call!)
+  // Slots 0 & 1 left OPEN as bottom pass-through channel (Y=1.08..1.24) so circulating Test Trays NEVER clip static buffered trays!
+  // Populate 4 upper buffered slots (slots 2, 3, 4, 5 -> Y=1.35..1.80)
+  const SOAK_BUFFERED_SLOTS = 4;
   const SOAK_CHIP_ROWS = 4;
   const SOAK_CHIP_COLS = 8;
   const soakChipGeo = new THREE.BoxGeometry(0.036, 0.008, 0.036);
   const soakChipMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.26, roughness: 0.36 });
   disposables.materials.push(soakChipMat);
-  const soakChipsInst = new THREE.InstancedMesh(soakChipGeo, soakChipMat, 5 * SOAK_CHIP_ROWS * SOAK_CHIP_COLS);
+  const soakChipsInst = new THREE.InstancedMesh(soakChipGeo, soakChipMat, SOAK_BUFFERED_SLOTS * SOAK_CHIP_ROWS * SOAK_CHIP_COLS);
   soakChipsInst.name = 'soak-rack-tray-chips';
   let scIdx = 0;
 
@@ -178,8 +257,8 @@ export function buildSoakChamberModule(sharedMaterials, disposables) {
       rackGroup.add(ledge);
     }
 
-    // Buffered high-contrast metallic 512P Test Tray in 5 of the 6 slots
-    if (slot < 5) {
+    // Populate slots 2..5 only; bottom pass-through slots 0..1 stay clear for circulating Test Tray at Y=1.165!
+    if (slot >= 2) {
       const trayBody = helpers.makeRoundedBox(0.54, 0.024, 0.32, 0.004, 2, soakTrayFrameMat);
       trayBody.position.set(0, sy + 0.016, 0);
       rackGroup.add(trayBody);
@@ -238,6 +317,15 @@ export function buildSoakChamberModule(sharedMaterials, disposables) {
     const playing = simState?.playing ?? true;
     const emo = Boolean(simState?.emoStop);
     const speed = simState?.speed ?? 1.0;
+    const thermalTier = getTier(simState, 'thermal_sensor_atc');
+
+    // Toggle 4-tier `thermal_sensor_atc` hardware inside Soak Chamber
+    const isFutureTec = thermalTier === 'future';
+    soakBaselineThermalGroup.visible = !isFutureTec;
+    soakRemovedGrad.visible = thermalTier === 'removed';
+    soakAvailAtc.visible = thermalTier === 'available';
+    soakFutureTec.visible = isFutureTec;
+    flowInst.visible = !isFutureTec;
 
     helpers.getThermalColor(temp, _tmpColor);
     const intensity = helpers.getThermalIntensity(temp);
@@ -262,10 +350,10 @@ export function buildSoakChamberModule(sharedMaterials, disposables) {
       }
     }
 
-    // Vertical indexing oscillation of 6-slot rack + thermal color progression on buffered tray chips
-    rackGroup.position.y = 1.42 + Math.sin(phase * Math.PI * 2) * 0.055;
-    for (let s = 0; s < 5; s++) {
-      const blend = 0.25 + (s / 4) * 0.65;
+    // Vertical indexing oscillation of 6-slot rack + thermal color progression on the 4 upper buffered trays
+    rackGroup.position.y = 1.42 + Math.sin(phase * Math.PI * 2) * 0.045;
+    for (let s = 0; s < SOAK_BUFFERED_SLOTS; s++) {
+      const blend = 0.25 + (s / Math.max(1, SOAK_BUFFERED_SLOTS - 1)) * 0.65;
       _soakChipCol.setHex(0x475569).lerp(_tmpColor, blend);
       const base = s * SOAK_CHIP_ROWS * SOAK_CHIP_COLS;
       for (let k = 0; k < SOAK_CHIP_ROWS * SOAK_CHIP_COLS; k++) {
@@ -483,11 +571,81 @@ export function buildTestSiteChamberModule(sharedMaterials, disposables) {
   group.add(flipperArm);
 
   // Chamber Thermal & Vertical Contact Active LED Strip
+  const upTest = resolveUpgradeMaterials(sharedMaterials, disposables);
   const statusMat = helpers.createThermalCoilMaterial(85);
   disposables.materials.push(statusMat);
   const statusStrip = helpers.makeBox(0.96, 0.018, 0.024, statusMat, 'test-site-status-strip');
   statusStrip.position.set(0, 1.915, -0.01);
   group.add(statusStrip);
+
+  // --- Test-Site 4-Tier Upgrade Hardware (`pusher_press_loadcell`, `thermal_sensor_atc`, `dewpoint_n2_purge`) ---
+  // 1. `pusher_press_loadcell === 'future'`: Animated 0.3s Vertical UV Cyan-Violet Laser Socket Self-Cleaning Sweep Bar!
+  const uvCleanGroup = new THREE.Group();
+  uvCleanGroup.name = 'test-site-future-uv-laser-cleaner';
+  uvCleanGroup.visible = false;
+  const uvHeadBar = helpers.makeRoundedBox(0.036, 0.56, 0.028, 0.006, 2, upTest.piezoViolet);
+  uvHeadBar.position.set(0, 1.38, -0.785);
+  uvCleanGroup.add(uvHeadBar);
+  const uvBeamPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.54), upTest.laserViolet);
+  uvBeamPlane.position.set(0, 1.38, -0.805);
+  uvCleanGroup.add(uvBeamPlane);
+  const uvCoreLine = new THREE.Mesh(new THREE.PlaneGeometry(0.018, 0.54), upTest.laserCyan);
+  uvCoreLine.position.set(0, 1.38, -0.803);
+  uvCleanGroup.add(uvCoreLine);
+  group.add(uvCleanGroup);
+
+  // 2. `thermal_sensor_atc === 'future'`: Direct Vertical Multi-Stage TEC + 2-Phase Micro-Channel Coolant Frame
+  const siteFutureTec = new THREE.Group();
+  siteFutureTec.visible = false;
+  for (const ty of [1.06, 1.70]) {
+    const tecBar = helpers.makeRoundedBox(0.84, 0.044, 0.055, 0.008, 2, upTest.tecCopper);
+    tecBar.position.set(0, ty, -0.82);
+    siteFutureTec.add(tecBar);
+    const coolLine = helpers.makeBox(0.86, 0.016, 0.062, upTest.laserCyan);
+    coolLine.position.set(0, ty + (ty > 1.4 ? -0.028 : 0.028), -0.82);
+    siteFutureTec.add(coolLine);
+  }
+  const siteNirBar = helpers.makeRoundedBox(0.66, 0.036, 0.08, 0.006, 2, upTest.piezoViolet);
+  siteNirBar.position.set(0, 1.92, -0.58);
+  siteFutureTec.add(siteNirBar);
+  group.add(siteFutureTec);
+
+  // 3. `dewpoint_n2_purge` portals on Test Site (`removed` cryo frost warning | `available` emerald PID nozzles | `future` TDLAS laser veil)
+  const frostWarnMat = new THREE.MeshBasicMaterial({
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0.34,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  disposables.materials.push(frostWarnMat);
+  const frostWarnPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.58), frostWarnMat);
+  frostWarnPlane.position.set(0, 1.38, -0.78);
+  frostWarnPlane.visible = false;
+  group.add(frostWarnPlane);
+
+  const siteN2AvailGroup = new THREE.Group();
+  siteN2AvailGroup.visible = false;
+  for (const sx of [-0.54, 0.54]) {
+    const n2Post = helpers.makeBox(0.020, 0.32, 0.44, upTest.availableGlow);
+    n2Post.position.set(sx, 1.24, -0.42);
+    siteN2AvailGroup.add(n2Post);
+  }
+  group.add(siteN2AvailGroup);
+
+  const siteTdlasFuture = new THREE.Group();
+  siteTdlasFuture.visible = false;
+  for (const sx of [-0.545, 0.545]) {
+    const tdPost = helpers.makeCyl(0.016, 0.016, 0.86, 12, upTest.piezoViolet);
+    tdPost.position.set(sx, 1.46, -0.18);
+    siteTdlasFuture.add(tdPost);
+    const veil = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.78), upTest.laserViolet);
+    veil.rotation.y = Math.PI / 2;
+    veil.position.set(sx, 1.46, -0.42);
+    siteTdlasFuture.add(veil);
+  }
+  group.add(siteTdlasFuture);
 
   let pulseTime = 0;
   let wasTesting = false;
@@ -499,9 +657,30 @@ export function buildTestSiteChamberModule(sharedMaterials, disposables) {
     const docked = simState?.docked ?? true;
     const playing = simState?.playing ?? true;
 
+    const pusherTier = getTier(simState, 'pusher_press_loadcell');
+    const thermalTier = getTier(simState, 'thermal_sensor_atc');
+    const dewTier = getTier(simState, 'dewpoint_n2_purge');
+
     if (playing && !emo) {
       pulseTime += dt * (simState?.speed ?? 1.0);
     }
+
+    // Update Test-Site upgrade hardware
+    const showUvSweep = pusherTier === 'future' && !emo;
+    uvCleanGroup.visible = showUvSweep;
+    if (showUvSweep) {
+      // Rapid 0.3s-style laser socket self-cleaning sweep across the 90° vertical 512P socket wall!
+      const sweepX = Math.sin(pulseTime * 9.5) * 0.34;
+      uvCleanGroup.position.x = sweepX;
+    }
+
+    siteFutureTec.visible = thermalTier === 'future';
+    frostWarnPlane.visible = dewTier === 'removed' && temp < 0;
+    if (frostWarnPlane.visible && frostWarnPlane.material) {
+      frostWarnPlane.material.opacity = 0.24 + 0.16 * Math.sin(pulseTime * 7.0);
+    }
+    siteN2AvailGroup.visible = dewTier === 'available';
+    siteTdlasFuture.visible = dewTier === 'future';
 
     // Airlock shutters lift open smoothly during transfer stages (3 entry, 6 exit)
     const leftOpen = stage === 3 ? 0.16 : 0.0;
@@ -509,9 +688,21 @@ export function buildTestSiteChamberModule(sharedMaterials, disposables) {
     leftShutter.position.y = THREE.MathUtils.lerp(leftShutter.position.y, 1.07 + leftOpen, Math.min(1, dt * 8));
     rightShutter.position.y = THREE.MathUtils.lerp(rightShutter.position.y, 1.07 + rightOpen, Math.min(1, dt * 8));
 
-    // 90° Vertical Flipper Carrier stands upright (-PI/2) during Stages 4 & 5 Contact/Test
-    const targetFlipAngle = !emo && (stage === 4 || stage === 5) ? -Math.PI * 0.5 : 0.0;
-    flipperArm.rotation.x = THREE.MathUtils.lerp(flipperArm.rotation.x, targetFlipAngle, Math.min(1, dt * 8));
+    // Synchronize 90° Vertical Flipper Carrier directly with the circulating 512P Test Tray tilt phase!
+    // Matches `carrierVision.js` 12-waypoint loop (TRAY_COUNT = 7, test site centered at scaled = 4.0)
+    const phase = simState?.cyclePhase ?? 0;
+    let maxTilt = 0;
+    for (let t = 0; t < 7; t++) {
+      const u = (phase + t / 7) % 1.0;
+      const dist = Math.abs(u * 12.0 - 4.0);
+      if (dist < 0.72) {
+        const k = 1.0 - Math.min(1.0, Math.max(0.0, (dist - 0.22) / 0.50));
+        const tf = k * k * (3 - 2 * k);
+        if (tf > maxTilt) maxTilt = tf;
+      }
+    }
+    const targetFlipAngle = !emo ? -Math.PI * 0.5 * maxTilt : 0.0;
+    flipperArm.rotation.x = THREE.MathUtils.lerp(flipperArm.rotation.x, targetFlipAngle, Math.min(1, dt * 16));
 
     // Update chamber thermal accent strip
     helpers.getThermalColor(temp, _tmpColor);
@@ -580,24 +771,39 @@ export function buildPusherMatchPlateModule(sharedMaterials, disposables) {
   pressFrame.position.set(0, cy, -0.15);
   group.add(pressFrame);
 
-  // Twin Horizontal Anodized-Blue High-Force Servo Press Actuators + Chrome Rams pointing -Z
+  // Twin Horizontal Anodized-Blue High-Force Servo Press Actuators (`pusher_press_loadcell`: baseline / available / future)
+  const upPush = resolveUpgradeMaterials(sharedMaterials, disposables);
+  const servoActGroup = new THREE.Group();
   for (const ax of [-0.22, 0.22]) {
     const servoHousing = helpers.makeCyl(0.064, 0.068, 0.14, 18, sharedMaterials.anodizedBlue);
     servoHousing.rotation.x = Math.PI / 2;
     servoHousing.position.set(ax, cy, -0.14);
-    group.add(servoHousing);
+    servoActGroup.add(servoHousing);
 
     const endCap = helpers.makeCyl(0.048, 0.058, 0.036, 16, sharedMaterials.semesBlue);
     endCap.rotation.x = Math.PI / 2;
     endCap.position.set(ax, cy, -0.065);
-    group.add(endCap);
+    servoActGroup.add(endCap);
 
-    // Horizontal chrome press ram rod extending rearward (-Z)
     const ram = helpers.makeCyl(0.022, 0.022, 0.44, 14, sharedMaterials.polishedChrome);
     ram.rotation.x = Math.PI / 2;
     ram.position.set(ax, cy, -0.38);
-    group.add(ram);
+    servoActGroup.add(ram);
   }
+  group.add(servoActGroup);
+
+  // `pusher_press_loadcell === 'removed'`: Plain single grey horizontal pneumatic press cylinder
+  const pneuRemovedGroup = new THREE.Group();
+  pneuRemovedGroup.visible = false;
+  const plainCyl = helpers.makeCyl(0.095, 0.095, 0.18, 16, upPush.removedSteel);
+  plainCyl.rotation.x = Math.PI / 2;
+  plainCyl.position.set(0, cy, -0.14);
+  pneuRemovedGroup.add(plainCyl);
+  const plainRam = helpers.makeCyl(0.034, 0.034, 0.42, 12, upPush.removedSteel);
+  plainRam.rotation.x = Math.PI / 2;
+  plainRam.position.set(0, cy, -0.38);
+  pneuRemovedGroup.add(plainRam);
+  group.add(pneuRemovedGroup);
 
   // 4 Horizontal Hardened-Chrome Guide Shafts spanning Z: -0.78 .. -0.15
   for (const [sx, sy] of [[-0.36, 1.15], [0.36, 1.15], [-0.36, 1.61], [0.36, 1.61]]) {
@@ -643,17 +849,17 @@ export function buildPusherMatchPlateModule(sharedMaterials, disposables) {
   forceLed.position.set(0, 0.262, 0.0);
   pressHead.add(forceLed);
 
-  // InstancedMesh 16x8 = 128 Horizontal Floating Pusher Pedestals protruding rearward (-Z) from Match Plate
-  const P_COLS = 16;
-  const P_ROWS = 8;
-  const pGeo = new THREE.BoxGeometry(0.019, 0.021, 0.032);
+  // True 512P (32×16 = 512) InstancedMesh Horizontal Floating Pusher Pedestals (1 draw call, 1:1 with 512P sockets!)
+  const P_COLS = 32;
+  const P_ROWS = 16;
+  const pGeo = new THREE.BoxGeometry(0.010, 0.011, 0.030);
   const pusherPins = new THREE.InstancedMesh(pGeo, sharedMaterials.machinedStainless, P_COLS * P_ROWS);
   pusherPins.name = 'pusher-horizontal-pedestals';
   let pIdx = 0;
   for (let r = 0; r < P_ROWS; r++) {
     for (let c = 0; c < P_COLS; c++) {
       const px = ((c + 0.5) / P_COLS - 0.5) * 0.45;
-      const py = ((r + 0.5) / P_ROWS - 0.5) * 0.25;
+      const py = ((r + 0.5) / P_ROWS - 0.5) * 0.26;
       _dummy.position.set(px, py, -0.075);
       _dummy.rotation.set(0, 0, 0);
       _dummy.scale.set(1, 1, 1);
@@ -665,30 +871,82 @@ export function buildPusherMatchPlateModule(sharedMaterials, disposables) {
   pusherPins.instanceMatrix.needsUpdate = true;
   pressHead.add(pusherPins);
 
+  // `pusher_press_loadcell === 'available'`: 4-Corner Glowing Emerald 10kHz Piezo Load-Cell Blocks + Balance Frame
+  const loadCellAvailGroup = new THREE.Group();
+  loadCellAvailGroup.visible = false;
+  for (const [lx, ly] of [[-0.31, -0.19], [0.31, -0.19], [-0.31, 0.19], [0.31, 0.19]]) {
+    const lc = helpers.makeRoundedBox(0.075, 0.075, 0.065, 0.008, 2, upPush.availableEmerald);
+    lc.position.set(lx, ly, 0.02);
+    loadCellAvailGroup.add(lc);
+    const lcLed = helpers.makeBox(0.042, 0.016, 0.014, upPush.availableGlow);
+    lcLed.position.set(lx, ly, 0.058);
+    loadCellAvailGroup.add(lcLed);
+  }
+  const balTop = helpers.makeBox(0.68, 0.016, 0.016, upPush.availableGlow);
+  balTop.position.set(0, 0.22, 0.042);
+  loadCellAvailGroup.add(balTop);
+  const balBot = helpers.makeBox(0.68, 0.016, 0.016, upPush.availableGlow);
+  balBot.position.set(0, -0.22, 0.042);
+  loadCellAvailGroup.add(balBot);
+  pressHead.add(loadCellAvailGroup);
+
+  // `pusher_press_loadcell === 'future'`: 90° Vertical Multi-Zone Piezo Active Leveling Matrix (4×4 Violet-Gold Grid) + FBG Fiber Harnesses!
+  const piezoMatrixFuture = new THREE.Group();
+  piezoMatrixFuture.visible = false;
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      const px = (c - 1.5) * 0.145;
+      const py = (r - 1.5) * 0.095;
+      const pCell = helpers.makeRoundedBox(0.115, 0.072, 0.042, 0.006, 2, upPush.piezoViolet);
+      pCell.position.set(px, py, 0.036);
+      piezoMatrixFuture.add(pCell);
+      const pGoldCap = helpers.makeBox(0.065, 0.032, 0.012, sharedMaterials.gold);
+      pGoldCap.position.set(px, py, 0.060);
+      piezoMatrixFuture.add(pGoldCap);
+    }
+  }
+  // Glowing cyan FBG optical fiber-optic harnesses routing from vertical piezo matrix
+  for (const fx of [-0.28, 0.28]) {
+    const fbg = helpers.makePipe(
+      [[fx, 0.16, 0.055], [fx * 1.05, 0.28, 0.11], [fx * 0.9, 0.24, 0.20]],
+      0.008,
+      upPush.laserCyan,
+      12
+    );
+    piezoMatrixFuture.add(fbg);
+  }
+  pressHead.add(piezoMatrixFuture);
+
   group.add(pressHead);
 
   // Horizontal stroke (+Z -> -Z): retracted Z = -0.34, full 512P contact Z = -0.62 (-0.28m rearward press)
   const Z_RETRACT = -0.34;
   const Z_CONTACT = -0.62;
+  let pushTime = 0;
 
   function update(dt, simState) {
+    pushTime += dt;
     const stage = simState?.activeStage ?? 0;
     const phase = simState?.cyclePhase ?? 0;
     const emo = Boolean(simState?.emoStop);
     const docked = simState?.docked ?? true;
+    const pusherTier = getTier(simState, 'pusher_press_loadcell');
+
+    servoActGroup.visible = pusherTier !== 'removed';
+    pneuRemovedGroup.visible = pusherTier === 'removed';
+    loadCellAvailGroup.visible = pusherTier === 'available';
+    piezoMatrixFuture.visible = pusherTier === 'future';
 
     let targetZ = Z_RETRACT;
     let pressing = false;
 
     if (!emo && docked) {
       if (stage === 4) {
-        // Stage 4: Smoothly pressing horizontally rearward (-Z) onto the upright 512P tray
         const localT = THREE.MathUtils.clamp((phase * 9) - 4, 0, 1);
         const smooth = localT * localT * (3 - 2 * localT);
         targetZ = THREE.MathUtils.lerp(Z_RETRACT, Z_CONTACT, smooth);
         pressing = smooth > 0.7;
       } else if (stage === 5) {
-        // Stage 5: Holding uniform horizontal contact force against the rear vertical 512P socket wall
         targetZ = Z_CONTACT;
         pressing = true;
       }
@@ -700,6 +958,13 @@ export function buildPusherMatchPlateModule(sharedMaterials, disposables) {
       if (emo) {
         forceLed.material.emissive.setHex(0xef4444);
         forceLed.material.emissiveIntensity = 1.4;
+      } else if (pusherTier === 'removed') {
+        // Red uneven-force warning pulse when load cells are removed
+        forceLed.material.emissive.setHex(0xef4444);
+        forceLed.material.emissiveIntensity = 0.8 + 1.0 * Math.abs(Math.sin(pushTime * 8));
+      } else if (pusherTier === 'future' && pressing) {
+        forceLed.material.emissive.setHex(0xa855f7);
+        forceLed.material.emissiveIntensity = 2.0;
       } else if (pressing) {
         forceLed.material.emissive.setHex(0x22c55e);
         forceLed.material.emissiveIntensity = 1.65;
@@ -707,8 +972,8 @@ export function buildPusherMatchPlateModule(sharedMaterials, disposables) {
         forceLed.material.emissive.setHex(0xf59e0b);
         forceLed.material.emissiveIntensity = 1.25;
       } else {
-        forceLed.material.emissive.setHex(0x38bdf8);
-        forceLed.material.emissiveIntensity = 0.45;
+        forceLed.material.emissive.setHex(pusherTier === 'future' ? 0x22d3ee : pusherTier === 'available' ? 0x10b981 : 0x38bdf8);
+        forceLed.material.emissiveIntensity = 0.75;
       }
     }
   }
@@ -779,18 +1044,67 @@ export function buildDesoakChamberModule(sharedMaterials, disposables) {
   frontWindow.position.set(cx, 1.46, 0.004);
   group.add(frontWindow);
 
-  // --- Dry N2 / CDA Air-Curtain Manifold & Brass Purge Nozzles ---
+  // --- Dry N2 / CDA Air-Curtain Manifold & 4-Tier `dewpoint_n2_purge` / `thermal_sensor_atc` Hardware ---
+  const upDes = resolveUpgradeMaterials(sharedMaterials, disposables);
+  const n2BaseGroup = new THREE.Group();
   const n2Header = helpers.makeCyl(0.022, 0.022, 0.84, 14, sharedMaterials.pneumaticBlue, 'desoak-n2-manifold');
   n2Header.rotation.z = Math.PI / 2;
   n2Header.position.set(cx, 1.88, -0.09);
-  group.add(n2Header);
+  n2BaseGroup.add(n2Header);
 
   for (let i = 0; i < 8; i++) {
     const nx = cx - 0.35 + i * 0.10;
     const nozzle = helpers.makeCyl(0.008, 0.012, 0.045, 10, sharedMaterials.brass);
     nozzle.position.set(nx, 1.84, -0.09);
-    group.add(nozzle);
+    n2BaseGroup.add(nozzle);
   }
+  group.add(n2BaseGroup);
+
+  // `dewpoint_n2_purge === 'available'`: Glowing Emerald-Cyan PID N2 Dry-Air Curtain Nozzles
+  const n2AvailGroup = new THREE.Group();
+  n2AvailGroup.visible = false;
+  const pidBar = helpers.makeBox(0.84, 0.024, 0.028, upDes.availableGlow);
+  pidBar.position.set(cx, 1.88, -0.05);
+  n2AvailGroup.add(pidBar);
+  group.add(n2AvailGroup);
+
+  // `dewpoint_n2_purge === 'future'`: TDLAS Laser Moisture Spectrometer Posts + Violet-Cyan Micro Air-Lock Laser Veil
+  const n2FutureTdlas = new THREE.Group();
+  n2FutureTdlas.visible = false;
+  for (const px of [0.68, 1.60]) {
+    const post = helpers.makeCyl(0.018, 0.018, 0.88, 12, upDes.piezoViolet);
+    post.position.set(px, 1.46, -0.06);
+    n2FutureTdlas.add(post);
+  }
+  const tdlasVeil = new THREE.Mesh(new THREE.PlaneGeometry(0.90, 0.84), upDes.laserCyan);
+  tdlasVeil.position.set(cx, 1.46, -0.06);
+  n2FutureTdlas.add(tdlasVeil);
+  group.add(n2FutureTdlas);
+
+  // `dewpoint_n2_purge === 'removed'` & temp < 0: Frost / Condensation Warning Glow at Desoak exit
+  const desFrostMat = new THREE.MeshBasicMaterial({
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0.36,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  disposables.materials.push(desFrostMat);
+  const desFrostPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.90, 0.86), desFrostMat);
+  desFrostPlane.position.set(cx, 1.46, -0.02);
+  desFrostPlane.visible = false;
+  group.add(desFrostPlane);
+
+  // `thermal_sensor_atc === 'future'`: Direct TEC Recovery Cold-Plates inside Desoak
+  const desFutureTec = new THREE.Group();
+  desFutureTec.visible = false;
+  for (let i = 0; i < 4; i++) {
+    const p = helpers.makeRoundedBox(0.76, 0.028, 0.065, 0.005, 2, upDes.tecCopper);
+    p.position.set(cx, 1.16 + i * 0.19, -0.75);
+    desFutureTec.add(p);
+  }
+  group.add(desFutureTec);
 
   // Rear gentle recovery heat-exchanger louvers
   for (let i = 0; i < 5; i++) {
@@ -812,16 +1126,34 @@ export function buildDesoakChamberModule(sharedMaterials, disposables) {
     turbines.push(turbine);
   }
 
-  // 6-Slot Vertical Recovery Elevator Rack
+  // 6-Slot Vertical Recovery Elevator Rack + US11892500B2 Rotary Corrective-Fastener Joints
   for (const [rx, rz] of [[0.80, -0.22], [1.48, -0.22], [0.80, -0.62], [1.48, -0.62]]) {
     const rod = helpers.makeCyl(0.009, 0.009, 0.96, 10, sharedMaterials.polishedChrome);
     rod.position.set(rx, 1.45, rz);
     group.add(rod);
   }
+  for (const bx of [0.76, 1.52]) {
+    const belt = helpers.makeBox(0.012, 0.92, 0.028, sharedMaterials.cableBlack);
+    belt.position.set(bx, 1.45, -0.42);
+    group.add(belt);
+  }
 
   const rackGroup = new THREE.Group();
   rackGroup.name = 'desoak-recovery-rack';
   rackGroup.position.set(cx, 1.42, -0.42);
+
+  for (const side of [-1, 1]) {
+    const fixedBlock = helpers.makeRoundedBox(0.036, 0.068, 0.056, 0.005, 2, sharedMaterials.anodizedBlue);
+    fixedBlock.position.set(side * 0.34, 0.08, 0);
+    rackGroup.add(fixedBlock);
+    const rotaryPivot = helpers.makeCyl(0.013, 0.013, 0.066, 12, sharedMaterials.brass);
+    rotaryPivot.rotation.x = Math.PI / 2;
+    rotaryPivot.position.set(side * 0.365, 0.08, 0);
+    rackGroup.add(rotaryPivot);
+    const compLink = helpers.makeBox(0.026, 0.044, 0.024, sharedMaterials.machinedStainless);
+    compLink.position.set(side * 0.382, 0.08, 0);
+    rackGroup.add(compLink);
+  }
 
   const desoakTrayFrameMat = new THREE.MeshStandardMaterial({
     color: 0xdce4ee,
@@ -832,12 +1164,14 @@ export function buildDesoakChamberModule(sharedMaterials, disposables) {
   });
   disposables.materials.push(desoakTrayFrameMat);
 
+  // Slots 0 & 1 left OPEN as bottom pass-through channel so circulating Test Trays NEVER clip static buffered trays!
+  const DESOAK_BUFFERED_SLOTS = 4;
   const DESOAK_ROWS = 4;
   const DESOAK_COLS = 8;
   const dChipGeo = new THREE.BoxGeometry(0.036, 0.008, 0.036);
   const dChipMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.26, roughness: 0.36 });
   disposables.materials.push(dChipMat);
-  const desoakChipsInst = new THREE.InstancedMesh(dChipGeo, dChipMat, 5 * DESOAK_ROWS * DESOAK_COLS);
+  const desoakChipsInst = new THREE.InstancedMesh(dChipGeo, dChipMat, DESOAK_BUFFERED_SLOTS * DESOAK_ROWS * DESOAK_COLS);
   desoakChipsInst.name = 'desoak-rack-tray-chips';
   let dcIdx = 0;
 
@@ -848,7 +1182,7 @@ export function buildDesoakChamberModule(sharedMaterials, disposables) {
       ledge.position.set(dx, sy, 0);
       rackGroup.add(ledge);
     }
-    if (slot < 5) {
+    if (slot >= 2) {
       const trayBody = helpers.makeRoundedBox(0.54, 0.024, 0.32, 0.004, 2, desoakTrayFrameMat);
       trayBody.position.set(0, sy + 0.016, 0);
       rackGroup.add(trayBody);
@@ -909,6 +1243,19 @@ export function buildDesoakChamberModule(sharedMaterials, disposables) {
     const emo = Boolean(simState?.emoStop);
     const speed = simState?.speed ?? 1.0;
 
+    const dewTier = getTier(simState, 'dewpoint_n2_purge');
+    const thermalTier = getTier(simState, 'thermal_sensor_atc');
+
+    n2BaseGroup.visible = dewTier !== 'removed';
+    n2AvailGroup.visible = dewTier === 'available';
+    n2FutureTdlas.visible = dewTier === 'future';
+    desFrostPlane.visible = dewTier === 'removed' && temp < 0;
+    if (desFrostPlane.visible && desFrostPlane.material) {
+      desFrostPlane.material.opacity = 0.25 + 0.16 * Math.sin(animTime * 6.0);
+    }
+    desFutureTec.visible = thermalTier === 'future';
+    curtainInst.visible = dewTier !== 'removed';
+
     const isRunning = playing && !emo;
     animTime += dt * (isRunning ? speed : 0.0);
 
@@ -918,12 +1265,12 @@ export function buildDesoakChamberModule(sharedMaterials, disposables) {
       }
     }
 
-    rackGroup.position.y = 1.42 - Math.sin(phase * Math.PI * 2) * 0.055;
+    rackGroup.position.y = 1.42 - Math.sin(phase * Math.PI * 2) * 0.045;
 
     // Buffered Desoak tray chips recover smoothly from thermal color toward BIN-tested green/ambient
     helpers.getThermalColor(temp, _tmpColor);
-    for (let s = 0; s < 5; s++) {
-      const recoverT = s / 4;
+    for (let s = 0; s < DESOAK_BUFFERED_SLOTS; s++) {
+      const recoverT = s / Math.max(1, DESOAK_BUFFERED_SLOTS - 1);
       _cRecovery.copy(_tmpColor).lerp(_cPassPulse, 0.30 + recoverT * 0.55);
       const base = s * DESOAK_ROWS * DESOAK_COLS;
       for (let k = 0; k < DESOAK_ROWS * DESOAK_COLS; k++) {

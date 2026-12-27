@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { getSTHTiers, getAppliedAt, resolveUpgradeMaterials } from './upgradeHelper.js';
 
 /**
  * Builds the SEMES STH-5800 Cleanroom Exterior Enclosure & Safety Interlock Doors
@@ -337,9 +338,65 @@ export function buildEnclosureModule(sharedMaterials, disposables) {
     group.add(lc);
   }
 
-  // --- Update hook for front LED status bar ---
+  // --- 7. Upgrade-Tier Chassis Accent Trim & 1.0s Apply Scan-Pulse Bar ---
+  const upMats = resolveUpgradeMaterials(sharedMaterials, disposables);
+
+  // Futuristic violet-cyan chassis accent bars (visible when future upgrades / traceability future active)
+  const futureTrimGroup = new THREE.Group();
+  futureTrimGroup.name = 'enclosure-future-accent-trim';
+  futureTrimGroup.visible = false;
+
+  const futureTrimMat = registerMat(helpers.createLedMaterial(0x8b5cf6, 1.45));
+  const futureTopTrim = helpers.makeBox(3.56, 0.018, 0.026, futureTrimMat, 'future-crown-led');
+  futureTopTrim.position.set(0, 2.202, 0.948);
+  helpers.tagEnclosure(futureTopTrim, 0.65);
+  futureTrimGroup.add(futureTopTrim);
+
+  for (const sx of [-1.795, 1.795]) {
+    const sideGlow = helpers.makeBox(0.016, 1.98, 0.026, futureTrimMat, `future-side-led-${sx}`);
+    sideGlow.position.set(sx, 1.12, 0.946);
+    helpers.tagEnclosure(sideGlow, 0.65);
+    futureTrimGroup.add(sideGlow);
+  }
+  const futureWaistGlow = helpers.makeBox(3.52, 0.014, 0.022, upMats.laserCyan, 'future-waist-led');
+  futureWaistGlow.position.set(0, 1.018, 0.955);
+  helpers.tagEnclosure(futureWaistGlow, 0.65);
+  futureTrimGroup.add(futureWaistGlow);
+  group.add(futureTrimGroup);
+
+  // Emerald TRL-9 available chassis accent bars
+  const availTrimGroup = new THREE.Group();
+  availTrimGroup.name = 'enclosure-available-accent-trim';
+  availTrimGroup.visible = false;
+  const availTrimMat = registerMat(helpers.createLedMaterial(0x10b981, 1.3));
+  const availCrown = helpers.makeBox(3.56, 0.014, 0.024, availTrimMat, 'avail-crown-led');
+  availCrown.position.set(0, 2.20, 0.948);
+  helpers.tagEnclosure(availCrown, 0.60);
+  availTrimGroup.add(availCrown);
+  group.add(availTrimGroup);
+
+  // 1.0s Visual Apply Scan-Pulse plane sweeping down the front fascia whenever `appliedAt` updates
+  const scanPulseMat = registerMat(
+    new THREE.MeshBasicMaterial({
+      color: 0x22d3ee,
+      transparent: true,
+      opacity: 0.0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  const scanPulseBar = new THREE.Mesh(new THREE.PlaneGeometry(3.64, 0.14), scanPulseMat);
+  scanPulseBar.name = 'enclosure-apply-scan-pulse';
+  scanPulseBar.position.set(0, 2.15, 0.975);
+  scanPulseBar.visible = false;
+  group.add(scanPulseBar);
+
+  // --- Update hook for front LED status bar, upgrade accents, and 1.0s apply scan-pulse ---
   const tmpColor = new THREE.Color();
   let animTime = 0;
+  let lastAppliedAt = 0;
+  let pulseTimer = 0;
 
   function update(dt, simState) {
     animTime += dt;
@@ -347,6 +404,46 @@ export function buildEnclosureModule(sharedMaterials, disposables) {
     const docked = simState?.docked ?? true;
     const playing = simState?.playing ?? true;
     const autoTeaching = Boolean(simState?.autoTeaching);
+
+    const tiers = getSTHTiers(simState);
+    let futureCount = 0;
+    let availCount = 0;
+    for (const v of Object.values(tiers)) {
+      if (v === 'future') futureCount++;
+      else if (v === 'available') availCount++;
+    }
+    const isFutureTheme = tiers.traceability_rfid_2d === 'future' || futureCount >= 3;
+    const isAvailTheme = !isFutureTheme && (tiers.traceability_rfid_2d === 'available' || availCount >= 3);
+
+    futureTrimGroup.visible = isFutureTheme;
+    availTrimGroup.visible = isAvailTheme;
+
+    if (isFutureTheme && futureTopTrim.material?.emissive) {
+      const glow = 1.2 + 0.55 * Math.sin(animTime * 4.5);
+      futureTopTrim.material.emissiveIntensity = glow;
+    }
+
+    // Trigger 1.0s visual scan-pulse across the front chassis when `simState.appliedAt` updates
+    const curApplied = getAppliedAt(simState);
+    if (curApplied && curApplied !== lastAppliedAt) {
+      if (lastAppliedAt !== 0) {
+        pulseTimer = 1.0;
+      }
+      lastAppliedAt = curApplied;
+    }
+
+    if (pulseTimer > 0) {
+      pulseTimer = Math.max(0, pulseTimer - dt);
+      const u = 1.0 - pulseTimer; // 0 -> 1 over 1.0s
+      scanPulseBar.visible = true;
+      scanPulseBar.position.y = THREE.MathUtils.lerp(2.18, 0.14, u);
+      if (scanPulseBar.material) {
+        scanPulseBar.material.color.setHex(isFutureTheme ? 0xa855f7 : isAvailTheme ? 0x10b981 : 0x22d3ee);
+        scanPulseBar.material.opacity = Math.sin(u * Math.PI) * 0.72;
+      }
+    } else {
+      scanPulseBar.visible = false;
+    }
 
     const mat = statusBarMesh.material;
     if (!mat || !mat.emissive) return;
@@ -357,6 +454,11 @@ export function buildEnclosureModule(sharedMaterials, disposables) {
       mat.color.copy(tmpColor);
       mat.emissive.copy(tmpColor);
       mat.emissiveIntensity = flash;
+    } else if (pulseTimer > 0) {
+      tmpColor.setHex(isFutureTheme ? 0xa855f7 : 0x22d3ee);
+      mat.color.copy(tmpColor);
+      mat.emissive.copy(tmpColor);
+      mat.emissiveIntensity = 2.4;
     } else if (autoTeaching) {
       tmpColor.setHex(0x38bdf8);
       mat.color.copy(tmpColor);
@@ -367,6 +469,16 @@ export function buildEnclosureModule(sharedMaterials, disposables) {
       mat.color.copy(tmpColor);
       mat.emissive.copy(tmpColor);
       mat.emissiveIntensity = 0.85;
+    } else if (isFutureTheme) {
+      tmpColor.setHex(0x8b5cf6);
+      mat.color.copy(tmpColor);
+      mat.emissive.copy(tmpColor);
+      mat.emissiveIntensity = 1.35 + 0.30 * Math.sin(animTime * 3.5);
+    } else if (isAvailTheme) {
+      tmpColor.setHex(0x10b981);
+      mat.color.copy(tmpColor);
+      mat.emissive.copy(tmpColor);
+      mat.emissiveIntensity = 1.2 + 0.25 * Math.sin(animTime * 3.0);
     } else {
       tmpColor.setHex(0x1e88ff);
       mat.color.copy(tmpColor);

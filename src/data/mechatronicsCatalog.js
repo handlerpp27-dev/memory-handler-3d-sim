@@ -465,7 +465,7 @@ export const MECHATRONICS_MODULES = Object.freeze([
         whyKo: '4코너 10kHz 피에조 로드셀 폐루프 균압 제어로 False-Fail(-0.38%p) 급감·스트로크 -0.22s 단축.',
       },
       future: {
-        shortSpecKo: '다구역 피에조 액티브 레벨링+FBG 광섬유 하중',
+        shortSpecKo: '30~60kN 서보프레스 + 16~32구역 피에조 액티브 레벨링 + FBG 광섬유',
         trlLabel: 'TRL 6 (차세대 R&D)',
         deltaIndexSec: -0.34,
         deltaYieldPct: 0.40,
@@ -475,7 +475,7 @@ export const MECHATRONICS_MODULES = Object.freeze([
         placementUmDelta: -6.0,
         thermalCDelta: 0.0,
         bomCostDeltaPct: 9.5,
-        whyKo: '사이트 블록별 독립 피에조 압력 보상(±0.3%)과 EMI 무영향 FBG 광섬유 센서로 접촉저항 편차 0화.',
+        whyKo: '30~60kN 매크로 서보프레스(512P DDR5 6~15kN ~ LPDDR5X 55kN 대응)에 16~32구역 피에조 레벨링과 FBG 광섬유 로드셀을 결합해 균압(±0.3%) 달성.',
       },
     }),
   },
@@ -541,7 +541,7 @@ export const MECHATRONICS_MODULES = Object.freeze([
         placementUmDelta: 0.0,
         thermalCDelta: -1.15,
         bomCostDeltaPct: 12.0,
-        whyKo: 'HBM4/AI DRAM 초고발열(50W+/site)을 개별 칩 단위 2상 상변화 마이크로채널로 ±0.25°C 초정밀 제어.',
+        whyKo: 'DDR5 0.5–3W/칩 · HBM 스택 10–25W 발열을 개별 칩 단위 2상 상변화 마이크로채널로 ±0.25°C 초정밀 제어.',
       },
     }),
   },
@@ -858,8 +858,20 @@ export function normalizeMechatronicsMap(rawMap) {
   return map;
 }
 
+const ASYNC_PNP_MODULE_KEYS = new Set([
+  'gantry_drive',
+  'nozzle_z_pitch',
+  'vacuum_valve_sensor',
+  'preciser_align',
+  'vision_autoteach',
+]);
+
+const MAX_FALSE_FAIL_YIELD_RECOVERY_PCT = 0.85;
+const MIN_PHYSICAL_JAM_RATE = 1 / 55000;
+
 function evaluateSinglePass(machine, selectedStates, testTimeSec, parallelism, temperature) {
-  let deltaIndex = 0;
+  let syncDeltaIndex = 0;
+  let asyncDeltaIndex = 0;
   let deltaYield = 0;
   let deltaRetest = 0;
   let jamMult = 1.0;
@@ -912,7 +924,12 @@ function evaluateSinglePass(machine, selectedStates, testTimeSec, parallelism, t
       };
     }
 
-    deltaIndex += eff.deltaIndexSec;
+    if (ASYNC_PNP_MODULE_KEYS.has(mod.key)) {
+      asyncDeltaIndex += eff.deltaIndexSec;
+    } else {
+      syncDeltaIndex += eff.deltaIndexSec;
+    }
+
     deltaYield += eff.deltaYieldPct;
     deltaRetest += eff.deltaRetestPct;
     jamMult *= eff.jamRateMultiplier;
@@ -946,11 +963,27 @@ function evaluateSinglePass(machine, selectedStates, testTimeSec, parallelism, t
     });
   }
 
-  const indexTimeSec = Math.max(machine.minIndexTimeSec, machine.baseIndexTimeSec + deltaIndex);
+  // Max-plus queueing blend: synchronous test-site index impacts tact 1:1,
+  // while asynchronous pipelined P&P deltas partially couple to site index AND scale P&P ceiling.
+  const blendedAsyncDelta = asyncDeltaIndex >= 0 ? asyncDeltaIndex * 0.72 : asyncDeltaIndex * 0.62;
+  const indexTimeSec = Math.max(
+    machine.minIndexTimeSec,
+    machine.baseIndexTimeSec + syncDeltaIndex + blendedAsyncDelta
+  );
   const tactTimeSec = testTimeSec + indexTimeSec;
-  const idealUph = (3600 * parallelism) / Math.max(0.5, tactTimeSec);
+  const siteUph = (3600 * parallelism) / Math.max(0.5, tactTimeSec);
 
-  const jamRate = machine.baseJamRate * jamMult;
+  const baseCeilingUph = machine.id === 'sth5800' ? 29000 : 42200;
+  const pnpSpeedRatio = Math.max(
+    0.45,
+    Math.min(2.35, machine.baseIndexTimeSec / Math.max(machine.minIndexTimeSec, machine.baseIndexTimeSec + asyncDeltaIndex * 0.85))
+  );
+  const handlerCeilingUph = Math.min(95000, baseCeilingUph * pnpSpeedRatio);
+  const idealUph = Math.min(siteUph, handlerCeilingUph);
+
+  // Realistic physical jam floor (<= 1 / 55,000) so compounded multipliers stay grounded
+  const jamRate = Math.max(MIN_PHYSICAL_JAM_RATE, machine.baseJamRate * jamMult);
+  const effectiveJamMult = jamRate / machine.baseJamRate;
   const assistsPerHr = idealUph * jamRate;
   const mtbaMin = assistsPerHr > 0 ? 60 / assistsPerHr : 9999;
   const availJam = mtbaMin / (mtbaMin + machine.mttrAssistMin);
@@ -959,7 +992,10 @@ function evaluateSinglePass(machine, selectedStates, testTimeSec, parallelism, t
   const availCo = 1 - (machine.lotsPerDay * changeoverMin) / 1440;
 
   const retestPct = Math.max(0.10, machine.baseRetestPct + deltaRetest);
-  const yieldPct = Math.min(99.85, Math.max(85.0, machine.baseYieldPct + deltaYield));
+  // Handler cannot create silicon yield above true die yield: cap net False-Fail overkill recovery at +0.85%p
+  const cappedDeltaYield =
+    deltaYield > 0 ? Math.min(MAX_FALSE_FAIL_YIELD_RECOVERY_PCT, deltaYield) : deltaYield;
+  const yieldPct = Math.min(99.50, Math.max(85.0, machine.baseYieldPct + cappedDeltaYield));
 
   const grossUpeh = idealUph * availJam * availCo;
   const effectiveUpeh = grossUpeh * (1 / (1 + retestPct / 100)) * (yieldPct / 100);
@@ -971,18 +1007,19 @@ function evaluateSinglePass(machine, selectedStates, testTimeSec, parallelism, t
       testTimeSec: Number(testTimeSec.toFixed(1)),
       parallelism,
       idealUph: Math.round(idealUph),
+      handlerCeilingUph: Math.round(handlerCeilingUph),
       grossUpeh: Math.round(grossUpeh),
       effectiveUpeh: Math.round(effectiveUpeh),
       jamRate,
-      jamRateInverse: Math.round(1 / Math.max(1e-7, jamRate)),
-      jamMultiplier: Number(jamMult.toFixed(3)),
+      jamRateInverse: Math.round(1 / Math.max(MIN_PHYSICAL_JAM_RATE, jamRate)),
+      jamMultiplier: Number(effectiveJamMult.toFixed(3)),
       mtbaMin: Number(mtbaMin.toFixed(1)),
       availabilityPct: Number((availJam * availCo * 100).toFixed(1)),
       changeoverMin: Number(changeoverMin.toFixed(1)),
       retestPct: Number(retestPct.toFixed(2)),
       yieldPct: Number(yieldPct.toFixed(2)),
       placementUm: Number(Math.max(2.5, machine.basePlacementUm + deltaPlacementUm).toFixed(1)),
-      thermalC: Number(Math.max(0.4, machine.baseThermalC + deltaThermalC).toFixed(2)),
+      thermalC: Number(Math.max(0.25, machine.baseThermalC + deltaThermalC).toFixed(2)),
       bomCostDeltaPct: Number(bomCostDeltaPct.toFixed(1)),
       otfVisionSynergy,
       changedCount,

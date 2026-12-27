@@ -1,6 +1,12 @@
 import { buildCompareModalHTML, buildEncyclopediaModalHTML } from './modals.js';
 import { SubsystemDetailModal, DETAIL_ZONES, resolveDetailZone } from './SubsystemDetailModal.js';
 import { InnovationConceptModal } from './InnovationConceptModal.js';
+import {
+  MECHATRONICS_MODULES,
+  MECHATRONICS_PRESETS,
+  MECHATRONICS_TIERS,
+  evaluateMechatronicsConfig,
+} from '../data/mechatronicsCatalog.js';
 
 const SPEED_PRESETS = [0.5, 1.0, 2.0, 5.0, 10.0, 20.0];
 const SPEED_KEY_STEPS = [0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0, 7.5, 10.0, 15.0, 20.0];
@@ -27,32 +33,32 @@ const DEFAULT_STOCKER_ROLES = {
   fail: { id: 'fail', shortM62: 'NG', shortSth: 'BIN3', labelKo: '불량 (BIN3)', shortKo: '불량', dirKo: '▼ 하강', hex: '#EF4444' },
 };
 const DEFAULT_STOCKER_CONFIG = {
-  m6242p: ['load', 'load', 'empty', 'pass', 'pass', 'pass', 'retest', 'fail'],
+  m6242p: ['load', 'load', 'load', 'empty', 'pass', 'pass', 'pass', 'retest', 'fail'],
   sth5800: ['load', 'load', 'empty', 'pass', 'pass', 'retest', 'fail'],
 };
 const DEFAULT_STOCKER_PRESETS = [
   {
     id: 'standard',
     labelKo: '기본 양산',
-    m6242p: ['load', 'load', 'empty', 'pass', 'pass', 'pass', 'retest', 'fail'],
+    m6242p: ['load', 'load', 'load', 'empty', 'pass', 'pass', 'pass', 'retest', 'fail'],
     sth5800: ['load', 'load', 'empty', 'pass', 'pass', 'retest', 'fail'],
   },
   {
     id: 'high-yield',
     labelKo: '양품 집중',
-    m6242p: ['load', 'empty', 'pass', 'pass', 'pass', 'pass', 'retest', 'fail'],
+    m6242p: ['load', 'load', 'empty', 'pass', 'pass', 'pass', 'pass', 'retest', 'fail'],
     sth5800: ['load', 'empty', 'pass', 'pass', 'pass', 'retest', 'fail'],
   },
   {
     id: 'high-input',
     labelKo: '대량 투입',
-    m6242p: ['load', 'load', 'load', 'empty', 'pass', 'pass', 'retest', 'fail'],
+    m6242p: ['load', 'load', 'load', 'load', 'empty', 'pass', 'pass', 'retest', 'fail'],
     sth5800: ['load', 'load', 'load', 'empty', 'pass', 'retest', 'fail'],
   },
   {
     id: 'multi-bin',
     labelKo: '다중 BIN',
-    m6242p: ['load', 'load', 'empty', 'pass', 'pass', 'retest', 'retest', 'fail'],
+    m6242p: ['load', 'load', 'empty', 'pass', 'pass', 'pass', 'retest', 'retest', 'fail'],
     sth5800: ['load', 'empty', 'pass', 'pass', 'retest', 'fail', 'fail'],
   },
 ];
@@ -78,7 +84,7 @@ const SHORT_LABEL_OVERRIDES = {
   'm6242p-tester-docking': 'T5503HS 도킹 헤드',
   'm6242p-desoak-chamber': '디소크 복온 챔버',
   'm6242p-unload-complex-arm': '듀얼 언로더 (UL-1 · UL-2)',
-  'm6242p-unloader-bin-stocker': '스토커 ST4–ST8 (BIN)',
+  'm6242p-unloader-bin-stocker': '스토커 ST4–ST9 (BIN)',
   'm6242p-thermal-utility-unit': '열교환 · LN2 유틸리티',
   'm6242p-control-hmi-safety': 'PLC · 21" HMI · 타워',
   'sth5800-enclosure-safety': '클린룸 외장 하우징',
@@ -100,7 +106,7 @@ const SHORT_LABEL_OVERRIDES = {
 const COMPARE_LABEL_OVERRIDES = {
   'm6242p-loader-stocker': '스토커 ST1–3',
   'm6242p-unload-complex-arm': '듀얼 언로더 UL-1/2',
-  'm6242p-unloader-bin-stocker': '스토커 ST4–8 (BIN)',
+  'm6242p-unloader-bin-stocker': '스토커 ST4–9 (BIN)',
   'sth5800-input-loader': '스토커 STK1–3',
   'sth5800-output-unloader': '스토커 STK4–7 (3BIN)',
 };
@@ -150,21 +156,36 @@ function formatSimClock(totalSec) {
 function computePhysicsSnapshot(state, machineId) {
   const testTimeSec = Number(state.testTimeSec ?? 40.0);
   const parallelism = Number(state.parallelism ?? 512);
-  const baseIdx = Number(
-    state.indexTimeSec?.[machineId] ?? (machineId === 'sth5800' ? 5.6 : 3.7)
-  );
+  const defaultIdx = machineId === 'sth5800' ? 5.6 : 3.7;
+  const baseIdx = Number(state.indexTimeSec?.[machineId] ?? defaultIdx);
   const metricSrc = state.metrics?.[machineId];
   const absDelta = Math.abs((Number(state.temperature) || 25) - 25);
   const effectiveIndexSec =
     typeof metricSrc?.effectiveIndexSec === 'number'
       ? metricSrc.effectiveIndexSec
-      : baseIdx * (1 + Math.min(0.1, (absDelta / 135) * 0.08));
+      : Math.round(baseIdx * (1 + Math.min(0.1, (absDelta / 135) * 0.08)) * 100) / 100;
   const tactTimeSec =
     typeof metricSrc?.tactTimeSec === 'number'
       ? metricSrc.tactTimeSec
-      : testTimeSec + effectiveIndexSec;
-  const theoreticalUph = tactTimeSec > 0 ? Math.round((3600 * parallelism) / tactTimeSec) : 0;
-  return { testTimeSec, parallelism, baseIdx, effectiveIndexSec, tactTimeSec, theoreticalUph };
+      : Math.round((testTimeSec + effectiveIndexSec) * 100) / 100;
+  const siteUph = tactTimeSec > 0 ? (3600 * parallelism) / tactTimeSec : 0;
+  const baseCeiling = machineId === 'sth5800' ? 29000 : 42200;
+  const effIdxClamped = Math.max(0.5, effectiveIndexSec);
+  const upgradeGain = Math.max(0.45, Math.min(2.6, defaultIdx / effIdxClamped));
+  const handlerCeilingUph = Math.min(95000, baseCeiling * upgradeGain);
+  const isCapped = siteUph > handlerCeilingUph;
+  const theoreticalUph = Math.round(Math.min(siteUph, handlerCeilingUph));
+  return {
+    testTimeSec,
+    parallelism,
+    baseIdx,
+    effectiveIndexSec,
+    tactTimeSec,
+    siteUph: Math.round(siteUph),
+    handlerCeilingUph: Math.round(handlerCeilingUph),
+    isCapped,
+    theoreticalUph,
+  };
 }
 
 /**
@@ -258,6 +279,13 @@ export class UIManager {
     this._unsub = this.simState.subscribe((state, changedKeys) => {
       this._onStateChange(state, changedKeys);
     });
+    this._unsubMechTiers = this.simState.on?.('mechatronicsTiers', () => {
+      this._onMechatronicsChanged();
+    });
+    this._unsubMechApplied = this.simState.on?.('mechatronicsAppliedAt', () => {
+      this._onMechatronicsApplied();
+    });
+    this._hwPulseTimer = null;
   }
 
   _mountShell() {
@@ -342,6 +370,19 @@ export class UIManager {
             클릭 팝업 ON
           </button>
         </nav>
+
+        <!-- LIVE 3D HARDWARE SPEC SWITCHER STRIP -->
+        <div class="hw-spec-bar" id="hud-hw-spec-bar" role="region" aria-label="실시간 3D 하드웨어 사양 전환">
+          <span class="hwb-profile-badge is-baseline" id="hw-profile-badge">표준 기준</span>
+          <div class="hwb-presets" role="group" aria-label="3D 하드웨어 사양 원클릭 전환">
+            <button type="button" class="hwb-btn hwb-btn-base active" data-hw-preset="baseline" title="표준 기준 OEM 사양으로 복원">현재 기준</button>
+            <button type="button" class="hwb-btn hwb-btn-avail" data-hw-preset="available_full" title="현존 풀스펙 (TRL 9 즉시 적용) 3D 하드웨어 적용">현존 풀스펙</button>
+            <button type="button" class="hwb-btn hwb-btn-future" data-hw-preset="future_vision" title="미래 혁신 (MagLev · Per-DUT TEC · 능동 푸셔 · AI 3D 비전) 3D 본체 즉시 변형">🚀 미래 혁신</button>
+            <button type="button" class="hwb-btn hwb-btn-rem" data-hw-preset="cost_down" title="원가절감 제거/단순화 리스크 시뮬레이션">⚠️ 제거</button>
+          </div>
+          <span class="hwb-delta" id="hw-delta-readout" hidden></span>
+          <button type="button" class="hwb-edit-btn" data-action="open-upgrade-all" title="10대 모터·센서 개별 4-Tier 세부 편집">세부 편집</button>
+        </div>
 
         <!-- SAFETY / ALERT BANNER (EMO / UNDOCKED) -->
         <div class="hud-alert-banner" id="hud-alert-banner" hidden>
@@ -714,6 +755,9 @@ export class UIManager {
       btnOrbit: q('#btn-toggle-orbit'),
       detailZoneBar: q('#hud-detail-zone-bar'),
       btnAutoPopup: q('#btn-auto-popup'),
+      hwSpecBar: q('#hud-hw-spec-bar'),
+      hwProfileBadge: q('#hw-profile-badge'),
+      hwDeltaReadout: q('#hw-delta-readout'),
       alertBanner: q('#hud-alert-banner'),
       alertMsg: q('#hud-alert-msg'),
       alertBtn: q('#hud-alert-btn'),
@@ -817,6 +861,16 @@ export class UIManager {
         const zoneKey = detailZoneBtn.dataset.detailZone;
         if (zoneKey) {
           this._openDetailZone(zoneKey);
+        }
+        return;
+      }
+
+      // Live 3D hardware spec 1-click preset switcher
+      const hwPresetBtn = target.closest('[data-hw-preset]');
+      if (hwPresetBtn) {
+        const presetId = hwPresetBtn.dataset.hwPreset;
+        if (presetId) {
+          this._applyHwPreset(presetId);
         }
         return;
       }
@@ -1177,6 +1231,13 @@ export class UIManager {
         this._openDetailZone(activeZone, mod?.machineId || null, { tab: 'upgrade' });
         break;
       }
+      case 'open-upgrade-all': {
+        const selZone = state.selectedId ? resolveDetailZone(state.selectedId) : null;
+        const activeZone = selZone || resolveDetailZone(state.activeSubsystemKey || '') || 'contact';
+        const mod = state.selectedId ? this._moduleMap.get(state.selectedId) : null;
+        this._openDetailZone(activeZone, mod?.machineId || null, { tab: 'upgrade', scope: 'all' });
+        break;
+      }
       case 'open-innovation-modal':
         this._openInnovationModal('overview');
         break;
@@ -1422,9 +1483,145 @@ export class UIManager {
     this._syncAll(state);
   }
 
+  _applyHwPreset(presetId) {
+    const state = this.simState.get();
+    const targets = state.activeMachine === 'compare' ? ['m6242p', 'sth5800'] : [state.activeMachine];
+    for (const mId of targets) {
+      if (typeof this.simState.applyMechatronicsPresetAndCommit === 'function') {
+        this.simState.applyMechatronicsPresetAndCommit(mId, presetId);
+      } else {
+        if (presetId === 'baseline') {
+          this.simState.resetMechatronicsTiers?.(mId);
+        } else {
+          this.simState.applyMechatronicsPreset?.(mId, presetId);
+        }
+        this.simState.applyMechatronicsToSim?.(mId);
+      }
+    }
+    this._pulseHwBar();
+    this._syncHwSpecBar(this.simState.get());
+  }
+
+  _onMechatronicsChanged() {
+    const state = this.simState.get();
+    this._lastInspectorSignature = '';
+    this._syncHwSpecBar(state);
+    this._renderInspector(state);
+  }
+
+  _onMechatronicsApplied() {
+    this._pulseHwBar();
+    this._onMechatronicsChanged();
+  }
+
+  _pulseHwBar() {
+    const bar = this._els.hwSpecBar;
+    if (!bar) return;
+    bar.classList.remove('is-just-applied');
+    void bar.offsetWidth;
+    bar.classList.add('is-just-applied');
+    if (this._hwPulseTimer) clearTimeout(this._hwPulseTimer);
+    this._hwPulseTimer = setTimeout(() => {
+      bar.classList.remove('is-just-applied');
+      this._hwPulseTimer = null;
+    }, 950);
+  }
+
+  _getMechatronicsCatalog() {
+    return {
+      modules: this.mechatronics?.modules || MECHATRONICS_MODULES,
+      presets: this.mechatronics?.presets || MECHATRONICS_PRESETS,
+      tiers: this.mechatronics?.tiers || MECHATRONICS_TIERS,
+      evaluate: this.mechatronics?.evaluate || evaluateMechatronicsConfig,
+    };
+  }
+
+  _detectHwProfile(tierMap) {
+    const { modules, presets } = this._getMechatronicsCatalog();
+    const map = tierMap || {};
+    let changedCount = 0;
+    for (const m of modules) {
+      const t = map[m.key] || 'baseline';
+      if (t !== 'baseline') changedCount++;
+    }
+    if (changedCount === 0) {
+      return { presetId: 'baseline', label: '표준 기준', cls: 'is-baseline', changedCount: 0 };
+    }
+    for (const p of presets) {
+      const match = modules.every((m) => (map[m.key] || 'baseline') === (p.states?.[m.key] || 'baseline'));
+      if (match) {
+        if (p.id === 'future_vision') {
+          return { presetId: p.id, label: '🚀 미래 혁신 적용 중', cls: 'is-future', changedCount };
+        }
+        if (p.id === 'available_full') {
+          return { presetId: p.id, label: '현존 풀스펙', cls: 'is-available', changedCount };
+        }
+        if (p.id === 'high_roi') {
+          return { presetId: p.id, label: '고효율 ROI', cls: 'is-roi', changedCount };
+        }
+        if (p.id === 'cost_down') {
+          return { presetId: p.id, label: '제거 리스크', cls: 'is-removed', changedCount };
+        }
+      }
+    }
+    return {
+      presetId: 'custom',
+      label: `커스텀 (${changedCount}/${modules.length} 변형)`,
+      cls: 'is-custom',
+      changedCount,
+    };
+  }
+
+  _syncHwSpecBar(state) {
+    const bar = this._els.hwSpecBar;
+    if (!bar) return;
+
+    const targetMachine =
+      state.activeMachine === 'sth5800'
+        ? 'sth5800'
+        : state.activeMachine === 'compare'
+          ? this._compareExplorerMachine
+          : 'm6242p';
+    const tierMap = state.mechatronicsTiers?.[targetMachine] || {};
+    const profile = this._detectHwProfile(tierMap);
+
+    bar.classList.remove('mode-baseline', 'mode-available', 'mode-roi', 'mode-future', 'mode-removed', 'mode-custom');
+    bar.classList.add(profile.cls.replace('is-', 'mode-'));
+
+    if (this._els.hwProfileBadge) {
+      this._els.hwProfileBadge.textContent = profile.label;
+      this._els.hwProfileBadge.className = `hwb-profile-badge ${profile.cls}`;
+    }
+
+    bar.querySelectorAll('[data-hw-preset]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.hwPreset === profile.presetId);
+    });
+
+    if (this._els.hwDeltaReadout) {
+      if (profile.changedCount === 0) {
+        this._els.hwDeltaReadout.hidden = true;
+      } else {
+        const { evaluate } = this._getMechatronicsCatalog();
+        const res = evaluate(targetMachine, tierMap, {
+          testTimeSec: state.testTimeSec,
+          parallelism: state.parallelism,
+          temperature: state.temperature,
+        });
+        const idxStr = `${res.current.indexTimeSec.toFixed(2)}s`;
+        const pct = res.delta.effectiveUpehPct;
+        const pctStr = `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`;
+        this._els.hwDeltaReadout.hidden = false;
+        this._els.hwDeltaReadout.className = `hwb-delta ${pct > 0 ? 'is-pos' : pct < 0 ? 'is-neg' : ''}`;
+        this._els.hwDeltaReadout.textContent = `Idx ${idxStr} · UPEH ${pctStr}`;
+        this._els.hwDeltaReadout.title = `${res.machineName} 실효 UPEH ${res.baseline.effectiveUpeh.toLocaleString('ko-KR')} → ${res.current.effectiveUpeh.toLocaleString('ko-KR')} (${pctStr})`;
+      }
+    }
+  }
+
   _syncAll(state) {
     this._syncTopBar(state);
     this._syncDetailZoneBar(state);
+    this._syncHwSpecBar(state);
     this._syncAlerts(state);
     this._syncVisionReticle(state);
     this._syncHoverChip(state);
@@ -1670,7 +1867,9 @@ export class UIManager {
   _renderInspector(state) {
     if (!this._els.inspectorBody) return;
     const mod = state.selectedId ? this._moduleMap.get(state.selectedId) : null;
-    const sig = `${state.selectedId || 'none'}|${state.activeMachine}|${state.activeStage}|${Math.round(state.temperature)}|${state.docked}|${state.emoStop}`;
+    const tierMapForMod = mod ? state.mechatronicsTiers?.[mod.machineId] || {} : null;
+    const mechSig = tierMapForMod ? Object.values(tierMapForMod).join(',') : '';
+    const sig = `${state.selectedId || 'none'}|${state.activeMachine}|${state.activeStage}|${Math.round(state.temperature)}|${state.docked}|${state.emoStop}|${mechSig}`;
     if (sig === this._lastInspectorSignature) return;
     this._lastInspectorSignature = sig;
 
@@ -1699,6 +1898,42 @@ export class UIManager {
 
     const mappedZone = resolveDetailZone(mod.id);
     const isStockerMod = isStockerModuleId(mod.id);
+
+    // Linked mechatronics motor/sensor hardware modules for this 3D component
+    const { modules: mechModules, tiers: mechTiers } = this._getMechatronicsCatalog();
+    const bareSpecId = mod.specId || String(mod.id).replace(/^(m6242p|sth5800)-/, '');
+    const linkedMech = mechModules.filter((mm) =>
+      Array.isArray(mm.linked3dModules?.[mod.machineId]) &&
+      mm.linked3dModules[mod.machineId].includes(bareSpecId)
+    );
+    const linkedMechHtml =
+      linkedMech.length > 0
+        ? `
+      <section class="insp-card insp-hw-card">
+        <div class="insp-hw-head">
+          <h4>연동 모터 · 센서 사양 (${linkedMech.length})</h4>
+          <button type="button" class="insp-hw-jump" data-action="open-upgrade-for-selected">업그레이드 →</button>
+        </div>
+        <div class="insp-hw-list">
+          ${linkedMech
+            .map((mm) => {
+              const curTier = (tierMapForMod && tierMapForMod[mm.key]) || 'baseline';
+              const tMeta = mechTiers[curTier] || MECHATRONICS_TIERS[curTier] || MECHATRONICS_TIERS.baseline;
+              const stSpec = mm.states?.[curTier]?.shortSpecKo || '';
+              return `
+                <div class="insp-hw-item tier-${escapeHtml(curTier)}">
+                  <div class="insp-hw-row">
+                    <span class="insp-hw-name">${escapeHtml(mm.nameKo)}</span>
+                    <span class="insp-tier-pill tier-${escapeHtml(curTier)}">${escapeHtml(tMeta.shortKo || tMeta.labelKo)}</span>
+                  </div>
+                  <div class="insp-hw-spec">${escapeHtml(stSpec)}</div>
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
+      </section>`
+        : '';
 
     this._els.inspectorBody.innerHTML = `
       <div class="insp-badges">
@@ -1749,6 +1984,8 @@ export class UIManager {
           <tbody>${specRows}</tbody>
         </table>
       </section>
+
+      ${linkedMechHtml}
 
       ${
         mappedZone
@@ -2214,19 +2451,21 @@ export class UIManager {
       this._els.tpBottleneckBadge.className = `tp-bottleneck-badge ${bnCls}`;
     }
 
-    // Exact live formula lines for both M6242P & STH-5800
+    // Exact live formula lines for both M6242P & STH-5800 (including P&P mechanical ceiling)
     if (this._els.tpFormulaBox) {
+      const m62Tag = m62Snap.isCapped ? ' (P&P 상한)' : '';
+      const sthTag = sthSnap.isCapped ? ' (P&P 상한)' : '';
       this._els.tpFormulaBox.innerHTML = `
         <div class="tp-formula-line ${state.activeMachine === 'm6242p' ? 'is-focused' : ''}">
           <span class="ms-dot dot-m62"></span>
           <span class="tp-fm-name">M6242P</span>
-          <code>3600 × ${m62Snap.parallelism}P ÷ (${m62Snap.testTimeSec.toFixed(1)}s + ${m62Snap.effectiveIndexSec.toFixed(1)}s)</code>
+          <code>3600 × ${m62Snap.parallelism}P ÷ (${m62Snap.testTimeSec.toFixed(1)}s + ${m62Snap.effectiveIndexSec.toFixed(1)}s)${m62Tag}</code>
           <strong class="qs-m62">= ${formatUphCompact(m62Snap.theoreticalUph)} UPH</strong>
         </div>
         <div class="tp-formula-line ${state.activeMachine === 'sth5800' ? 'is-focused' : ''}">
           <span class="ms-dot dot-sth"></span>
           <span class="tp-fm-name">STH-5800</span>
-          <code>3600 × ${sthSnap.parallelism}P ÷ (${sthSnap.testTimeSec.toFixed(1)}s + ${sthSnap.effectiveIndexSec.toFixed(1)}s)</code>
+          <code>3600 × ${sthSnap.parallelism}P ÷ (${sthSnap.testTimeSec.toFixed(1)}s + ${sthSnap.effectiveIndexSec.toFixed(1)}s)${sthTag}</code>
           <strong class="qs-sth">= ${formatUphCompact(sthSnap.theoreticalUph)} UPH</strong>
         </div>
       `;
@@ -2264,7 +2503,7 @@ export class UIManager {
     // Keep entire pill (accounting for translate(-50%, -50%)) strictly inside unobstructed 3D viewport
     const safeLeft = this._leftOpen ? 308 : 44;
     const safeRight = this._rightOpen ? vw - 362 : vw - 44;
-    const safeTop = 112;
+    const safeTop = 148;
     const safeBottom = vh - 166;
     const defaultEstW = isCompare ? 196 : 168;
 
@@ -2413,6 +2652,12 @@ export class UIManager {
 
   dispose() {
     this._unsub?.();
+    this._unsubMechTiers?.();
+    this._unsubMechApplied?.();
+    if (this._hwPulseTimer) {
+      clearTimeout(this._hwPulseTimer);
+      this._hwPulseTimer = null;
+    }
     this.detailModal?.dispose?.();
     this.innovationModal?.dispose?.();
     if (this.container) {

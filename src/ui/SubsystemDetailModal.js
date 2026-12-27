@@ -65,6 +65,15 @@ const SCENE_BUILDERS = {
   'test-tray': createTestTrayScene,
 };
 
+const ZONE_FOCUS_MODULE_ID = {
+  loader: { m6242p: 'm6242p-loader-stocker', sth5800: 'sth5800-input-loader' },
+  loading: { m6242p: 'm6242p-load-complex-arm', sth5800: 'sth5800-input-picker' },
+  soak: { m6242p: 'm6242p-soak-chamber', sth5800: 'sth5800-soak-chamber' },
+  contact: { m6242p: 'm6242p-test-site-contact', sth5800: 'sth5800-test-site-chamber' },
+  unloading: { m6242p: 'm6242p-unload-complex-arm', sth5800: 'sth5800-output-picker' },
+  'test-tray': { m6242p: 'm6242p-test-tray-shuttle', sth5800: 'sth5800-test-tray-loop' },
+};
+
 const TIER_SHORT_LABELS = {
   removed: '제거',
   baseline: '현재',
@@ -542,6 +551,69 @@ const SDM_STYLES = `
   color: #fca5a5;
   background: rgba(127, 29, 29, 0.75);
   border-color: rgba(248, 113, 113, 0.55);
+}
+
+.sdm-hw-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.84);
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px rgba(2, 6, 23, 0.45);
+}
+
+.sdm-hw-mode-pill.mode-future {
+  color: #ede9fe;
+  background: linear-gradient(135deg, rgba(109, 40, 217, 0.82), rgba(14, 116, 144, 0.78));
+  border-color: rgba(167, 139, 250, 0.8);
+  box-shadow: 0 0 18px rgba(139, 92, 246, 0.45);
+}
+
+.sdm-hw-mode-pill.mode-available {
+  color: #d1fae5;
+  background: rgba(6, 95, 70, 0.82);
+  border-color: rgba(52, 211, 153, 0.75);
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.38);
+}
+
+.sdm-hw-mode-pill.mode-removed {
+  color: #fee2e2;
+  background: rgba(153, 27, 27, 0.84);
+  border-color: rgba(248, 113, 113, 0.75);
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.35);
+}
+
+.sdm-view-main-btn {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  font-size: 11.8px;
+  font-weight: 800;
+  color: #ecfdf5;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.35), rgba(139, 92, 246, 0.38));
+  border: 1px solid rgba(110, 231, 183, 0.72);
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.28);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.sdm-view-main-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.48);
+}
+
+.sdm-view-main-btn.is-shown {
+  display: inline-flex;
 }
 
 /* Bottom Viewport Controls Bar */
@@ -1547,6 +1619,8 @@ export class SubsystemDetailModal {
     this._infoPanel = null;
     this._upgradeFooter = null;
     this._applyToastEl = null;
+    this._viewMainBtn = null;
+    this._hwModePill = null;
     this._statusEl = null;
     this._liveDotEl = null;
     this._telemetryEl = null;
@@ -1722,9 +1796,12 @@ export class SubsystemDetailModal {
             <div class="sdm-callouts-layer" data-sdm="callouts"></div>
 
             <div class="sdm-vp-top">
-              <div class="sdm-status-pill">
-                <span class="sdm-live-dot" data-sdm="live-dot"></span>
-                <span data-sdm="status">동작 시뮬레이션 준비 중...</span>
+              <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-start;">
+                <div class="sdm-status-pill">
+                  <span class="sdm-live-dot" data-sdm="live-dot"></span>
+                  <span data-sdm="status">동작 시뮬레이션 준비 중...</span>
+                </div>
+                <div class="sdm-hw-mode-pill" data-sdm="hw-mode-pill">⚙️ 표준 기준 3D 하드웨어</div>
               </div>
               <div class="sdm-vp-right-pills">
                 <div class="sdm-telemetry-pill" data-sdm="telemetry">READY</div>
@@ -1770,6 +1847,9 @@ export class SubsystemDetailModal {
               <button type="button" class="sdm-apply-btn" data-sdm="apply-sim">
                 🚀 3D 본체에 즉시 적용
               </button>
+              <button type="button" class="sdm-view-main-btn" data-sdm="view-main-3d" title="팝업을 닫고 메인 3D 설비의 해당 부위로 카메라 이동">
+                ✓ 적용 완료 · 본체에서 바로 확인 →
+              </button>
               <span class="sdm-apply-toast" data-sdm="apply-toast">✓ 적용 완료</span>
               <button type="button" class="sdm-reset-btn" data-sdm="reset-tiers" title="모든 모터·센서를 현재 기준으로 초기화">
                 ↺ 초기화
@@ -1791,6 +1871,8 @@ export class SubsystemDetailModal {
     this._infoPanel = backdrop.querySelector('[data-sdm="info-panel"]');
     this._upgradeFooter = backdrop.querySelector('[data-sdm="upgrade-footer"]');
     this._applyToastEl = backdrop.querySelector('[data-sdm="apply-toast"]');
+    this._viewMainBtn = backdrop.querySelector('[data-sdm="view-main-3d"]');
+    this._hwModePill = backdrop.querySelector('[data-sdm="hw-mode-pill"]');
     this._statusEl = backdrop.querySelector('[data-sdm="status"]');
     this._liveDotEl = backdrop.querySelector('[data-sdm="live-dot"]');
     this._telemetryEl = backdrop.querySelector('[data-sdm="telemetry"]');
@@ -1872,9 +1954,12 @@ export class SubsystemDetailModal {
       }
     });
 
-    // Footer buttons: Apply to 3D Main Sim + Reset
+    // Footer buttons: Apply to 3D Main Sim + View on Main 3D Machine + Reset
     backdrop.querySelector('[data-sdm="apply-sim"]').addEventListener('click', () => {
       this._applyToMainSimulator();
+    });
+    this._viewMainBtn.addEventListener('click', () => {
+      this._closeAndFocusMainMachine();
     });
     backdrop.querySelector('[data-sdm="reset-tiers"]').addEventListener('click', () => {
       this._resetTiers();
@@ -1969,12 +2054,29 @@ export class SubsystemDetailModal {
     }
     const idx = Number(evalRes?.current?.indexTimeSec || 0).toFixed(2);
     const upeh = Math.round(evalRes?.current?.effectiveUpeh ?? evalRes?.current?.upeh ?? 0).toLocaleString();
-    this._applyToastEl.textContent = `✓ 적용 완료 (Idx ${idx}s · UPEH ${upeh})`;
-    this._applyToastEl.classList.add('is-shown');
+    this._viewMainBtn.textContent = `✓ 적용 완료 (Idx ${idx}s · UPEH ${upeh}) — 본체에서 바로 확인 →`;
+    this._viewMainBtn.classList.add('is-shown');
+    this._applyToastEl.classList.remove('is-shown');
     clearTimeout(this._applyToastTimer);
     this._applyToastTimer = setTimeout(() => {
-      this._applyToastEl?.classList.remove('is-shown');
-    }, 3200);
+      this._viewMainBtn?.classList.remove('is-shown');
+    }, 9000);
+  }
+
+  _closeAndFocusMainMachine() {
+    const targetMachine = this._machineId;
+    const targetZone = this._zoneKey;
+    this.close();
+
+    // Ensure target machine is visible (preserve 'compare' if already comparing)
+    if (this.simState && this.simState.activeMachine !== 'compare' && this.simState.activeMachine !== targetMachine) {
+      this.simState.setMachine?.(targetMachine);
+    }
+    const modId = ZONE_FOCUS_MODULE_ID[targetZone]?.[targetMachine];
+    const sm = typeof window !== 'undefined' ? window.__SIM__?.sceneManager : null;
+    if (sm && modId && typeof sm.focusOnComponent === 'function') {
+      setTimeout(() => sm.focusOnComponent(modId, 0.85), 60);
+    }
   }
 
   _setActivePanelTab(tab) {
@@ -2013,6 +2115,33 @@ export class SubsystemDetailModal {
           : `⚠️ 저하 구동 ${mult.toFixed(2)}× (Idx ${res.current.indexTimeSec.toFixed(2)}s)`;
     } else {
       this._speedMultPill.style.display = 'none';
+    }
+
+    // Update live 3D Hardware Mode Pill inside left viewport
+    if (this._hwModePill) {
+      const tiers = this._getTierMap(this._machineId);
+      let cFuture = 0;
+      let cAvail = 0;
+      let cRemoved = 0;
+      for (const mod of MECHATRONICS_MODULES) {
+        const t = tiers[getModKey(mod)] || 'baseline';
+        if (t === 'future') cFuture++;
+        else if (t === 'available') cAvail++;
+        else if (t === 'removed') cRemoved++;
+      }
+      this._hwModePill.classList.remove('mode-future', 'mode-available', 'mode-removed');
+      if (cFuture > 0) {
+        this._hwModePill.classList.add('mode-future');
+        this._hwModePill.textContent = `🚀 미래 혁신 3D 하드웨어 표시 중 (${cFuture}개 모듈)`;
+      } else if (cAvail > 0 && cAvail >= cRemoved) {
+        this._hwModePill.classList.add('mode-available');
+        this._hwModePill.textContent = `🟢 현존 고급 3D 표시 중 (${cAvail}개 모듈)`;
+      } else if (cRemoved > 0) {
+        this._hwModePill.classList.add('mode-removed');
+        this._hwModePill.textContent = `⚠️ 제거/단순화 3D 표시 중 (${cRemoved}개 모듈)`;
+      } else {
+        this._hwModePill.textContent = '⚙️ 표준 기준 3D 하드웨어';
+      }
     }
   }
 
@@ -2719,7 +2848,7 @@ export class SubsystemDetailModal {
     }
 
     const builder = SCENE_BUILDERS[this._zoneKey] || SCENE_BUILDERS.loader;
-    this._diorama = builder({ machineId: this._machineId });
+    this._diorama = builder({ machineId: this._machineId, tiers: this._getTierMap(this._machineId) });
     this._scene.add(this._diorama.root);
 
     this._resetCamera();
@@ -2814,6 +2943,7 @@ export class SubsystemDetailModal {
           explodeFactor: this._explodeFactor,
           temperature: this._readSimTemp(),
           machineId: this._machineId,
+          tiers: this._getTierMap(this._machineId),
         });
         if (result) {
           if (result.statusLabel && this._statusEl.textContent !== result.statusLabel) {

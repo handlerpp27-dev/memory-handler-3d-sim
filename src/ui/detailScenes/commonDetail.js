@@ -196,6 +196,63 @@ export function createDetailMaterials(machineId = 'm6242p') {
       metalness: 0.58,
       roughness: 0.32,
     }),
+
+    // === 4-Tier Mechatronics Upgrade Materials ===
+    removedGrey: new THREE.MeshStandardMaterial({
+      color: 0x4b5563,
+      metalness: 0.22,
+      roughness: 0.78,
+    }),
+    removedWarn: makeEmissiveMat(0xef4444, 1.55),
+    availEmerald: new THREE.MeshStandardMaterial({
+      color: 0x10b981,
+      metalness: 0.68,
+      roughness: 0.26,
+    }),
+    availGlow: makeEmissiveMat(0x34d399, 1.65),
+    ceramicWhite: new THREE.MeshStandardMaterial({
+      color: 0xf1f5f9,
+      metalness: 0.08,
+      roughness: 0.16,
+    }),
+    futureViolet: new THREE.MeshStandardMaterial({
+      color: 0x7c3aed,
+      metalness: 0.74,
+      roughness: 0.24,
+    }),
+    futureGlow: makeEmissiveMat(0xa78bfa, 1.75),
+    futureCyan: makeEmissiveMat(0x22d3ee, 1.85),
+    futureGlass: new THREE.MeshPhysicalMaterial({
+      color: 0x8b5cf6,
+      emissive: new THREE.Color(0x4c1d95),
+      emissiveIntensity: 0.35,
+      metalness: 0.1,
+      roughness: 0.12,
+      transparent: true,
+      opacity: 0.28,
+      depthWrite: false,
+    }),
+    futurePlasma: new THREE.MeshBasicMaterial({
+      color: 0x22d3ee,
+      transparent: true,
+      opacity: 0.52,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    }),
+    futureHoloViolet: new THREE.MeshBasicMaterial({
+      color: 0xa78bfa,
+      transparent: true,
+      opacity: 0.42,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    }),
+    availLaserSheet: new THREE.MeshBasicMaterial({
+      color: 0x10b981,
+      transparent: true,
+      opacity: 0.34,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    }),
   };
 
   return mats;
@@ -864,6 +921,119 @@ export function buildAutoTeachCameraPod({ mats, laserLength = 1.15 } = {}) {
 
   group.add(body, accent, lens, ringLed, laserBeam, laserDot);
   return { group, ringMat, laserMat, dotMat, laserBeam, laserDot };
+}
+
+/**
+ * Builds a futuristic 6-DOF MagLev Planar Electromagnetic Stator Tile Deck
+ * with glowing violet-cyan electromagnetic grid & hovering levitation rings.
+ */
+export function buildMagLevDeck({ width = 4.6, depth = 1.72, y = 0.15, mats } = {}) {
+  const group = new THREE.Group();
+  group.position.y = y;
+
+  const base = makeRoundedBox(width, 0.055, depth, 0.012, 2, mats.darkMatte);
+  group.add(base);
+
+  const cols = Math.max(4, Math.round(width / 0.55));
+  const rows = Math.max(2, Math.round(depth / 0.52));
+  const tileW = (width - 0.18) / cols;
+  const tileD = (depth - 0.16) / rows;
+  const tileGeo = new THREE.BoxGeometry(tileW * 0.88, 0.018, tileD * 0.88);
+  const tileInst = new THREE.InstancedMesh(tileGeo, mats.futureViolet, cols * rows);
+  const coilGeo = new THREE.TorusGeometry(Math.min(tileW, tileD) * 0.3, 0.008, 6, 16);
+  coilGeo.rotateX(Math.PI / 2);
+  const coilInst = new THREE.InstancedMesh(coilGeo, mats.futureCyan, cols * rows);
+  const dummy = new THREE.Object3D();
+  let idx = 0;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const tx = -((width - 0.18) / 2) + (c + 0.5) * tileW;
+      const tz = -((depth - 0.16) / 2) + (r + 0.5) * tileD;
+      dummy.position.set(tx, 0.032, tz);
+      dummy.updateMatrix();
+      tileInst.setMatrixAt(idx, dummy.matrix);
+      dummy.position.set(tx, 0.044, tz);
+      dummy.updateMatrix();
+      coilInst.setMatrixAt(idx, dummy.matrix);
+      idx++;
+    }
+  }
+  tileInst.instanceMatrix.needsUpdate = true;
+  coilInst.instanceMatrix.needsUpdate = true;
+  group.add(tileInst, coilInst);
+
+  // Glowing perimeter plasma rails
+  const railF = makeBox(width, 0.022, 0.024, mats.futureGlow);
+  railF.position.set(0, 0.036, depth / 2 - 0.015);
+  const railB = railF.clone();
+  railB.position.z = -depth / 2 + 0.015;
+  group.add(railF, railB);
+
+  return group;
+}
+
+/**
+ * Builds a dual-tier optical inspection arch:
+ *  - availableGroup: LJ-X8000 3D Laser Line Profiler with sweeping emerald-cyan laser curtain
+ *  - futureGroup: Inline WLI 4D White-Light Interferometer with iridescent violet-cyan bands
+ */
+export function buildOpticalScannerBridge({ span = 1.6, height = 0.72, scanDepth = 0.9, mats } = {}) {
+  const root = new THREE.Group();
+
+  // Available (TRL 9): LJ-X8000 3D Laser Line Profiler
+  const availGroup = new THREE.Group();
+  const aColL = makeRoundedBox(0.07, height, 0.09, 0.01, 2, mats.chassisDark);
+  aColL.position.set(-span / 2, height / 2, 0);
+  const aColR = aColL.clone();
+  aColR.position.x = span / 2;
+  const aBar = makeRoundedBox(span + 0.12, 0.11, 0.14, 0.014, 2, mats.availEmerald);
+  aBar.position.set(0, height, 0);
+  const aHead = makeRoundedBox(0.46, 0.13, 0.16, 0.014, 2, mats.chassisDark);
+  aHead.position.set(0, height - 0.08, 0);
+  const aLed = makeBox(0.36, 0.024, 0.17, mats.availGlow);
+  aLed.position.set(0, height - 0.04, 0);
+  const aCurtain = new THREE.Mesh(new THREE.PlaneGeometry(span * 0.82, height * 0.88), mats.availLaserSheet);
+  aCurtain.position.set(0, height * 0.44, 0);
+  const aLine = makeBox(span * 0.82, 0.014, 0.022, mats.availGlow);
+  aLine.position.set(0, 0.02, 0);
+  availGroup.add(aColL, aColR, aBar, aHead, aLed, aCurtain, aLine);
+  availGroup.visible = false;
+
+  // Future (TRL 6): Inline WLI 4D Warpage Interferometry Arch
+  const futureGroup = new THREE.Group();
+  const fColL = makeRoundedBox(0.08, height + 0.08, 0.11, 0.014, 2, mats.futureViolet);
+  fColL.position.set(-span / 2, (height + 0.08) / 2, 0);
+  const fColR = fColL.clone();
+  fColR.position.x = span / 2;
+  const fBar = makeRoundedBox(span + 0.16, 0.13, 0.18, 0.016, 2, mats.chassisDark);
+  fBar.position.set(0, height + 0.06, 0);
+  const fTrim = makeBox(span + 0.12, 0.032, 0.19, mats.futureGlow);
+  fTrim.position.set(0, height + 0.11, 0);
+  const fBand1 = new THREE.Mesh(new THREE.PlaneGeometry(span * 0.86, height * 0.9), mats.futureHoloViolet);
+  fBand1.position.set(0, height * 0.46, -0.05);
+  const fBand2 = new THREE.Mesh(new THREE.PlaneGeometry(span * 0.86, height * 0.9), mats.futurePlasma);
+  fBand2.position.set(0, height * 0.46, 0.05);
+  const fFringe = makeBox(span * 0.86, 0.016, 0.14, mats.futureCyan);
+  fFringe.position.set(0, 0.025, 0);
+  futureGroup.add(fColL, fColR, fBar, fTrim, fBand1, fBand2, fFringe);
+  futureGroup.visible = false;
+
+  root.add(availGroup, futureGroup);
+
+  function update(tier, phase) {
+    availGroup.visible = tier === 'available';
+    futureGroup.visible = tier === 'future';
+    const sweepZ = Math.sin(phase * Math.PI * 2) * (scanDepth * 0.44);
+    if (availGroup.visible) {
+      availGroup.position.z = sweepZ;
+    }
+    if (futureGroup.visible) {
+      futureGroup.position.z = sweepZ;
+      fFringe.scale.z = 0.8 + 0.35 * Math.sin(phase * Math.PI * 10);
+    }
+  }
+
+  return { group: root, availGroup, futureGroup, update };
 }
 
 /**

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { getTier, resolveUpgradeMaterials } from './upgradeHelper.js';
 
 /**
  * Builds the Central Carrier & REAL Dual Vision Auto-Teaching Subsystems of SEMES STH-5800:
@@ -115,12 +116,90 @@ export function buildTestTrayLoopModule(sharedMaterials, disposables) {
     group.add(shuttleDrive);
   }
 
-  // Loading & Right-Side Unloading Station Locator Bases (X = -0.52 & X = +0.86 in front of DESOAK exit)
+  // Loading & Right-Side Unloading Station Locator Bases (`preciser_align`: baseline / available ceramic / removed / future holo)
+  const upLoop = resolveUpgradeMaterials(sharedMaterials, disposables);
+  const locatorBaseGroup = new THREE.Group();
+  const locatorCeramicGroup = new THREE.Group();
+  locatorCeramicGroup.visible = false;
+  const bypassLoopGroup = new THREE.Group();
+  bypassLoopGroup.visible = false;
+  const holoLoopGroup = new THREE.Group();
+  holoLoopGroup.visible = false;
+
   for (const stX of [-0.52, 0.86]) {
     const base = helpers.makeRoundedBox(0.58, 0.020, 0.36, 0.006, 2, sharedMaterials.anodizedBlue);
     base.position.set(stX, 1.095, 0.42);
-    group.add(base);
+    locatorBaseGroup.add(base);
+
+    const cerBase = helpers.makeRoundedBox(0.58, 0.022, 0.36, 0.006, 2, upLoop.ceramicWhite);
+    cerBase.position.set(stX, 1.096, 0.42);
+    locatorCeramicGroup.add(cerBase);
+
+    const bypassBar = helpers.makeBox(0.46, 0.008, 0.04, upLoop.availableGlow);
+    bypassBar.position.set(stX, 1.105, 0.42);
+    bypassLoopGroup.add(bypassBar);
+
+    const holoGrid = new THREE.Mesh(new THREE.PlaneGeometry(0.60, 0.38, 10, 6), upLoop.hologramGrid);
+    holoGrid.rotation.x = -Math.PI / 2;
+    holoGrid.position.set(stX, 1.175, 0.42);
+    holoLoopGroup.add(holoGrid);
   }
+  group.add(locatorBaseGroup, locatorCeramicGroup, bypassLoopGroup, holoLoopGroup);
+
+  // --- `tray_optical_laser` 4-Tier Loop Inspection Hardware ---
+  // `removed`: bare grey mechanical limit-switch blocks + red jam-risk dots on loop rails
+  const loopLimitGroup = new THREE.Group();
+  loopLimitGroup.visible = false;
+  for (const lx of [-0.82, 0.0, 0.56]) {
+    const sw = helpers.makeBox(0.055, 0.036, 0.036, upLoop.removedSteel);
+    sw.position.set(lx, 1.13, 0.61);
+    loopLimitGroup.add(sw);
+    const dot = helpers.makeBox(0.018, 0.018, 0.014, upLoop.removedWarning);
+    dot.position.set(lx, 1.13, 0.632);
+    loopLimitGroup.add(dot);
+  }
+  group.add(loopLimitGroup);
+
+  // `available`: 3D Laser Line Profiler Bridge (LJ-X8000 class) projecting cyan-emerald line across 512P pockets
+  const profilerGroup = new THREE.Group();
+  profilerGroup.name = 'tray-loop-3d-laser-profiler';
+  profilerGroup.visible = false;
+  const profArch = helpers.makeRoundedBox(0.12, 0.055, 0.44, 0.008, 2, upLoop.availableEmerald);
+  profArch.position.set(-0.22, 1.32, 0.42);
+  profilerGroup.add(profArch);
+  for (const pz of [0.22, 0.62]) {
+    const post = helpers.makeBox(0.032, 0.22, 0.032, sharedMaterials.structuralCharcoal);
+    post.position.set(-0.22, 1.21, pz);
+    profilerGroup.add(post);
+  }
+  const profLaser = new THREE.Mesh(new THREE.PlaneGeometry(0.014, 0.38), upLoop.availableGlow);
+  profLaser.rotation.y = Math.PI / 2;
+  profLaser.scale.set(1, 0.55, 1);
+  profLaser.position.set(-0.22, 1.21, 0.42);
+  profilerGroup.add(profLaser);
+  group.add(profilerGroup);
+
+  // `future`: Inline White-Light Interferometer (WLI) 4D Warpage Scanner Arch sweeping violet-cyan interference bands
+  const wliGroup = new THREE.Group();
+  wliGroup.name = 'tray-loop-wli-4d-scanner';
+  wliGroup.visible = false;
+  const wliArch = helpers.makeRoundedBox(0.16, 0.062, 0.48, 0.010, 2, upLoop.piezoViolet);
+  wliArch.position.set(0.24, 1.34, 0.42);
+  wliGroup.add(wliArch);
+  for (const pz of [0.20, 0.64]) {
+    const post = helpers.makeBox(0.034, 0.24, 0.034, upLoop.maglevDeck);
+    post.position.set(0.24, 1.22, pz);
+    wliGroup.add(post);
+  }
+  const wliBand1 = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.22), upLoop.laserViolet);
+  wliBand1.rotation.y = Math.PI / 2;
+  wliBand1.position.set(0.24, 1.22, 0.42);
+  wliGroup.add(wliBand1);
+  const wliBand2 = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.22), upLoop.laserCyan);
+  wliBand2.rotation.y = Math.PI / 2;
+  wliBand2.position.set(0.28, 1.22, 0.42);
+  wliGroup.add(wliBand2);
+  group.add(wliGroup);
 
   // --- 2. Directional Motion Guide LED Chevrons Along Closed Loop (InstancedMesh) ---
   const LED_NODES = [
@@ -148,17 +227,20 @@ export function buildTestTrayLoopModule(sharedMaterials, disposables) {
   group.add(guideLedsInst);
 
   // --- 3. Seven (7) High-Contrast Machined Metallic 512P Carrier Test Trays ---
+  // Waypoints include explicit horizontal airlock entry/exit points so rotX === 0 at X = ±0.565!
   const LOOP_POINTS = [
     new THREE.Vector3(-0.52, 1.148, 0.42),  // 0: Front-Left Loading Station
     new THREE.Vector3(-1.10, 1.148, 0.14),  // 1: Left Z-Shuttle into Soak Chamber
-    new THREE.Vector3(-1.10, 1.165, -0.42), // 2: Inside Soak Chamber
-    new THREE.Vector3(0.00,  1.380, -0.73), // 3: Central 512P Vertical Test Site (tilts 90° upright!)
-    new THREE.Vector3(1.10,  1.165, -0.42), // 4: Inside Desoak Chamber
-    new THREE.Vector3(1.10,  1.148, 0.14),  // 5: Right Z-Shuttle out of Desoak Chamber
-    new THREE.Vector3(0.86,  1.148, 0.42),  // 6: Front-Right Unloading Station (in front of DESOAK exit!)
-    new THREE.Vector3(0.92,  1.022, 0.42),  // 7: Right Lower Return Descent (empty!)
-    new THREE.Vector3(0.00,  1.022, 0.42),  // 8: Center Lower Empty-Tray Return Conveyor
-    new THREE.Vector3(-0.76, 1.022, 0.42),  // 9: Left Lower Return Ascent -> Loading
+    new THREE.Vector3(-1.10, 1.165, -0.42), // 2: Soak Chamber Pass-Through (below buffered slots 2..5)
+    new THREE.Vector3(-0.46, 1.165, -0.42), // 3: Left Airlock Clear (strictly horizontal rotX === 0)
+    new THREE.Vector3(0.00,  1.380, -0.73), // 4: Central 512P Vertical Test Site (90° upright!)
+    new THREE.Vector3(0.46,  1.165, -0.42), // 5: Right Airlock Clear (strictly horizontal rotX === 0)
+    new THREE.Vector3(1.10,  1.165, -0.42), // 6: Desoak Chamber Pass-Through (below buffered slots 2..5)
+    new THREE.Vector3(1.10,  1.148, 0.14),  // 7: Right Z-Shuttle out of Desoak Chamber
+    new THREE.Vector3(0.86,  1.148, 0.42),  // 8: Front-Right Unloading Station (in front of DESOAK exit)
+    new THREE.Vector3(0.92,  1.022, 0.42),  // 9: Right Lower Return Descent (empty!)
+    new THREE.Vector3(0.00,  1.022, 0.42),  // 10: Center Lower Empty-Tray Return Conveyor
+    new THREE.Vector3(-0.76, 1.022, 0.42),  // 11: Left Lower Return Ascent -> Loading
   ];
 
   function sampleLoopPose(tNorm, outPos) {
@@ -171,10 +253,12 @@ export function buildTestTrayLoopModule(sharedMaterials, disposables) {
     const smoothF = f * f * (3 - 2 * f);
     outPos.lerpVectors(LOOP_POINTS[i0], LOOP_POINTS[i1], smoothF);
 
-    const distFromTest = Math.abs(scaled - 3.0);
+    // Strictly horizontal (rotX === 0) through left/right airlocks (X = ±0.565, scaled <= 3.15 or >= 4.85).
+    // Tilts 0° -> -90° ONLY inside the central test site cavity (scaled in 3.25..4.75, X inside ±0.35)!
+    const distFromTest = Math.abs(scaled - 4.0);
     let tiltFactor = 0;
     if (distFromTest < 0.72) {
-      const k = 1.0 - Math.min(1.0, Math.max(0.0, (distFromTest - 0.18) / 0.54));
+      const k = 1.0 - Math.min(1.0, Math.max(0.0, (distFromTest - 0.22) / 0.50));
       tiltFactor = k * k * (3 - 2 * k);
     }
     return -Math.PI * 0.5 * tiltFactor;
@@ -285,6 +369,28 @@ export function buildTestTrayLoopModule(sharedMaterials, disposables) {
       flowAnimTime += dt * (simState?.speed ?? 1.0);
     }
 
+    // Update `preciser_align` & `tray_optical_laser` 4-tier visuals on Test Tray Loop
+    const preciserTier = getTier(simState, 'preciser_align');
+    const visionTier = getTier(simState, 'vision_autoteach');
+    const traySensorTier = getTier(simState, 'tray_optical_laser');
+
+    locatorBaseGroup.visible = preciserTier === 'baseline';
+    locatorCeramicGroup.visible = preciserTier === 'available';
+    bypassLoopGroup.visible = preciserTier === 'removed' && (visionTier === 'available' || visionTier === 'future');
+    holoLoopGroup.visible = preciserTier === 'future';
+
+    guideLedsInst.visible = traySensorTier !== 'removed';
+    loopLimitGroup.visible = traySensorTier === 'removed';
+    profilerGroup.visible = traySensorTier === 'available';
+    wliGroup.visible = traySensorTier === 'future';
+    if (profilerGroup.visible) {
+      profLaser.position.x = -0.22 + Math.sin(flowAnimTime * 6.0) * 0.08;
+    }
+    if (wliGroup.visible) {
+      wliBand1.position.x = 0.24 + Math.sin(flowAnimTime * 5.0) * 0.09;
+      wliBand2.position.x = 0.24 - Math.sin(flowAnimTime * 5.0) * 0.09;
+    }
+
     helpers.getThermalColor(temp, _cThermal);
 
     for (let i = 0; i < LED_NODES.length; i++) {
@@ -311,12 +417,12 @@ export function buildTestTrayLoopModule(sharedMaterials, disposables) {
       const cosR = Math.cos(rotX);
       const sinR = Math.sin(rotX);
 
-      const isEmptyReturn = u >= 0.70 && u < 0.96;
-      const isLoading = u >= 0.96 || u < 0.12;
-      const isSoaking = u >= 0.12 && u < 0.28;
-      const isTesting = u >= 0.28 && u < 0.42;
-      const isDesoaking = u >= 0.42 && u < 0.58;
-      const isUnloading = u >= 0.58 && u < 0.70;
+      const isEmptyReturn = u >= 0.74 && u < 0.96;
+      const isLoading = u >= 0.96 || u < 0.10;
+      const isSoaking = u >= 0.10 && u < 0.26;
+      const isTesting = u >= 0.26 && u < 0.42;
+      const isDesoaking = u >= 0.42 && u < 0.62;
+      const isUnloading = u >= 0.62 && u < 0.74;
 
       for (let r = 0; r < CHIPS_ROWS; r++) {
         for (let c = 0; c < CHIPS_COLS; c++) {
@@ -379,7 +485,7 @@ export function buildTestTrayLoopModule(sharedMaterials, disposables) {
  */
 function buildBottomUpVisionStation({
   x,
-  z = 0.64,
+  z = 0.54,
   title = 'BOTTOM VISION L',
   subtitle = 'BGA BALL · COPLANARITY',
   primaryHex = 0x38bdf8,
@@ -391,15 +497,17 @@ function buildBottomUpVisionStation({
   const { helpers } = sharedMaterials;
   const st = new THREE.Group();
   st.name = name;
-  st.position.set(x, 1.045, z);
+  // Positioned cleanly at Z = +0.54 (depth 0.11m -> Z: +0.485..+0.595),
+  // leaving a clean 37mm air-gap from front stocker rear walls (Z = +0.632)!
+  st.position.set(x, 1.035, z);
 
-  // Rigid Dark-Anodized Optical Housing Box (0.36m W x 0.105m H x 0.16m D)
-  const box = helpers.makeRoundedBox(0.36, 0.102, 0.16, 0.008, 2, sharedMaterials.structuralCharcoal);
+  // Rigid Dark-Anodized Optical Housing Box (0.34m W x 0.092m H x 0.11m D)
+  const box = helpers.makeRoundedBox(0.34, 0.092, 0.11, 0.008, 2, sharedMaterials.structuralCharcoal);
   st.add(box);
 
   // Signature SEMES Cobalt-Blue trim band around housing
-  const blueTrim = helpers.makeBox(0.366, 0.018, 0.166, sharedMaterials.semesBlue);
-  blueTrim.position.set(0, -0.028, 0);
+  const blueTrim = helpers.makeBox(0.346, 0.016, 0.116, sharedMaterials.semesBlue);
+  blueTrim.position.set(0, -0.024, 0);
   st.add(blueTrim);
 
   // Front crisp CanvasTexture Vision Station nameplate
@@ -407,42 +515,42 @@ function buildBottomUpVisionStation({
   disposables.textures.push(badgeTex);
   const badgeMat = new THREE.MeshStandardMaterial({ map: badgeTex, roughness: 0.30, metalness: 0.15 });
   disposables.materials.push(badgeMat);
-  const badge = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.056), badgeMat);
-  badge.position.set(0, 0.012, 0.082);
+  const badge = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.050), badgeMat);
+  badge.position.set(0, 0.010, 0.057);
   st.add(badge);
 
   // Machined Stainless Top Optical Aperture Bezel
-  const bezel = helpers.makeRoundedBox(0.31, 0.012, 0.125, 0.004, 2, sharedMaterials.machinedStainless);
-  bezel.position.set(0, 0.052, 0);
+  const bezel = helpers.makeRoundedBox(0.29, 0.012, 0.092, 0.004, 2, sharedMaterials.machinedStainless);
+  bezel.position.set(0, 0.048, 0);
   st.add(bezel);
 
   // Dark optical well cavity & Upward-Facing Stepped Telecentric Lens Barrel
-  const well = helpers.makeBox(0.26, 0.010, 0.092, sharedMaterials.darkMatte);
-  well.position.set(0, 0.054, 0);
+  const well = helpers.makeBox(0.24, 0.010, 0.072, sharedMaterials.darkMatte);
+  well.position.set(0, 0.050, 0);
   st.add(well);
 
-  const lensBarrel = helpers.makeCyl(0.032, 0.036, 0.022, 20, sharedMaterials.polishedChrome);
-  lensBarrel.position.set(0, 0.052, 0);
+  const lensBarrel = helpers.makeCyl(0.026, 0.030, 0.020, 20, sharedMaterials.polishedChrome);
+  lensBarrel.position.set(0, 0.048, 0);
   st.add(lensBarrel);
 
-  const objGlass = helpers.makeCyl(0.024, 0.024, 0.008, 18, sharedMaterials.siliconDie);
-  objGlass.position.set(0, 0.062, 0);
+  const objGlass = helpers.makeCyl(0.020, 0.020, 0.008, 18, sharedMaterials.siliconDie);
+  objGlass.position.set(0, 0.057, 0);
   st.add(objGlass);
 
-  // Always-Lit Coaxial Multi-Angle Dome & Ring LED Illuminators (outer + inner rings)
+  // Always-Lit Coaxial Multi-Angle Dome & Ring LED Illuminators
   const outerRingMat = helpers.createLedMaterial(primaryHex, 1.45);
   const innerRingMat = helpers.createLedMaterial(secondaryHex, 1.30);
   disposables.materials.push(outerRingMat, innerRingMat);
 
-  const outerRing = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.008, 12, 28), outerRingMat);
+  const outerRing = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.007, 12, 28), outerRingMat);
   outerRing.rotation.x = Math.PI / 2;
-  outerRing.position.set(0, 0.059, 0);
+  outerRing.position.set(0, 0.054, 0);
   outerRing.name = `${name}-ring-outer`;
   st.add(outerRing);
 
-  const innerRing = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.0055, 10, 24), innerRingMat);
+  const innerRing = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.005, 10, 24), innerRingMat);
   innerRing.rotation.x = Math.PI / 2;
-  innerRing.position.set(0, 0.064, 0);
+  innerRing.position.set(0, 0.058, 0);
   innerRing.name = `${name}-ring-inner`;
   st.add(innerRing);
 
@@ -457,8 +565,8 @@ function buildBottomUpVisionStation({
     reflectivity: 0.85,
   });
   disposables.materials.push(arGlassMat);
-  const arGlass = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.006, 0.105), arGlassMat);
-  arGlass.position.set(0, 0.064, 0);
+  const arGlass = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.006, 0.082), arGlassMat);
+  arGlass.position.set(0, 0.059, 0);
   st.add(arGlass);
 
   // Translucent Additive Upward FOV Optical Projection Cone + Holographic Grid
@@ -490,9 +598,11 @@ function buildBottomUpVisionStation({
   fovGrid.position.set(0, 0.28, 0);
   st.add(fovGrid);
 
-  function update({ strobe = false, autoTeaching = false, emo = false, time = 0 }) {
-    const activeHex = autoTeaching ? 0x10b981 : primaryHex;
-    const boost = strobe || autoTeaching;
+  function update({ strobe = false, autoTeaching = false, emo = false, time = 0, visionTier = 'baseline' }) {
+    const isFuture = visionTier === 'future';
+    const isAvail = visionTier === 'available';
+    const activeHex = isFuture ? 0xa855f7 : (autoTeaching || isAvail) ? 0x10b981 : primaryHex;
+    const boost = strobe || autoTeaching || isFuture || isAvail;
 
     if (outerRing.material?.emissive) {
       outerRing.material.color.setHex(emo ? 0xef4444 : activeHex);
@@ -500,8 +610,9 @@ function buildBottomUpVisionStation({
       outerRing.material.emissiveIntensity = emo ? 0.5 : boost ? 2.55 : 1.05 + 0.15 * Math.sin(time * 3.5);
     }
     if (innerRing.material?.emissive) {
-      innerRing.material.color.setHex(emo ? 0xef4444 : autoTeaching ? 0x22c55e : secondaryHex);
-      innerRing.material.emissive.setHex(emo ? 0xef4444 : autoTeaching ? 0x22c55e : secondaryHex);
+      const secHex = isFuture ? 0x22d3ee : (autoTeaching || isAvail) ? 0x22c55e : secondaryHex;
+      innerRing.material.color.setHex(emo ? 0xef4444 : secHex);
+      innerRing.material.emissive.setHex(emo ? 0xef4444 : secHex);
       innerRing.material.emissiveIntensity = emo ? 0.4 : boost ? 2.25 : 0.95;
     }
 
@@ -509,10 +620,10 @@ function buildBottomUpVisionStation({
     fovGrid.visible = !emo;
     if (fovCone.material) {
       fovCone.material.color.setHex(activeHex);
-      fovCone.material.opacity = boost ? 0.34 + 0.10 * Math.sin(time * 18) : 0.08;
+      fovCone.material.opacity = isFuture ? 0.36 : boost ? 0.34 + 0.10 * Math.sin(time * 18) : 0.08;
     }
     if (fovGrid.material) {
-      fovGrid.material.color.setHex(activeHex);
+      fovGrid.material.color.setHex(isFuture ? 0x22d3ee : activeHex);
       fovGrid.material.opacity = boost ? 0.82 : 0.22;
     }
     fovGrid.rotation.z = time * (boost ? 2.4 : 0.5);
@@ -677,10 +788,10 @@ export function buildVisionAutoTeachModule(sharedMaterials, disposables) {
 
   group.add(reticleGroup);
 
-  // --- B. Deck-Mounted Bottom-Up Alignment Vision Stations (L @ X=-0.52 & R @ X=+0.86, Z=+0.64) ---
+  // --- B. Deck-Mounted Bottom-Up Alignment Vision Stations (L @ X=-0.52 & R @ X=+0.86, Z=+0.54, clear of Z=+0.632 stockers!) ---
   const bottomVisionLeft = buildBottomUpVisionStation({
     x: -0.52,
-    z: 0.64,
+    z: 0.54,
     title: 'BOTTOM VISION L',
     subtitle: 'LOAD BGA ALIGNMENT',
     primaryHex: 0x38bdf8,
@@ -693,7 +804,7 @@ export function buildVisionAutoTeachModule(sharedMaterials, disposables) {
 
   const bottomVisionRight = buildBottomUpVisionStation({
     x: 0.86,
-    z: 0.64,
+    z: 0.54,
     title: 'BOTTOM VISION R',
     subtitle: 'UNLOAD MARK · SORT',
     primaryHex: 0x38bdf8,
@@ -704,6 +815,53 @@ export function buildVisionAutoTeachModule(sharedMaterials, disposables) {
   });
   group.add(bottomVisionRight.group);
 
+  // --- C. `vision_autoteach` 4-Tier Visual Overlays (removed cover + future AI Edge 3D Volumetric NPU) ---
+  const upVis = resolveUpgradeMaterials(sharedMaterials, disposables);
+
+  // `removed`: Blank dark cover plates where bottom-up vision boxes sat + Red Manual-Teaching Warning Tag on bridge
+  const visionRemovedGroup = new THREE.Group();
+  visionRemovedGroup.name = 'vision-removed-covers';
+  visionRemovedGroup.visible = false;
+  for (const vx of [-0.52, 0.86]) {
+    const blank = helpers.makeBox(0.34, 0.025, 0.11, sharedMaterials.darkMatte);
+    blank.position.set(vx, 1.00, 0.54);
+    visionRemovedGroup.add(blank);
+  }
+  const manualWarnTag = helpers.makeRoundedBox(0.42, 0.068, 0.036, 0.006, 2, upVis.removedWarning);
+  manualWarnTag.position.set(0, 1.685, 0.505);
+  visionRemovedGroup.add(manualWarnTag);
+  group.add(visionRemovedGroup);
+
+  // `future`: AI Edge Deep-Learning 3D Volumetric Vision (Edge NPU Pod + Dual-Spectrum Violet-Cyan Scan Planes + Holographic Defect-Map Cube)
+  const visionFutureGroup = new THREE.Group();
+  visionFutureGroup.name = 'vision-future-ai-npu';
+  visionFutureGroup.visible = false;
+
+  // Glowing violet Edge NPU compute pod mounted atop the central Vision Bridge
+  const npuBody = helpers.makeRoundedBox(0.36, 0.082, 0.16, 0.010, 2, upVis.piezoViolet);
+  npuBody.position.set(0, 1.765, 0.42);
+  visionFutureGroup.add(npuBody);
+  const npuGlowStrip = helpers.makeBox(0.32, 0.016, 0.016, upVis.laserCyan);
+  npuGlowStrip.position.set(0, 1.765, 0.505);
+  visionFutureGroup.add(npuGlowStrip);
+
+  // Dual-spectrum violet + cyan 3D line-laser volumetric scan planes
+  const volPlaneA = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.34), upVis.laserViolet);
+  volPlaneA.position.set(0, 1.33, 0.42);
+  volPlaneA.rotation.y = 0.25;
+  visionFutureGroup.add(volPlaneA);
+
+  const volPlaneB = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.34), upVis.laserCyan);
+  volPlaneB.position.set(0, 1.33, 0.42);
+  volPlaneB.rotation.y = -0.25;
+  visionFutureGroup.add(volPlaneB);
+
+  // Floating holographic AI defect-map / bounding-box wireframe over tray deck
+  const aiHoloBox = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.26, 4, 2, 3), upVis.hologramGrid);
+  aiHoloBox.position.set(0, 1.24, 0.42);
+  visionFutureGroup.add(aiHoloBox);
+  group.add(visionFutureGroup);
+
   let animTime = 0;
 
   function update(dt, simState) {
@@ -713,20 +871,43 @@ export function buildVisionAutoTeachModule(sharedMaterials, disposables) {
     const emo = Boolean(simState?.emoStop);
     const playing = simState?.playing ?? true;
     const offset = simState?.autoTeachOffset || { dx: 0, dy: 0, dTheta: 0 };
+    const visionTier = getTier(simState, 'vision_autoteach');
+
+    const isRemoved = visionTier === 'removed';
+    const isAvail = visionTier === 'available';
+    const isFuture = visionTier === 'future';
 
     if (!emo && (autoTeaching || playing)) {
       animTime += dt * (autoTeaching ? 1.0 : simState?.speed ?? 1.0);
     }
 
-    const highEnergy = !emo && (autoTeaching || stage === 2);
+    // Toggle removed vs active hardware cleanly
+    opticalHead.visible = !isRemoved;
+    bridgeBadge.visible = !isRemoved;
+    bottomVisionLeft.group.visible = !isRemoved;
+    bottomVisionRight.group.visible = !isRemoved;
+    visionRemovedGroup.visible = isRemoved;
+    visionFutureGroup.visible = isFuture && !emo;
 
-    // Keep subtle standby cyan reticle visible so users always recognize Vision Auto-Teach,
-    // expanding into high-energy sweeping laser curtain during Stage 2 or Auto-Teaching!
-    scanSheet.visible = highEnergy;
+    if (isRemoved) {
+      scanSheet.visible = false;
+      reticleGroup.visible = false;
+      return;
+    }
+
+    if (visionFutureGroup.visible) {
+      volPlaneA.position.z = 0.42 + Math.sin(animTime * 6.5) * 0.12;
+      volPlaneB.position.z = 0.42 - Math.sin(animTime * 6.5) * 0.12;
+      aiHoloBox.rotation.y = Math.sin(animTime * 1.4) * 0.12;
+    }
+
+    const highEnergy = !emo && (autoTeaching || stage === 2 || isAvail || isFuture);
+
+    scanSheet.visible = highEnergy && !isFuture;
     reticleGroup.visible = !emo;
 
     if (highEnergy) {
-      const sweepSpeed = autoTeaching ? 7.5 : 3.6;
+      const sweepSpeed = (autoTeaching || isAvail || isFuture) ? 7.5 : 3.6;
       const sweepZ = Math.sin(animTime * sweepSpeed) * 0.14;
       scanSheet.position.z = 0.42 + sweepZ;
 
@@ -736,15 +917,15 @@ export function buildVisionAutoTeachModule(sharedMaterials, disposables) {
       reticleGroup.rotation.y = autoTeaching ? offset.dTheta * 0.8 : animTime * 0.6;
       opticalHead.position.x = dxVisual * 0.5;
 
-      const activeHex = autoTeaching ? 0x10b981 : 0x38bdf8;
+      const activeHex = isFuture ? 0xa855f7 : (autoTeaching || isAvail) ? 0x10b981 : 0x38bdf8;
       if (scanSheet.material) {
         scanSheet.material.color.setHex(activeHex);
-        scanSheet.material.opacity = autoTeaching ? 0.38 + 0.14 * Math.sin(animTime * 16) : 0.26;
+        scanSheet.material.opacity = (autoTeaching || isAvail) ? 0.38 + 0.14 * Math.sin(animTime * 16) : 0.26;
       }
       reticleGroup.children.forEach((m) => {
         if (m.material) {
           m.material.color.setHex(activeHex);
-          m.material.opacity = autoTeaching ? 0.95 : 0.82;
+          m.material.opacity = (autoTeaching || isFuture) ? 0.95 : 0.82;
         }
       });
     } else {
@@ -759,32 +940,32 @@ export function buildVisionAutoTeachModule(sharedMaterials, disposables) {
       });
     }
 
-    // Always-on Coaxial Ring LEDs on central bridge (bright standby 1.15 -> surge 2.45 in Auto-Teach)
     for (const ring of ringLedMeshes) {
       if (ring.material?.emissive) {
         if (emo) {
           ring.material.emissive.setHex(0xef4444);
           ring.material.emissiveIntensity = 0.5;
         } else {
-          ring.material.emissive.setHex(autoTeaching ? 0x10b981 : 0x38bdf8);
+          const rHex = isFuture ? 0xa855f7 : (autoTeaching || isAvail) ? 0x10b981 : 0x38bdf8;
+          ring.material.color.setHex(rHex);
+          ring.material.emissive.setHex(rHex);
           ring.material.emissiveIntensity = highEnergy ? 2.45 : 1.15;
         }
       }
     }
     if (laserTip.material?.emissive) {
-      laserTip.material.emissive.setHex(autoTeaching ? 0x22c55e : 0x38bdf8);
+      laserTip.material.emissive.setHex(isFuture ? 0xa855f7 : (autoTeaching || isAvail) ? 0x22c55e : 0x38bdf8);
       laserTip.material.emissiveIntensity = highEnergy ? 2.4 : 0.9;
     }
 
-    // Flash Deck-Mounted Bottom-Up Vision Stations whenever Input/Output Pickers fly across Z = +0.64!
     const inSub = (phase * 3.0) % 1.0;
     const inputOverVision = (inSub > 0.25 && inSub < 0.48) || (inSub > 0.74 && inSub < 0.94);
 
     const outSub = (phase * 4.0 + 0.35) % 1.0;
     const outputOverVision = (outSub > 0.24 && outSub < 0.50) || (outSub > 0.76 && outSub < 0.94);
 
-    bottomVisionLeft.update({ strobe: inputOverVision, autoTeaching, emo, time: animTime });
-    bottomVisionRight.update({ strobe: outputOverVision, autoTeaching, emo, time: animTime });
+    bottomVisionLeft.update({ strobe: inputOverVision, autoTeaching, emo, time: animTime, visionTier });
+    bottomVisionRight.update({ strobe: outputOverVision, autoTeaching, emo, time: animTime, visionTier });
   }
 
   return { group, update };

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { getM6242PTiers, getTier, getDominantTier, resolveUpgradeMaterials } from './upgradeKit.js';
 
 /**
  * Module 14: `exterior-enclosure`
@@ -367,14 +368,105 @@ export function buildExteriorEnclosure(sharedMaterials) {
   helpers.tagEnclosure(doorsGroup, 0.06);
   group.add(doorsGroup);
 
+  // ---------------------------------------------------------------------------
+  // 6. 4-Tier Upgrade Accent Trim (`traceability_rfid_2d` future) + 1.0s Apply Scan-Pulse
+  // ---------------------------------------------------------------------------
+  const up = resolveUpgradeMaterials(sharedMaterials);
+
+  // Futuristic Violet-Cyan Chassis Accent Trim (shown when traceability_rfid_2d === 'future' or dominant === 'future')
+  const futureAccentGroup = new THREE.Group();
+  futureAccentGroup.name = 'enclosure-future-accent-trim';
+  futureAccentGroup.visible = false;
+
+  const futureTopGlowMat = new THREE.MeshStandardMaterial({
+    color: 0x22d3ee,
+    emissive: new THREE.Color(0x8b5cf6),
+    emissiveIntensity: 1.55,
+    roughness: 0.20,
+    metalness: 0.25,
+  });
+  ownedMaterials.push(futureTopGlowMat);
+
+  const frontCrownNeon = helpers.makeBox(W + 0.012, 0.020, 0.014, futureTopGlowMat);
+  frontCrownNeon.position.set(0, 1.922, halfD + 0.004);
+  futureAccentGroup.add(frontCrownNeon);
+
+  for (const sx of [-1, 1]) {
+    const cornerNeon = helpers.makeBox(0.016, H - 0.26, 0.016, futureTopGlowMat);
+    cornerNeon.position.set(sx * (halfW + 0.002), 1.06, halfD + 0.002);
+    futureAccentGroup.add(cornerNeon);
+
+    const sideNeon = helpers.makeBox(0.014, 0.018, D - 0.06, futureTopGlowMat);
+    sideNeon.position.set(sx * (halfW + 0.002), 1.922, 0);
+    futureAccentGroup.add(sideNeon);
+  }
+  helpers.tagEnclosure(futureAccentGroup, 0.72);
+  group.add(futureAccentGroup);
+
+  // Instant 1.0s Visual Confirmation Scan-Pulse Bar when `simState.appliedAt` updates!
+  const scanPulseMat = new THREE.MeshBasicMaterial({
+    color: 0x22d3ee,
+    transparent: true,
+    opacity: 0.0,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  ownedMaterials.push(scanPulseMat);
+
+  const scanPulseBar = new THREE.Mesh(new THREE.BoxGeometry(W + 0.06, 0.048, D + 0.06), scanPulseMat);
+  scanPulseBar.position.set(0, 2.12, 0);
+  scanPulseBar.visible = false;
+  helpers.tagEnclosure(scanPulseBar, 0.85);
+  group.add(scanPulseBar);
+
+  let lastAppliedAt = 0;
+  let pulseTimer = 0;
+  let pulseHex = 0x22d3ee;
+
   return {
     id: 'exterior-enclosure',
     object3D: group,
     isEnclosure: true,
-    update() {
-      // SceneManager handles smooth cutaway & explode interpolation on tagged meshes
+    update(dt, simState, elapsed) {
+      const tiers = getM6242PTiers(simState);
+      const traceTier = getTier(tiers, 'traceability_rfid_2d');
+      const domTier = getDominantTier(tiers);
+
+      // Show futuristic violet-cyan chassis accent trim on future tier
+      const showFutureTrim = traceTier === 'future' || domTier === 'future';
+      futureAccentGroup.visible = showFutureTrim;
+      if (showFutureTrim && frontCrownNeon.material) {
+        frontCrownNeon.material.emissiveIntensity = 1.25 + 0.55 * Math.sin((elapsed || 0) * 3.5);
+      }
+
+      // Detect `simState.appliedAt` update -> launch 1.0s sweeping chassis confirmation pulse!
+      const appliedAt = simState?.appliedAt ?? simState?.mechatronicsAppliedAt?.m6242p ?? 0;
+      if (appliedAt && appliedAt !== lastAppliedAt) {
+        lastAppliedAt = appliedAt;
+        pulseTimer = 1.0;
+        if (domTier === 'future') pulseHex = 0xa855f7;
+        else if (domTier === 'available') pulseHex = 0x10b981;
+        else if (domTier === 'removed') pulseHex = 0xef4444;
+        else pulseHex = 0x38bdf8;
+      }
+
+      if (pulseTimer > 0) {
+        pulseTimer = Math.max(0, pulseTimer - (dt || 0.016));
+        const progress = 1.0 - pulseTimer; // 0 -> 1 over 1.0s
+        scanPulseBar.visible = true;
+        scanPulseBar.position.y = THREE.MathUtils.lerp(2.12, 0.12, progress);
+        const pMat = scanPulseBar.material;
+        if (pMat) {
+          pMat.color.setHex(pulseHex);
+          pMat.opacity = Math.sin(progress * Math.PI) * 0.62;
+        }
+      } else if (scanPulseBar.visible) {
+        scanPulseBar.visible = false;
+      }
     },
     dispose() {
+      up.dispose();
       for (const tex of ownedTextures) tex.dispose();
       for (const mat of ownedMaterials) mat.dispose();
     },
