@@ -152,8 +152,10 @@ export function build512PTestTray(sharedMaterials, opts = {}) {
   const width = opts.width ?? 0.56;
   const depth = opts.depth ?? 0.36;
   const height = opts.height ?? 0.030;
-  const cols = opts.cols ?? 16;
-  const rows = opts.rows ?? 8;
+  // Authentic TFE 512P Memory Test Tray matrix: 32 cols × 16 rows = 512 pockets
+  // organized as 4 × 2 = 8 modular Al bays × (8 × 8 = 64 pockets each)!
+  const cols = opts.cols ?? 32;
+  const rows = opts.rows ?? 16;
   const populated = opts.populated ?? true;
   const showLatches = opts.showLatches ?? true;
   const mode = opts.mode || (populated ? 'loading' : 'empty');
@@ -236,23 +238,38 @@ export function build512PTestTray(sharedMaterials, opts = {}) {
   group.add(pin1Corner);
 
   const count = cols * rows;
-  const usableW = innerW - 0.020;
-  const usableD = innerD - 0.024;
-  const stepX = usableW / cols;
-  const stepZ = usableD / rows;
-  const startX = -usableW * 0.5 + stepX * 0.5;
-  const startZ = -usableD * 0.5 + stepZ * 0.5;
+  const blocksX = cols === 32 ? 4 : 1;
+  const blocksZ = rows === 16 ? 2 : 1;
+  const colsPerBlock = cols / blocksX;
+  const rowsPerBlock = rows / blocksZ;
+  const ribGapX = blocksX > 1 ? 0.015 : 0;
+  const ribGapZ = blocksZ > 1 ? 0.016 : 0;
+  const bayW = (innerW - 0.012 - ribGapX * (blocksX - 1)) / blocksX;
+  const bayD = (innerD - 0.014 - ribGapZ * (blocksZ - 1)) / blocksZ;
+  const stepX = bayW / colsPerBlock;
+  const stepZ = bayD / rowsPerBlock;
+
+  const pocketPos = (c, r) => {
+    const bx = Math.floor(c / colsPerBlock);
+    const bz = Math.floor(r / rowsPerBlock);
+    const ic = c % colsPerBlock;
+    const ir = r % rowsPerBlock;
+    const bayStartX = -((blocksX * bayW + (blocksX - 1) * ribGapX) * 0.5) + bx * (bayW + ribGapX);
+    const bayStartZ = -((blocksZ * bayD + (blocksZ - 1) * ribGapZ) * 0.5) + bz * (bayD + ribGapZ);
+    return [bayStartX + (ic + 0.5) * stepX, bayStartZ + (ir + 0.5) * stepZ];
+  };
 
   // Dark PEEK Pocket Walls + Bright Silver Micro-Latch Clips (InstancedMesh)
   let latchMesh = null;
   if (showLatches) {
-    const latchGeo = new THREE.BoxGeometry(stepX * 0.76, 0.006, stepZ * 0.18);
+    const latchGeo = new THREE.BoxGeometry(stepX * 0.72, 0.005, stepZ * 0.16);
     latchMesh = new THREE.InstancedMesh(latchGeo, sharedMaterials.polishedChrome, count);
     latchMesh.castShadow = false;
     let idx = 0;
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
-        _dummy.position.set(startX + c * stepX, 0.005, startZ + r * stepZ + stepZ * 0.36);
+        const [px, pz] = pocketPos(c, r);
+        _dummy.position.set(px, 0.005, pz + stepZ * 0.36);
         _dummy.rotation.set(0, 0, 0);
         _dummy.scale.set(1, 1, 1);
         _dummy.updateMatrix();
@@ -269,7 +286,7 @@ export function build512PTestTray(sharedMaterials, opts = {}) {
   const chipCoords = [];
 
   if (populated && mode !== 'empty') {
-    const chipGeo = new THREE.BoxGeometry(stepX * 0.72, 0.007, stepZ * 0.66);
+    const chipGeo = new THREE.BoxGeometry(stepX * 0.74, 0.007, stepZ * 0.68);
     chipMesh = new THREE.InstancedMesh(chipGeo, sharedMaterials.icPackage, count);
     chipMesh.castShadow = false;
     chipMesh.receiveShadow = true;
@@ -293,8 +310,7 @@ export function build512PTestTray(sharedMaterials, opts = {}) {
     let idx = 0;
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
-        const px = startX + c * stepX;
-        const pz = startZ + r * stepZ;
+        const [px, pz] = pocketPos(c, r);
         chipCoords.push({ px, pz, col: c });
 
         _dummy.position.set(px, 0.006, pz);

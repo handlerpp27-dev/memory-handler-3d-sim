@@ -693,11 +693,11 @@ export function buildTestTrayShuttle(sharedMaterials) {
   // 6 Unified-Scale (`M6242P_TEST_TRAY_DIMS`: 0.50m × 0.32m × 0.028m) 512P Carrier Test Trays!
   // Zero size-morph anywhere across Front Shuttle, Soak, Test Site Contact, or Desoak!
   // ---------------------------------------------------------------------------
-  // 1. Loading Bed Test Tray (progressively fills with bright cyan-marked DRAM chips!)
+  // 1. Loading Bed Test Tray (TFE 32×16 = 512P, 4×2 modular 8×8 insert blocks!)
   const loadTray = build512PTestTray(sharedMaterials, {
     ...M6242P_TEST_TRAY_DIMS,
-    cols: 16,
-    rows: 8,
+    cols: 32,
+    rows: 16,
     populated: true,
     showLatches: true,
     mode: 'loading',
@@ -710,8 +710,8 @@ export function buildTestTrayShuttle(sharedMaterials) {
   // 2. Loaded Transfer Tray sliding cleanly from Loading -> Soak Chamber rear intake bridge!
   const transferInTray = build512PTestTray(sharedMaterials, {
     ...M6242P_TEST_TRAY_DIMS,
-    cols: 16,
-    rows: 8,
+    cols: 32,
+    rows: 16,
     populated: true,
     showLatches: true,
     mode: 'loading',
@@ -726,8 +726,8 @@ export function buildTestTrayShuttle(sharedMaterials) {
   //   - Unload Bed 2 (X = +1.20, Z = +0.26): directly in front of Desoak exit, served by Unloader 2 (UL-2 · Multi-BIN)
   const unloadTray1 = build512PTestTray(sharedMaterials, {
     ...M6242P_TEST_TRAY_DIMS,
-    cols: 16,
-    rows: 8,
+    cols: 32,
+    rows: 16,
     populated: true,
     showLatches: true,
     mode: 'sorting',
@@ -739,8 +739,8 @@ export function buildTestTrayShuttle(sharedMaterials) {
 
   const unloadTray2 = build512PTestTray(sharedMaterials, {
     ...M6242P_TEST_TRAY_DIMS,
-    cols: 16,
-    rows: 8,
+    cols: 32,
+    rows: 16,
     populated: true,
     showLatches: true,
     mode: 'sorting',
@@ -750,11 +750,11 @@ export function buildTestTrayShuttle(sharedMaterials) {
   group.add(unloadTray2.group);
   ownedTrays.push(unloadTray2);
 
-  // 4 & 5. TWO Clearly EMPTY Bright-Metallic Test Trays rolling Right -> Left on Lower Return Track!
+  // 4 & 5. TWO Clearly EMPTY Bright-Metallic 32×16 (512P) Test Trays rolling Right -> Left on Lower Return Track!
   const returnTrayA = build512PTestTray(sharedMaterials, {
     ...M6242P_TEST_TRAY_DIMS,
-    cols: 12,
-    rows: 6,
+    cols: 32,
+    rows: 16,
     populated: false,
     showLatches: true,
     mode: 'empty',
@@ -766,8 +766,8 @@ export function buildTestTrayShuttle(sharedMaterials) {
 
   const returnTrayB = build512PTestTray(sharedMaterials, {
     ...M6242P_TEST_TRAY_DIMS,
-    cols: 12,
-    rows: 6,
+    cols: 32,
+    rows: 16,
     populated: false,
     showLatches: true,
     mode: 'empty',

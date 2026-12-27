@@ -106,8 +106,8 @@ export function buildSoakChamber(sharedMaterials) {
     const slot = soakSlots[i];
     const tray = build512PTestTray(sharedMaterials, {
       ...M6242P_TEST_TRAY_DIMS,
-      cols: 16,
-      rows: 8,
+      cols: 32,
+      rows: 16,
       populated: true,
       showLatches: true,
       mode: 'thermal',
@@ -550,8 +550,8 @@ export function buildTestSiteContact(sharedMaterials) {
   // Active high-contrast metallic 512P Carrier Test Tray (unified M6242P_TEST_TRAY_DIMS — zero size morph!)
   const siteTray = build512PTestTray(sharedMaterials, {
     ...M6242P_TEST_TRAY_DIMS,
-    cols: 16,
-    rows: 8,
+    cols: 32,
+    rows: 16,
     populated: true,
     showLatches: true,
     mode: 'thermal',
@@ -1133,8 +1133,8 @@ export function buildDesoakChamber(sharedMaterials) {
     const slot = desoakSlots[i];
     const tray = build512PTestTray(sharedMaterials, {
       ...M6242P_TEST_TRAY_DIMS,
-      cols: 16,
-      rows: 8,
+      cols: 32,
+      rows: 16,
       populated: true,
       showLatches: true,
       mode: 'thermal',

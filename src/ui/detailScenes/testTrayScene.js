@@ -29,6 +29,75 @@ import {
  *             so latches float together with each insert & BGA chip (zero clipping!)
  *  - Layer 1 (Top): Detailed FBGA Memory Packages with 5×4 silver-metallic SAC305 (Sn-Ag-Cu) solder ball arrays!
  */
+function createTfeArrayMapTexture(machineId) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 290;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#0b1526';
+  ctx.fillRect(0, 0, 512, 290);
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(4, 4, 504, 282);
+
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = 'bold 16px "Malgun Gothic", sans-serif';
+  ctx.fillText('TFE 512P TEST TRAY MATRIX  (32 × 16 = 512)', 18, 28);
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '12px "Malgun Gothic", sans-serif';
+  ctx.fillText(
+    machineId === 'm6242p'
+      ? '4×2 Al 모듈 블록 × (8×8 = 64P) · M6242P (확장 768P: 32×24)'
+      : '4×2 Al 모듈 블록 × (8×8 = 64P) · STH-5800 90° 수직 호환',
+    18,
+    47
+  );
+
+  // Draw 4×2 macro Al bays containing 32×16 = 512 pockets
+  const ox = 22;
+  const oy = 62;
+  const bw = 110;
+  const bh = 90;
+  const gap = 8;
+  for (let br = 0; br < 2; br++) {
+    for (let bc = 0; bc < 4; bc++) {
+      const bx = ox + bc * (bw + gap);
+      const by = oy + br * (bh + gap);
+      ctx.fillStyle = '#142238';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(bx, by, bw, bh);
+
+      const cellW = (bw - 12) / 8;
+      const cellH = (bh - 12) / 8;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const isCutaway = bc === 0 && br === 0 && c < 4 && r < 2;
+          ctx.fillStyle = isCutaway ? '#22d3ee' : '#334155';
+          ctx.fillRect(bx + 6 + c * cellW + 1, by + 6 + r * cellH + 1, cellW - 2.2, cellH - 2.2);
+        }
+      }
+      if (bc === 0 && br === 0) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bx + 5, by + 5, cellW * 4 + 2, cellH * 2 + 2);
+      }
+    }
+  }
+
+  ctx.fillStyle = '#22d3ee';
+  ctx.fillRect(22, 260, 12, 12);
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = 'bold 12px "Malgun Gothic", sans-serif';
+  ctx.fillText('확대 단면: 4×2 (8포켓) TFE 모듈러 인서트 단위 (1/64 블록)', 40, 271);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export function createTestTrayScene({ machineId = 'm6242p' } = {}) {
   const isM62 = machineId === 'm6242p';
   const mats = createDetailMaterials(machineId);
@@ -36,21 +105,35 @@ export function createTestTrayScene({ machineId = 'm6242p' } = {}) {
   const chipTopMat = new THREE.MeshStandardMaterial({ map: chipTex, roughness: 0.32, metalness: 0.16 });
   const tagTex = createCarrierTagTexture(machineId);
   const tagMat = new THREE.MeshStandardMaterial({ map: tagTex, roughness: 0.38, metalness: 0.1 });
+  const arrayMapTex = createTfeArrayMapTexture(machineId);
+  const arrayMapMat = new THREE.MeshStandardMaterial({ map: arrayMapTex, roughness: 0.35, metalness: 0.08 });
 
   const root = new THREE.Group();
-  root.add(buildDioramaPedestal(3.18, 0));
+  root.add(buildDioramaPedestal(3.68, 0));
+
+  // Front-right pedestal blueprint plaque showing full 32×16 (512P = 4×2 blocks × 8×8) TFE Test Tray array!
+  const mapPlaqueGroup = new THREE.Group();
+  const mapBacking = makeRoundedBox(1.56, 0.06, 0.90, 0.012, 2, mats.chassisDark);
+  const mapFace = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 0.84), arrayMapMat);
+  mapFace.position.y = 0.032;
+  mapFace.rotation.x = -Math.PI / 2;
+  mapPlaqueGroup.add(mapBacking, mapFace);
+  mapPlaqueGroup.position.set(1.22, 0.22, 1.54);
+  mapPlaqueGroup.rotation.x = 0.24;
+  mapPlaqueGroup.rotation.y = -0.18;
+  root.add(mapPlaqueGroup);
 
   const trayCenterY = 1.16;
 
-  // 3×2 macro cutaway section of a 512P (16×32) TFE Modular Insert Carrier Tray
-  const cols = 3;
+  // Authentic 4×2 (8-pocket) macro cutaway unit of a TFE 512P (32×16 = 4×2 blocks × 8×8) Modular Insert Carrier Tray
+  const cols = 4;
   const rows = 2;
   const pitchX = 1.04;
   const pitchZ = 0.88;
   const pocketCoords = [];
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      pocketCoords.push([(c - 1) * pitchX, (r - 0.5) * pitchZ]);
+      pocketCoords.push([(c - 1.5) * pitchX, (r - 0.5) * pitchZ]);
     }
   }
 
@@ -66,9 +149,9 @@ export function createTestTrayScene({ machineId = 'm6242p' } = {}) {
   const openerRestY = 0.56;
   openerDynamic.position.y = openerRestY;
 
-  const openerFrame = makeRoundedBox(3.26, 0.08, 1.86, 0.014, 2, mats.chassisDark);
+  const openerFrame = makeRoundedBox(4.30, 0.08, 1.86, 0.014, 2, mats.chassisDark);
   openerDynamic.add(openerFrame);
-  const openerBarAccent = makeBox(3.1, 0.03, 0.14, mats.brass);
+  const openerBarAccent = makeBox(4.12, 0.03, 0.14, mats.brass);
   openerBarAccent.position.y = 0.05;
   openerDynamic.add(openerBarAccent);
 
@@ -87,7 +170,7 @@ export function createTestTrayScene({ machineId = 'm6242p' } = {}) {
 
   // === LAYER 5 (LOWER-MID, Explodes -0.16): Hard-Anodized Al Outer Frame + Airflow Slots + Stepped Shoulder Screws ===
   const frameLayer = new THREE.Group();
-  const frameW = 3.64;
+  const frameW = 4.68;
   const frameD = 2.3;
   const frameH = 0.14;
   const railT = 0.22;
@@ -102,8 +185,8 @@ export function createTestTrayScene({ machineId = 'm6242p' } = {}) {
   fRight.position.x = frameW / 2 - railT / 2;
   frameLayer.add(fFront, fBack, fLeft, fRight);
 
-  // Internal machined grid ribs dividing the 3×2 modular insert bays + milled thermal convection airflow slots!
-  for (const gx of [-pitchX / 2, pitchX / 2]) {
+  // Internal machined grid ribs dividing the 4×2 modular insert bays + milled thermal convection airflow slots!
+  for (const gx of [-pitchX, 0, pitchX]) {
     const rib = makeRoundedBox(0.11, frameH * 0.84, frameD - railT * 1.8, 0.01, 2, mats.brushedAlum);
     rib.position.set(gx, trayCenterY, 0);
     frameLayer.add(rib);
@@ -118,7 +201,7 @@ export function createTestTrayScene({ machineId = 'm6242p' } = {}) {
   midZRib.position.set(0, trayCenterY, 0);
   frameLayer.add(midZRib);
   // Thermal convection airflow slots along center Z rib & outer perimeter flanges
-  for (const sx of [-1.04, 0, 1.04]) {
+  for (const sx of [-1.56, -0.52, 0.52, 1.56]) {
     const zSlot = makeBox(0.32, frameH * 0.88, 0.046, mats.darkMatte);
     zSlot.position.set(sx, trayCenterY, 0);
     const backSlot = makeBox(0.38, frameH * 0.9, 0.06, mats.darkMatte);
@@ -423,17 +506,17 @@ export function createTestTrayScene({ machineId = 'm6242p' } = {}) {
   // [REMOVED: tray_optical_laser] Mechanical Feeler Switch Arm + Red Jam-Risk Dot
   const feelerRemoved = new THREE.Group();
   const fPost = makeRoundedBox(0.2, 0.42, 0.2, 0.014, 2, mats.removedGrey);
-  fPost.position.set(-1.98, trayCenterY + 0.14, 0);
+  fPost.position.set(-2.50, trayCenterY + 0.14, 0);
   const fArm = makeBox(0.38, 0.035, 0.05, mats.chrome);
-  fArm.position.set(-1.75, trayCenterY + 0.22, 0);
+  fArm.position.set(-2.27, trayCenterY + 0.22, 0);
   const fLed = makeCyl(0.045, 0.045, 0.05, 14, mats.removedWarn);
-  fLed.position.set(-1.98, trayCenterY + 0.38, 0);
+  fLed.position.set(-2.50, trayCenterY + 0.38, 0);
   feelerRemoved.add(fPost, fArm, fLed);
   feelerRemoved.visible = false;
   root.add(feelerRemoved);
 
   // [AVAILABLE / FUTURE: tray_optical_laser] 64kHz Laser Line Profiler / Multi-Direction DFP + WLI Sampling Arch!
-  const trayScannerArch = buildOpticalScannerBridge({ span: 3.84, height: 0.94, scanDepth: 2.08, mats });
+  const trayScannerArch = buildOpticalScannerBridge({ span: 4.88, height: 0.94, scanDepth: 2.08, mats });
   trayScannerArch.group.position.set(0, trayCenterY + 0.08, 0);
   root.add(trayScannerArch.group);
 
@@ -462,10 +545,10 @@ export function createTestTrayScene({ machineId = 'm6242p' } = {}) {
 
   // [FUTURE: preciser_align / vision_autoteach] 6-DOF Holographic Violet-Cyan Alignment & AI Defect Inspection Grid!
   const holoAlignGrid = new THREE.Group();
-  const hGrid = new THREE.GridHelper(3.46, 12, 0x22d3ee, 0xa78bfa);
+  const hGrid = new THREE.GridHelper(4.36, 16, 0x22d3ee, 0xa78bfa);
   hGrid.position.set(0, trayCenterY + 0.36, 0);
   const hFrame = new THREE.LineSegments(
-    new THREE.EdgesGeometry(new THREE.BoxGeometry(3.26, 0.24, 1.92)),
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(4.30, 0.24, 1.92)),
     new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.85 })
   );
   hFrame.position.set(0, trayCenterY + 0.36, 0);
@@ -474,12 +557,12 @@ export function createTestTrayScene({ machineId = 'm6242p' } = {}) {
   root.add(holoAlignGrid);
 
   const callouts = [
-    { label: 'TFE 리세스 훅 래치 · 토션스프링', pos: new THREE.Vector3(-1.32, trayCenterY + 0.56, 0.28) },
+    { label: 'TFE 리세스 훅 래치 · 토션스프링', pos: new THREE.Vector3(-1.82, trayCenterY + 0.56, 0.28) },
     { label: 'FBGA 패키지 & SAC305 실버 솔더볼', pos: new THREE.Vector3(0.55, trayCenterY + 0.72, -0.58) },
-    { label: 'TFE 플로팅 PEEK 인서트 · 2단 결합홀(151)', pos: new THREE.Vector3(1.22, trayCenterY + 0.24, 0.44) },
-    { label: '지지 필름(131) · 매개 프레임 · ESD 리브', pos: new THREE.Vector3(-1.55, trayCenterY + 0.14, -0.68) },
-    { label: '아노다이징 Al 프레임 · 대류 슬롯 · RFID', pos: new THREE.Vector3(-0.95, trayCenterY - 0.04, 1.18) },
-    { label: '오프셋 래치 오프너 핀 (캠 테일 구동)', pos: new THREE.Vector3(1.12, openerRestY + 0.08, 0.92) },
+    { label: 'TFE 플로팅 PEEK 인서트 · 2단 결합홀(151)', pos: new THREE.Vector3(1.62, trayCenterY + 0.24, 0.44) },
+    { label: '지지 필름(131) · 매개 프레임 · ESD 리브', pos: new THREE.Vector3(-2.05, trayCenterY + 0.14, -0.68) },
+    { label: '아노다이징 Al 프레임 · 대류 슬롯 · RFID', pos: new THREE.Vector3(-1.15, trayCenterY - 0.04, 1.18) },
+    { label: 'TFE 512P 전체 배열 (32×16 · 4×2블록)', pos: new THREE.Vector3(1.22, 0.36, 1.54) },
   ];
 
   let localPhase = 0;
@@ -488,8 +571,8 @@ export function createTestTrayScene({ machineId = 'm6242p' } = {}) {
     root,
     callouts,
     defaultCamera: {
-      position: [3.55, 3.0, 4.15],
-      target: [0.0, 1.42, 0.0],
+      position: [4.25, 3.45, 5.15],
+      target: [0.05, 1.15, 0.25],
     },
     update(dt, { playing, speed, explodeFactor, tiers = {} }) {
       const optTier = tiers.tray_optical_laser || 'baseline';
@@ -569,7 +652,7 @@ export function createTestTrayScene({ machineId = 'm6242p' } = {}) {
       return {
         stepIndex,
         statusLabel,
-        telemetry: `래치: ${openAmt > 0.12 ? 'OPEN (개방)' : 'LOCKED (잠금)'} · 플로팅: ±0.10~0.20mm · TFE Insert Carrier (512P 16×32)`,
+        telemetry: `래치: ${openAmt > 0.12 ? 'OPEN (개방)' : 'LOCKED (잠금)'} · 플로팅: ±0.10~0.20mm · TFE 512P (32×16 · 4×2블록×8×8)`,
       };
     },
     dispose() {

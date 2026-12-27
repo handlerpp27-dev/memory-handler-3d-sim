@@ -311,8 +311,10 @@ export function buildTestTrayLoopModule(sharedMaterials, disposables) {
   disposables.materials.push(carrierFrameMat, latchBarMat);
 
   const TRAY_COUNT = 7;
-  const CHIPS_COLS = 16;
-  const CHIPS_ROWS = 8;
+  // Authentic TFE 512P Memory Test Tray matrix: 32 cols × 16 rows = 512 pockets
+  // divided by 4×2 structural aluminum cross-ribs into 8 modular 8×8 (64P) insert blocks!
+  const CHIPS_COLS = 32;
+  const CHIPS_ROWS = 16;
   const CHIPS_PER_TRAY = CHIPS_COLS * CHIPS_ROWS;
 
   const trays = [];
@@ -350,10 +352,20 @@ export function buildTestTrayLoopModule(sharedMaterials, disposables) {
     insertDeck.position.set(0, -0.004, 0);
     trayGroup.add(insertDeck);
 
+    // TFE 4×2 structural aluminum cross-ribs dividing 32×16 (512P) into 8 modular 8×8 (64P) insert blocks
+    const centerSpine = helpers.makeBox(0.50, 0.022, 0.012, carrierFrameMat);
+    centerSpine.position.set(0, 0.001, 0);
+    trayGroup.add(centerSpine);
+    for (const rx of [-0.125, 0, 0.125]) {
+      const crossRib = helpers.makeBox(0.010, 0.021, 0.284, carrierFrameMat);
+      crossRib.position.set(rx, 0.001, 0);
+      trayGroup.add(crossRib);
+    }
+
     for (let lb = 0; lb < 4; lb++) {
-      const lz = -0.102 + lb * 0.068;
-      const bar = helpers.makeBox(0.495, 0.006, 0.008, latchBarMat);
-      bar.position.set(0, 0.005, lz);
+      const lz = -0.105 + lb * 0.070;
+      const bar = helpers.makeBox(0.495, 0.004, 0.005, latchBarMat);
+      bar.position.set(0, 0.004, lz);
       trayGroup.add(bar);
     }
 
@@ -372,7 +384,7 @@ export function buildTestTrayLoopModule(sharedMaterials, disposables) {
   }
 
   const totalChipInstances = TRAY_COUNT * CHIPS_PER_TRAY;
-  const chipGeo = new THREE.BoxGeometry(0.022, 0.009, 0.024);
+  const chipGeo = new THREE.BoxGeometry(0.0102, 0.0075, 0.0112);
   const chipMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.28, roughness: 0.34 });
   disposables.materials.push(chipMat);
   const chipsInstanced = new THREE.InstancedMesh(chipGeo, chipMat, totalChipInstances);
@@ -457,11 +469,17 @@ export function buildTestTrayLoopModule(sharedMaterials, disposables) {
       const isUnloading = u >= 0.62 && u < 0.74;
 
       for (let r = 0; r < CHIPS_ROWS; r++) {
+        const blockRow = r < 8 ? 0 : 1;
+        const inBlockRow = r % 8;
+        const bayCenterZ = blockRow === 0 ? -0.072 : 0.072;
+        const lz = bayCenterZ + ((inBlockRow + 0.5) / 8 - 0.5) * 0.122;
         for (let c = 0; c < CHIPS_COLS; c++) {
           const slot = r * CHIPS_COLS + c;
-          const lx = ((c + 0.5) / CHIPS_COLS - 0.5) * 0.46;
+          const blockCol = Math.floor(c / 8);
+          const inBlockCol = c % 8;
+          const bayCenterX = -0.1875 + blockCol * 0.125;
+          const lx = bayCenterX + ((inBlockCol + 0.5) / 8 - 0.5) * 0.106;
           const ly = 0.011;
-          const lz = ((r + 0.5) / CHIPS_ROWS - 0.5) * 0.24;
 
           let visible = !isEmptyReturn;
           if (isLoading) {
