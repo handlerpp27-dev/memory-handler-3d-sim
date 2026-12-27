@@ -31,9 +31,9 @@ const DETAILED_COMPARISON_ROWS = [
   },
   {
     category: '온도 제어 범위 · 정확도',
-    m6242p: '표준 -10°C ~ +100°C @ ±1.5°C (확장 옵션 -40°C ~ +125°C)',
+    m6242p: '표준 -10°C ~ +100°C @ ±1.5°C (확장 -40°C ~ +125°C · LN2 저온 옵션 -55°C [GATT10006])',
     m6242pTag: '공식 확인',
-    sth5800: '-60°C ~ +160°C 초광대역 Tri-Temp (전장/극한 신뢰성 대응, ±1.0~1.5°C)',
+    sth5800: '-60°C ~ +160°C 초광대역 Tri-Temp (전장/극한 신뢰성 대응, 정확도 ±1.0~1.5°C [동급 추정])',
     sth5800Tag: '공식 확인',
     baseline: '표준 -40~+125°C / 차량용·극한 신뢰성 -60~+160°C · 이슬점 <-65°C',
   },
@@ -63,9 +63,9 @@ const DETAILED_COMPARISON_ROWS = [
   },
   {
     category: '호환 ATE 테스터',
-    m6242p: 'Advantest T5503 / T5503HS / T5503HS2 / T5588 / T5593 등',
+    m6242p: 'Advantest T5588 / T5503HS / T5503 / T5833 / T5593 등',
     m6242pTag: '공식 확인',
-    sth5800: 'Advantest (T5503HS2/T5833) · Teradyne (Magnum VU/SV) 멀티 벤더 겸용',
+    sth5800: 'Advantest (T5833/T5503) · Teradyne (Magnum VPM) 멀티 벤더 겸용',
     sth5800Tag: '공식 확인',
     baseline: '자사 최적화(단일 벤더) 또는 Advantest/Teradyne 겸용 멀티 벤더',
   },
@@ -119,9 +119,9 @@ const GLOBAL_5_HANDLERS = [
     target: '초고속 양산 DRAM (BGA/CSP/TSOP)',
     para: '최대 512P',
     uph: '최대 42,200 UPH',
-    temp: '-10~+100°C (±1.5°C) / 옵션 -40~125°C',
+    temp: '-10~+100°C (±1.5°C) / 옵션 -40~125°C · LN2 -55°C',
     thermal: '내장 항온 챔버 (대류)',
-    docking: 'Advantest T5503 계열 Hi-Fix 직결',
+    docking: 'Advantest T5588/T5503HS 하부 직결 (Horizontal Bottom-Up)',
     strength: '복합 암(Complex Arm) 압도적 고속 UPH · DRAM 원가 절감 특화',
   },
   {
@@ -132,9 +132,9 @@ const GLOBAL_5_HANDLERS = [
     para: '512P',
     uph: '29,000 UPH (@3BIN)',
     temp: '-60°C ~ +160°C (초광대역)',
-    thermal: '소크/테스트/디소크 챔버 (±1.0~1.5°C)',
-    docking: 'Vertical Head Docking (Advantest·Teradyne)',
-    strength: '-60~+160°C 광대역 · Vision Auto-Teaching · 멀티 ATE 수직 도킹',
+    thermal: '소크/테스트/디소크 챔버 (±1.0~1.5°C [동급 추정])',
+    docking: '90° 수직 헤드 도킹 (Advantest T5833/T5503 · Teradyne Magnum VPM)',
+    strength: '-60~+160°C 광대역 · COK 셋업 Auto-Teaching · 멀티 ATE 90° 수직 도킹',
   },
   {
     name: 'Techwing TW350 / TW-S7',
@@ -178,7 +178,7 @@ const TRADEOFFS = [
   {
     num: '01',
     title: '병렬도(Parallelism) vs 컨택 하중 · 신호무결성(SI) · COK 비용',
-    body: '256P→512P→768P로 동시 측정 수를 늘리면 Test Time이 긴 메모리에서 UPH가 비례 상승하지만, 총 가압 하중이 0.75~3톤급으로 급증하여 구조 강성, 고속 신호 간섭(Crosstalk), 체인지킷(COK) 투자비가 크게 상승합니다.',
+    body: '256P→512P→768P로 동시 측정 수를 늘리면 Test Time이 긴 메모리에서 UPH가 비례 상승하지만, 512P 총 가압 하중이 DDR5/UFS 6~15 kN (0.6~1.5톤), LPDDR5X 315B 최대 55 kN (~5.6톤)까지 급증하여 구조 강성, 고속 신호 간섭(Crosstalk), 체인지킷(COK) 투자비가 크게 상승합니다.',
   },
   {
     num: '02',
@@ -340,7 +340,7 @@ export function buildCompareModalHTML({ subTab = 'dual', comparisonMatrix = [] }
     </div>
     <div class="modal-subtabs">
       <button type="button" class="modal-tab-btn ${subTab === 'dual' ? 'active' : ''}" data-compare-tab="dual">
-        M6242P vs STH-5800 상세 비교 (12항목)
+        M6242P vs STH-5800 상세 비교 (13항목)
       </button>
       <button type="button" class="modal-tab-btn ${subTab === 'global' ? 'active' : ''}" data-compare-tab="global">
         글로벌 5대 핸들러 비교 매트릭스
@@ -430,8 +430,8 @@ export function buildEncyclopediaModalHTML({
           <div class="formula-label">UPH 핵심 산출 공식 & 512P 실산출 예시</div>
           <div class="formula-eq">UPH<sub>gross</sub> = ( 3,600 / (Test Time + Index Time) ) × Parallelism &nbsp;·&nbsp; UPH<sub>net</sub> = UPH<sub>gross</sub> × η<sub>OEE</sub></div>
           <div class="formula-examples">
-            <span><strong>STH-5800 예시:</strong> 512P, Test 55s + Index 5s (60s) → 이론 30,720 UPH × 94.4% ≈ <strong>29,000 UPH</strong></span>
-            <span><strong>M6242P 예시:</strong> 512P, 고속 DRAM 사이클 ~43.7s + 복합 암 병렬 은폐 → 최대 <strong>42,200 UPH</strong></span>
+            <span><strong>STH-5800 예시:</strong> 512P 기준 1BIN(STH-5700F) 최대 40,000 UPH vs <strong>3BIN 멀티스톱 P&amp;P 상한 29,000 UPH</strong> (추정 Index 5.6s)</span>
+            <span><strong>M6242P 예시:</strong> 512P, 고속 DRAM 사이클 ~43.7s (추정 Index 3.7s) + 복합 암 병렬 은폐 → 최대 <strong>42,200 UPH</strong></span>
           </div>
         </div>
       `;
@@ -481,7 +481,7 @@ export function buildEncyclopediaModalHTML({
             </div>
             <div class="dual-mini-item">
               <strong>테스트 캐리어 트레이 (Insert · Latch · Preciser)</strong>
-              <p>-60~+160°C 내열 알루미늄 프레임 + PEEK/PPS 플로팅 인서트(±0.2~0.5mm 유동 자가정렬) + 이탈 방지 래치로 512P 동시 가압(0.75~3톤급) 지지.</p>
+              <p>-60~+160°C 내열 알루미늄 프레임 + PEEK/PPS 플로팅 인서트(±0.2~0.5mm 유동 자가정렬) + 이탈 방지 래치로 512P 동시 가압(DDR5/UFS 6~15 kN [0.6~1.5톤] · LPDDR5X 315B 최대 55 kN [~5.6톤]) 지지.</p>
             </div>
           </div>
         </div>
@@ -489,14 +489,14 @@ export function buildEncyclopediaModalHTML({
     } else if (activeTab === 'docking-safety') {
       extraVisual = `
         <div class="mini-compare-box">
-          <div class="mini-compare-title">수직 헤드 도킹 (Vertical) vs 수평/측면 도킹 · 반도체 테스트 셀 4대 요소</div>
+          <div class="mini-compare-title">90° 수직 헤드 도킹 (Vertical Plane) vs 수평 하부 도킹 (Horizontal Bottom-Up) · 테스트 셀 4대 요소</div>
           <table class="eng-table mini-table">
             <thead>
-              <tr><th>항목</th><th>수직 헤드 도킹 (STH-5800 등)</th><th>수평 / 직결 도킹</th></tr>
+              <tr><th>항목</th><th>수직 헤드 도킹 (STH-5800 등)</th><th>수평 하부 도킹 (M6242 등)</th></tr>
             </thead>
             <tbody>
-              <tr><td>체결 방향 / SI</td><td>하부/상부 수직(Z축) 직결 · 최단 신호 경로로 고속 DDR5/LPDDR5X SI 유리</td><td>후면/측면 수평 접근 · 중력 처짐 보정 및 수직 배면 고강성 벽체 요구</td></tr>
-              <tr><td>512P 하중 지지</td><td>수 톤급 컨택 반력을 하부 베이스 축으로 직결 지지(처짐 최소화)</td><td>전면/후면 스윙 개방으로 소켓 보드 정비 접근성 우수</td></tr>
+              <tr><td>체결 방향 · 기구</td><td><strong>후면 90° 수직 벽체 접근</strong> · 테스트 트레이 90° 직립 전환 후 <strong>수평(+Z→-Z) 가압 푸셔</strong> (KR20080088897A, SANNER/Teradyne VPM)</td><td><strong>하부 Z축 직결(Horizontal Bottom-Up)</strong> · 수평 테스트 트레이 위로 <strong>수직 하향(-Y) 가압 푸셔</strong> (CBP N280220, T5588/T5503HS/T5833)</td></tr>
+              <tr><td>512P 하중 · 정비성</td><td>후면 수직 고강성 벽체로 수평 가압 반력 지지 · 매니퓰레이터 리니어 레일 후퇴(-Z)로 수직 소켓 벽 정비 용이</td><td>하부 테스터 헤드 매니퓰레이터 직결로 중력 처짐 최소화 · 수평 트레이 구조 단순화 및 고속 인덱스 유리</td></tr>
               <tr><td>공장 자동화(FA)</td><td colspan="2"><strong>SECS/GEM (E5/E30/E37 HSMS)</strong> 레시피·BIN 업로드 + <strong>SEMI E84 PIO / 천장 OHT</strong> 무인 반송 + <strong>SEMI S2/S8</strong> 안전 인증</td></tr>
             </tbody>
           </table>

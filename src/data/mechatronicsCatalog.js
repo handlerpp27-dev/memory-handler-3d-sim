@@ -109,7 +109,7 @@ export const MECHATRONICS_MODULES = Object.freeze([
         whyKo: '벨트 신율·백래시와 단일 암 병목으로 인덱스 +0.95s 지연 및 포켓 잼 35% 증가.',
       },
       baseline: {
-        shortSpecKo: 'AC 서보(750W)+볼스크류 (2.5m/s, 2.5G)',
+        shortSpecKo: 'M6242P AC 서보+볼스크류 복합암 / STH-5800 철심 리니어모터 포털',
         trlLabel: 'TRL 9 (현용)',
         deltaIndexSec: 0.0,
         deltaYieldPct: 0.0,
@@ -119,7 +119,7 @@ export const MECHATRONICS_MODULES = Object.freeze([
         placementUmDelta: 0.0,
         thermalCDelta: 0.0,
         bomCostDeltaPct: 0.0,
-        whyKo: 'M6242P/STH-5800 표준 고속 AC 서보 + 정밀 볼스크류 갠트리 구성.',
+        whyKo: 'M6242P 표준 AC 서보+볼스크류 복합암(2.5m/s, 2.5G) / STH-5800 표준 철심 리니어모터 포털 갠트리 구성.',
       },
       available: {
         shortSpecKo: '코어리스 리니어모터(5m/s, 5G)+0.1µm 스케일',

@@ -74,7 +74,7 @@ const COMPARE_CAMERA_PRESETS = ['compareOverview', 'compareFront', 'compareRear'
 
 const SHORT_LABEL_OVERRIDES = {
   'm6242p-exterior-enclosure': '외장 하우징',
-  'm6242p-loader-stocker': '스토커 ST1–ST3 (Load/Emp)',
+  'm6242p-loader-stocker': '스토커 ST1–ST3 (Load)',
   'm6242p-load-complex-arm': '로딩 복합 암 P&P',
   'm6242p-test-tray-shuttle': '512P 테스트 트레이',
   'm6242p-align-vision-unit': 'Set Plate · Replace (기계정렬)',
@@ -84,7 +84,7 @@ const SHORT_LABEL_OVERRIDES = {
   'm6242p-tester-docking': 'T5503HS 도킹 헤드',
   'm6242p-desoak-chamber': '디소크 복온 챔버',
   'm6242p-unload-complex-arm': '듀얼 언로더 (UL-1 · UL-2)',
-  'm6242p-unloader-bin-stocker': '스토커 ST4–ST9 (BIN)',
+  'm6242p-unloader-bin-stocker': '스토커 ST4–ST9 (Emp/BIN)',
   'm6242p-thermal-utility-unit': '열교환 · LN2 유틸리티',
   'm6242p-control-hmi-safety': 'PLC · 21" HMI · 타워',
   'sth5800-enclosure-safety': '클린룸 외장 하우징',
@@ -288,6 +288,8 @@ export class UIManager {
       this._onMechatronicsApplied();
     });
     this._hwPulseTimer = null;
+    this._noticeTimer = null;
+    this._transientNotice = null;
   }
 
   _mountShell() {
@@ -345,7 +347,7 @@ export class UIManager {
             </div>
 
             <div class="topbar-refs">
-              <button type="button" class="ref-btn ref-btn-innovation" id="btn-open-innovation-modal" data-action="open-innovation-modal" title="차세대 혁신 설비 컨셉 (Project HYPER-H1: 무챔버 열제어 · 능동 컨택 · MagLev 100k+ UPH)">🚀 혁신 컨셉</button>
+              <button type="button" class="ref-btn ref-btn-innovation" id="btn-open-innovation-modal" data-action="open-innovation-modal" title="차세대 혁신 설비 컨셉 (Project HYPER-H1: 무챔버 ATC · MagLev 3BIN · 능동 컨택 혁신 컨셉)">🚀 혁신 컨셉</button>
               <button type="button" class="ref-btn ref-btn-upgrade" id="btn-open-upgrade-modal" data-action="open-upgrade-analyzer" title="4-Tier 모터·센서 업그레이드/제거 Before→After UPEH·품질 비교 분석기">⚡ 모터·센서 비교</button>
               <button type="button" class="ref-btn ref-btn-compare" data-open-modal="compare">설비 비교표</button>
               <button type="button" class="ref-btn ref-btn-enc" data-open-modal="encyclopedia">핸들러 사양 백과</button>
@@ -1253,7 +1255,27 @@ export class UIManager {
         this.simState.stepStage(1);
         break;
       case 'autoteach':
-        this.simState.triggerAutoTeaching();
+        if (!this._isAutoTeachSupported(state)) {
+          this._showTransientNotice(
+            'STH-5800 전용 기능입니다 (M6242 표준 사양은 로딩 비전 미탑재 · 현존 고급 이상 업그레이드 또는 STH-5800 전환 시 사용 가능).',
+            'STH-5800 전환',
+            'switch-sth-autoteach'
+          );
+        } else {
+          this.simState.triggerAutoTeaching();
+        }
+        break;
+      case 'switch-sth-autoteach':
+        this._clearTransientNotice();
+        this.simState.setMachine('sth5800');
+        setTimeout(() => {
+          if (this._isAutoTeachSupported(this.simState.get())) {
+            this.simState.triggerAutoTeaching();
+          }
+        }, 180);
+        break;
+      case 'dismiss-notice':
+        this._clearTransientNotice();
         break;
       case 'toggle-emo':
         this.simState.toggleEmo();
@@ -1509,6 +1531,8 @@ export class UIManager {
     this._lastInspectorSignature = '';
     this._syncHwSpecBar(state);
     this._renderInspector(state);
+    this._syncBottomDock(state);
+    this._syncVisionReticle(state);
   }
 
   _onMechatronicsApplied() {
@@ -1721,6 +1745,37 @@ export class UIManager {
       .join('');
   }
 
+  _isAutoTeachSupported(state) {
+    const m = state.activeMachine;
+    const m62Tier = state.mechatronicsTiers?.m6242p?.vision_autoteach || 'baseline';
+    const sthTier = state.mechatronicsTiers?.sth5800?.vision_autoteach || 'baseline';
+    if (m === 'm6242p') {
+      return m62Tier === 'available' || m62Tier === 'future';
+    }
+    if (m === 'sth5800') {
+      return sthTier !== 'removed';
+    }
+    return sthTier !== 'removed' || m62Tier === 'available' || m62Tier === 'future';
+  }
+
+  _showTransientNotice(msg, btnLabel = '닫기', btnAction = 'dismiss-notice') {
+    this._transientNotice = { msg, btnLabel, btnAction };
+    if (this._noticeTimer) clearTimeout(this._noticeTimer);
+    this._syncAlerts(this.simState.get());
+    this._noticeTimer = setTimeout(() => {
+      this._clearTransientNotice();
+    }, 4500);
+  }
+
+  _clearTransientNotice() {
+    this._transientNotice = null;
+    if (this._noticeTimer) {
+      clearTimeout(this._noticeTimer);
+      this._noticeTimer = null;
+    }
+    this._syncAlerts(this.simState.get());
+  }
+
   _syncAlerts(state) {
     const banner = this._els.alertBanner;
     if (!banner) return;
@@ -1739,6 +1794,12 @@ export class UIManager {
         'ATE 테스트 헤드 언도킹(정비) 상태 — 자동 사이클 운전을 위해 도킹을 체결하세요.';
       this._els.alertBtn.textContent = '도킹 체결';
       this._els.alertBtn.dataset.action = 'toggle-dock';
+    } else if (this._transientNotice) {
+      banner.hidden = false;
+      banner.className = 'hud-alert-banner alert-undocked';
+      this._els.alertMsg.textContent = this._transientNotice.msg;
+      this._els.alertBtn.textContent = this._transientNotice.btnLabel;
+      this._els.alertBtn.dataset.action = this._transientNotice.btnAction;
     } else {
       banner.hidden = true;
     }
@@ -1748,7 +1809,7 @@ export class UIManager {
     const overlay = this._els.visionOverlay;
     if (!overlay) return;
 
-    const active = Boolean(state.autoTeaching && !state.emoStop);
+    const active = Boolean(state.autoTeaching && !state.emoStop && this._isAutoTeachSupported(state));
     overlay.hidden = !active;
     if (!active) return;
 
@@ -2146,8 +2207,13 @@ export class UIManager {
 
     // Vision Auto-Teach & EMO buttons
     if (this._els.btnAutoTeach) {
-      this._els.btnAutoTeach.classList.toggle('is-active', Boolean(state.autoTeaching));
+      const supported = this._isAutoTeachSupported(state);
+      this._els.btnAutoTeach.classList.toggle('is-active', Boolean(state.autoTeaching && supported));
       this._els.btnAutoTeach.disabled = Boolean(state.emoStop);
+      this._els.btnAutoTeach.style.opacity = !state.emoStop && !supported ? '0.62' : '';
+      this._els.btnAutoTeach.title = supported
+        ? '비전 오토티칭 광학 정렬 데모 실행'
+        : 'STH-5800 전용 (M6242 표준 비전 없음 — 비전 업그레이드 또는 STH-5800 전환 시 활성화)';
     }
     if (this._els.btnEmo) {
       this._els.btnEmo.classList.toggle('is-engaged', Boolean(state.emoStop));
@@ -2171,38 +2237,47 @@ export class UIManager {
       btn.classList.toggle('active', Number(btn.dataset.temp) === temp);
     });
 
-    // Thermal Guardband & M6242P Range Advisory Tag
+    // Thermal Guardband & M6242P Range Advisory Tag (M6242: std -10~100°C, ext -40~125°C, LN2 cold -55°C [GATT10006])
     if (this._els.tempAdvisory) {
       const relevantM62 = state.activeMachine === 'm6242p' || state.activeMachine === 'compare';
-      if (temp < -40) {
+      if (temp < -55) {
         const msg = relevantM62
-          ? '설비 냉각 마진 (M62 확장 -40~125°C 초과)'
+          ? 'M62 LN2 옵션 -55~125°C 초과'
           : '설비 냉각 마진 (-40°/-55°C 512P 발열 보상)';
         this._els.tempAdvisory.hidden = false;
         this._els.tempAdvisory.className = `thermal-advisory ${relevantM62 ? 'adv-warn' : 'adv-info'}`;
         this._els.tempAdvisory.textContent = msg;
         this._els.tempAdvisory.title =
-          '설비 냉각 마진 (-40°C / -55°C 실측 시 512P 자가발열 보상용 · M6242P 기본 -10~100°C / 확장 -40~125°C)';
+          '설비 냉각 마진 (-40°C / -55°C 실측 시 512P 자가발열 보상용 · M6242P LN2 저온 옵션 -55~125°C 초과)';
+      } else if (temp < -40) {
+        const msg = relevantM62
+          ? 'M6242 -55°C LN2 저온 옵션 영역'
+          : '설비 냉각 마진 (-40°/-55°C 512P 발열 보상)';
+        this._els.tempAdvisory.hidden = false;
+        this._els.tempAdvisory.className = 'thermal-advisory adv-info';
+        this._els.tempAdvisory.textContent = msg;
+        this._els.tempAdvisory.title =
+          'M6242P -55°C LN2 저온 옵션(GATT10006 실물 확인) / 설비 냉각 마진 (-40°C·-55°C 실측 512P 발열 보상)';
       } else if (temp > 150) {
         const msg = relevantM62
-          ? '설비 가열 마진 (M62 확장 -40~125°C 초과)'
+          ? 'M62 확장 -55~125°C 초과'
           : '설비 가열 마진 (Grade 0 150°C 실측 마진)';
         this._els.tempAdvisory.hidden = false;
         this._els.tempAdvisory.className = `thermal-advisory ${relevantM62 ? 'adv-warn' : 'adv-info'}`;
         this._els.tempAdvisory.textContent = msg;
         this._els.tempAdvisory.title =
-          '설비 가열 마진 (AEC-Q100 Grade 0 150°C 실측 마진 · M6242P 기본 -10~100°C / 확장 -40~125°C)';
+          '설비 가열 마진 (AEC-Q100 Grade 0 150°C 실측 마진 · M6242P 기본 -10~100°C / 확장·LN2 -55~125°C)';
       } else if (relevantM62 && temp > 125) {
         this._els.tempAdvisory.hidden = false;
         this._els.tempAdvisory.className = 'thermal-advisory adv-warn';
-        this._els.tempAdvisory.textContent = 'M62 확장(-40~125°C) 초과';
+        this._els.tempAdvisory.textContent = 'M62 확장(-55~125°C) 초과';
         this._els.tempAdvisory.title =
-          'M6242P 기본 -10~100°C / 확장 -40~125°C 초과 · STH-5800 전용 대역';
+          'M6242P 기본 -10~100°C / 확장·LN2 -55~125°C 초과 · STH-5800 전용 대역';
       } else if (relevantM62 && (temp < -10 || temp > 100)) {
         this._els.tempAdvisory.hidden = false;
         this._els.tempAdvisory.className = 'thermal-advisory adv-info';
         this._els.tempAdvisory.textContent = 'M62 확장 (-40~125°C)';
-        this._els.tempAdvisory.title = 'M6242P 기본 -10~100°C 초과 · 확장 옵션 대역 (-40~125°C)';
+        this._els.tempAdvisory.title = 'M6242P 기본 -10~100°C 초과 · 확장 옵션 대역 (-40~125°C / LN2 -55°C)';
       } else {
         this._els.tempAdvisory.hidden = true;
         this._els.tempAdvisory.title = '';
@@ -2659,6 +2734,10 @@ export class UIManager {
     if (this._hwPulseTimer) {
       clearTimeout(this._hwPulseTimer);
       this._hwPulseTimer = null;
+    }
+    if (this._noticeTimer) {
+      clearTimeout(this._noticeTimer);
+      this._noticeTimer = null;
     }
     this.detailModal?.dispose?.();
     this.innovationModal?.dispose?.();

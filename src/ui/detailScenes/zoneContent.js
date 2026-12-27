@@ -130,29 +130,29 @@ export const ZONE_CONTENT = Object.freeze({
     key: 'unloading',
     badge: 'SUBSYSTEM 05 · UNLOADING & BIN SORT',
     titleKo: '언로딩부 (Unloading Gang P&P & BIN Sort)',
-    titleEn: 'RIGHT DESOAK/Exit Tray · Selective-Vacuum Gang Sorter · Unload Stage',
+    titleEn: 'RIGHT DESOAK/Exit Tray · UL Buffer · Vacuum/Fiber Check · BIN Sort',
     summaryKo:
-      '우측 Exit/Desoak 챔버에서 상온 회복되어 출고된 테스트 트레이에서 다중 선택-진공 갱 소터(확대 2×3은 실제 16/32-노즐 헤드의 매크로 단면)가 칩을 동시 흡착해 전용 언로드 스테이지(윈도우 406 / 언로드 플레이트 80)의 BIN1·BIN2·BIN3 트레이로 고속 분류합니다.',
+      '우측 Exit/Desoak 챔버에서 상온 회복되어 출고된 테스트 트레이에서 다중 선택-진공 갱 소터(확대 2×3은 실제 16/32-노즐 헤드의 매크로 단면)가 칩을 동시 흡착해 전용 언로드 스테이지(윈도우 406 / 언로드 플레이트 80)의 BIN1·BIN2·BIN3 트레이로 고속 분류합니다. 표준 M6242·STH-5800 언로딩부는 인라인 비전 카메라 없이 노즐별 진공압 센서·광섬유 유무 감지 및 UL 버퍼 셔틀로 분류하며, 인라인 비전은 업그레이드 시 활성화됩니다.',
     specChips: {
-      m6242p: ['우측 Exit Chamber 출고 → 언로딩 복합 암 P&P', '언로더 윈도우(406) → ST4~ST9 BIN 스토커 이송', '42,200 UPH 고속 복합 암 교대 분류'],
-      sth5800: ['우측 Desoak 출고 → 32-피커 선택진공 소터', '언로드 플레이트(80) → 제3 트랜스퍼(130)→STK4~7', '29,000 UPH @ 3BIN 512P (1BIN STH-5700F 40k)'],
+      m6242p: ['우측 Exit Chamber 출고 · 표준 인라인 비전 없음', '개별 노즐 진공압·광센서 검증 · 언로더 윈도우(406)', '42,200 UPH 고속 복합 암 교대 분류 → ST4~ST9'],
+      sth5800: ['우측 Desoak 출고 · 표준 인라인 비전 없음', '개별 노즐 진공압·광센서 + UL 버퍼 · 언로드 플레이트(80)', '29,000 UPH @ 3BIN 512P (1BIN STH-5700F 40k)'],
     },
     legend: [
       { color: '#22c55e', name: 'BIN1 PASS (양품 · 최단 동선)', desc: '전체의 ~90%+를 차지하는 양품을 우측 Exit 출구 최인접 스테이지에 배치' },
       { color: '#f59e0b', name: 'BIN2 RETEST (재검사 · 선택 드롭)', desc: '컨택 불량 의심 등 자동 재테스트 대상만 해당 노즐 진공 해제' },
       { color: '#ef4444', name: 'BIN3 FAIL (불량 · 선택 드롭)', desc: '전기적 결함 판정 패키지만 격리 배출' },
       { color: '#38bdf8', name: '6-노즐 선택 진공 갱 헤드 & SMC 밸브', desc: '혼합 BIN 동시 흡착 후 각 BIN 위치에서 일치하는 노즐만 독립 하강' },
-      { color: '#d8e1ec', name: '우측 DESOAK 출구 · 버퍼 · 하부 비전', desc: 'N2 에어커튼 출고 트레이 → 하부 존재 비전 검증 → 빈 트레이 리턴' },
+      { color: '#d8e1ec', name: '우측 Exit/Desoak 출구 · UL 버퍼 · 진공/광센서 검증', desc: '표준 M6242·STH-5800 언로딩부는 인라인 비전 없음 — N2 출구·UL 버퍼·개별 진공압/광섬유 센서 검증 (인라인 비전은 업그레이드 시 활성)' },
     ],
     steps: [
       { title: '우측 Exit/Desoak 출고 & 래치 개방', desc: '우측 N2 에어커튼 출구를 통과해 상온 회복된 테스트 트레이가 도착하면 하부 Latch Opener가 인서트 래치를 열어줍니다.' },
-      { title: '혼합 BIN 동시 진공 흡착 & 하부 비전 검증', desc: '다중 갱 소터(확대 2×3 / 실제 16~32노즐)가 PASS·RETEST·FAIL 혼합 패키지를 한 번에 흡착하고 하부 존재 비전을 통과합니다.' },
+      { title: '혼합 BIN 동시 진공 흡착 & 진공압·광센서 검증', desc: '다중 갱 소터(확대 2×3 / 실제 16~32노즐)가 PASS·RETEST·FAIL 혼합 패키지를 한 번에 흡착하고, 표준 언로딩부는 인라인 비전 없이 개별 노즐 진공압 센서·광섬유 유무 감지 및 UL 버퍼 셔틀로 BIN 매핑을 확인합니다. (하부 OTF/AI 3D 인라인 비전은 업그레이드 탭에서 활성)' },
       { title: '선택 진공 해제 (BIN1 → BIN2 → BIN3)', desc: '최단 동선의 BIN1에서 양품 노즐만, BIN2에서 재검 노즐만, BIN3에서 불량 노즐만 독립 하강해 전용 언로드 스테이지 트레이에 안착시킵니다.' },
       { title: '만재 BIN 트레이 스토커 반입 & 빈 테스트 트레이 복귀', desc: '가득 찬 BIN 고객 트레이는 트레이 트랜스퍼가 전면 BIN 스토커로 이송·적재하고, 빈 테스트 트레이는 하부 리턴 루프로 로딩부에 복귀합니다.' },
     ],
     diff: {
-      m6242p: '우측 Exit Chamber 출고 트레이에서 복합 암(Complex Arm) 언로더가 언로더 윈도우 스테이지(406)에 분류 적재 후 언더덱 트랜스퍼(205)로 9스토커 중 BIN 베이로 반입합니다.',
-      sth5800: '우측 Desoak 출고 트레이에서 리니어 선택진공 소터가 언로드 플레이트(80)에 3BIN 분류(3BIN 멀티스톱으로 1BIN 40k 대비 29k UPH) 후 KR101452095B1 제3 트랜스퍼(130)로 BIN 스토커에 적재합니다.',
+      m6242p: '우측 Exit Chamber 출고 트레이에서 인라인 비전 없이 개별 진공압·광센서 검증만으로 복합 암(Complex Arm) 언로더가 언로더 윈도우 스테이지(406)에 분류 적재 후 언더덱 트랜스퍼(205)로 9스토커 중 BIN 베이로 반입합니다.',
+      sth5800: '우측 Desoak 출고 트레이에서 표준 인라인 비전 없이 개별 진공압·광센서 및 UL 버퍼 셔틀로 리니어 선택진공 소터가 언로드 플레이트(80)에 3BIN 분류(3BIN 멀티스톱으로 1BIN 40k 대비 29k UPH) 후 KR101452095B1 제3 트랜스퍼(130)로 BIN 스토커에 적재합니다.',
     },
   },
 

@@ -373,7 +373,7 @@ export function createCarrierTagTexture(machineId = 'm6242p') {
 
   ctx.fillStyle = '#475569';
   ctx.font = '700 20px "Consolas", monospace';
-  ctx.fillText('PEEK FLOAT · -60/+160°C', 196, 86);
+  ctx.fillText(isM62 ? 'PEEK FLOAT · -55/+125°C' : 'PEEK FLOAT · -60/+160°C', 196, 86);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

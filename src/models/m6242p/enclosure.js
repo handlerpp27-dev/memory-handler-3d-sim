@@ -282,7 +282,7 @@ export function buildExteriorEnclosure(sharedMaterials) {
   }
 
   // Front lower perimeter framing apron — leaves X: -1.77..+1.77, Y: 0.14..1.04 OPEN
-  // so all 8 Front Vertical Elevator Stocker Bays (ST1-ST8) are prominently visible in normal & cutaway views!
+  // so all 9 Front Timing-Belt Elevator Stocker Bays (ST1-ST9) are prominently visible in normal & cutaway views!
   for (const sx of [-1, 1]) {
     const cheekPilaster = helpers.makeRoundedBox(0.11, 0.92, 0.045, 0.008, 2, sharedMaterials.advantestChassisGray);
     cheekPilaster.position.set(sx * 1.835, 0.59, halfD - 0.022);

@@ -31,23 +31,23 @@
 | **대상 반도체 디바이스** | 범용/고속 **DRAM** (DDR3/DDR4 SDRAM, Mobile DRAM/LPDDR 등) 및 메모리 IC | `[공식 확인]` |
 | **대응 패키지 형식** | **BGA (FBGA), CSP, TSOP / TSOP1** (전용 Change Kit 교체로 다양한 패키지 대응) | `[공식 확인]` |
 | **최대 처리량 (Throughput)** | **최대 42,200 UPH** (Units Per Hour — M6241 대비 2배 이상 향상) | `[공식 확인]` |
-| **최대 동시 측정 수 (Parallelism)** | **최대 512 DUT (512P)** (128P / 256P / 512P 구성 지원; 대표 16 × 32 매트릭스) | `[공식 확인]` (512P) / `[M62xx/메모리 핸들러 표준 구조]` (16×32 배열) |
-| **인덱스 타임 (Index Time)** | 약 **2.8 ~ 4.2초** (512P 테스트 트레이 교체·컨택 주기 기준; 고속 복합 암 병렬 운전) | `[M62xx/메모리 핸들러 표준 구조]` |
-| **온도 제어 범위 (Temperature Range)** | 표준 **-10°C ~ +100°C** (확장 광온도 챔버 옵션: **-40°C ~ +125°C** / 저온 LN2 옵션 -55°C급) | `[공식 확인]` (-10~100°C, -40~125°C) / `[M62xx/메모리 핸들러 표준 구조]` (-55°C 옵션) |
+| **최대 동시 측정 수 (Parallelism)** | **최대 512 DUT (512P)** (SEC Form 20-F 최대 **768P** 확장 확인 · 현장 256P 키트 `SH4-913259` 검증) | `[공식 확인]` |
+| **인덱스 타임 (Index Time)** | 약 **3.7초** `[동급 추정]` (512P 테스트 트레이 교체·컨택 주기 기준; 고속 복합 암 병렬 운전) | `[M62xx/메모리 핸들러 표준 구조]` |
+| **온도 제어 범위 (Temperature Range)** | 표준 **-10°C ~ +100°C** / 확장 **-40°C ~ +125°C** / **`-55°C ~ +125°C` (`-55 Low Temp Unit` · 후면 `LN2 Inlet`)** | `[공식 확인]` |
 | **온도 제어 정밀도 (Accuracy)** | **±1.5°C** (내장 온도 안정화 챔버, 설정 온도 기준; M6241 대비 25% 정밀도 향상) | `[공식 확인]` |
-| **열 제어 방식** | 대류 강제 순환식 항온 챔버 (전기 히터 + 칠러/냉동기 또는 **LN2** 냉각 + **N2/Dry Air** 제습 퍼지) | `[M62xx/메모리 핸들러 표준 구조]` |
-| **고객 트레이 (Customer Tray)** | **JEDEC JEP95** 표준 매트릭스 트레이 (`322.6 × 135.9 × 7.62 mm`), 로더 3스태커(스태커당 20~25매) | `[공식 확인]` (JEDEC/스태커) / `[M62xx/메모리 핸들러 표준 구조]` (매수/수량) |
-| **테스트 트레이 (Carrier Tray)** | 512P 전용 알루미늄 프레임 + ESD 엔지니어링 플라스틱 **인서트(Insert) & 래치(Latch)** (순환 루프 12~16매 적재) | `[M62xx/메모리 핸들러 표준 구조]` |
-| **공식 체인지 키트 구성품** | **C-Tray Adjust, Match Plate, Stocker, Set Plate, Latch Opener** (및 Insert/Pusher) | `[공식 확인]` |
-| **분류 능력 (BIN / Category)** | 다중 카테고리 고속 분류: **최대 6~8 BIN** (표준 6-레인 언로더 스태커: Pass-A, Pass-B, Retest, Fail-1~3) | `[공식 확인]` (양품/불량 고속 분류) / `[M62xx/메모리 핸들러 표준 구조]` (6-레인 구성) |
-| **컨택 압력 (Contact Force)** | 사이트당 0.4 ~ 1.0 N (512P 동시 압착 시 최대 **300 ~ 500 kgf** 고강성 트윈-컬럼 푸셔 프레스) | `[M62xx/메모리 핸들러 표준 구조]` |
-| **호환 ATE 메모리 테스터** | **Advantest T5503 / T5503HS / T5503HS2 / T5588 / T5593** (및 T5375/T5377/T5830/T5833) | `[공식 확인]` |
-| **테스터 인터페이스** | **Advantest Hi-Fix (High-Fidelity Interface)** 마더보드/소켓 보드 + 후면/하부 도킹 매니퓰레이터 | `[공식 확인]` |
+| **열 제어 방식** | 대류 강제 순환식 항온 챔버 (`Soak / Test / Exit Chamber` + 후면 **`LN2 Inlet`** + **`Dry Air TH Unit`**) | `[공식 확인]` (`GATT10006`) |
+| **고객 트레이 & 스토커** | **JEDEC JEP95** (`322.6×135.9×7.62 mm`), 전면 **9개 공용 스토커 (`ST1`–`ST9`, `GATT10006` / `SH4-913705`)** — **타이밍벨트 + LM가이드 + 4점 사이드 클로 + 언더데크 Tray Transfer (`205`) ↔ 전용 Window Set Stage (`306`/`406`)** | `[공식 확인]` (`9 Stockers`·`US7642795B2`·`US8056700B2`) / `[M62xx/메모리 핸들러 표준 구조]` |
+| **테스트 트레이 (Carrier Tray)** | 512P 전용 알루미늄 프레임 + ESD 엔지니어링 플라스틱 **인서트(Insert) & 래치(Latch)** (순환 루프 12매 적재) | `[M62xx/메모리 핸들러 표준 구조]` |
+| **공식 체인지 키트 & 실물 모듈** | **C-Tray Adjust, Match Plate, Stocker (`SH4-913705`), Set Plate, Latch Opener, Replace Unit (N Pitch, `SH4-913993`), Buffer Unit, Ionizer Kit (`SH4-913885`)** *(표준 M6242 로딩부 비전 미탑재; `0.3mm` 비전은 M6245에서 도입)* | `[공식 확인]` |
+| **분류 능력 (BIN / Category)** | 다중 카테고리 고속 분류: **9개 공용 스토커(`ST1`–`ST9`)** 소프트웨어 역할 배분 + 듀얼 언로더(`UL-1`/`UL-2` `[동급 추정]`) | `[공식 확인]` (`9 Stockers`·고속 분류) / `[M62xx/메모리 핸들러 표준 구조]` |
+| **컨택 압력 (Contact Force)** | **6 ~ 15 kN (`600 ~ 1,500 kgf`)** (DDR5/UFS 512P · 핀당 `10~35 gf`; LPDDR5X 315B 시 최대 `55 kN`급 고강성 트윈-컬럼 푸셔 프레스) | `[M62xx/메모리 핸들러 표준 구조]` (IEEE/JEDEC 물리 검증) |
+| **호환 ATE 메모리 테스터** | **Advantest `T5588 / T5503HS / T5503 / T5833 / T5593 / T5587 / T5383`** (수평 하부 직결 도킹, `CBP N280220` 검증) | `[공식 확인]` |
+| **테스터 인터페이스** | **Advantest Hi-Fix (High-Fidelity Interface)** 마더보드/소켓 보드 + 수평 하부 도킹 매니퓰레이터 (Reid-Ashman `PDT2300` 등) | `[공식 확인]` |
 | **본체 외형 치수 (W × D × H)** | **3,800 mm (W) × 1,960 mm (D) × 2,150 mm (H)** (시그널 타워 포함 2,620 mm / 후면 매니퓰레이터 포함 총 깊이 ~2,900 mm) | `[M62xx/메모리 핸들러 표준 구조]` |
 | **장비 중량 (Weight)** | 본체 약 **2,300 ~ 2,700 kg** (참고: 동사 M4871 본체 ~2,050 kg + 칠러 ~1,035 kg `[공식 확인]`, 512P 대형 챔버 감안) | `[M62xx/메모리 핸들러 표준 구조]` |
-| **전원 및 유틸리티 요구사항** | 3상 AC 200/208V (50/60Hz, 약 15~22 kVA) / **CDA** (0.5~0.7 MPa) / **Dry N2** (결로 방지) / **LN2** (극저온 옵션) / 자체 진공 발생기(이젝터) | `[M62xx/메모리 핸들러 표준 구조]` |
+| **전원 및 유틸리티 요구사항** | 3상 AC 200/208V (50/60Hz, 약 15~22 kVA) / **CDA** (0.5~0.7 MPa) / **Dry Air TH Unit** / 후면 **`LN2 Inlet`** (`-55°C` 옵션) / 자체 진공 이젝터 | `[공식 확인]` (`Dry Air TH`·`LN2 Inlet`) / `[M62xx/메모리 핸들러 표준 구조]` |
 | **운영 인터페이스 (HMI)** | 대형 와이드 터치스크린 디스플레이 (테스트 시간, 챔버 온도, 시각화 스위치, BIN 수율 실시간 표시) | `[공식 확인]` |
-| **클린룸 및 안전 규격** | ISO Class 5 (Class 100) 대응, SEMI S2/S8 안전 인터록 도어, EMO, 4단 시그널 타워, SECS/GEM (E84/OHT 연동 가능) | `[M62xx/메모리 핸들러 표준 구조]` |
+| **클린룸 및 안전 규격** | ISO Class 5 (Class 100) 대응, SEMI S2/S8 안전 인터록 도어, EMO, **3단 시그널 타워 (Green / White / Red, `GATT10006` 확인)**, SECS/GEM (E84/OHT) | `[공식 확인]` (`3-Tier G/W/R`) / `[M62xx/메모리 핸들러 표준 구조]` |
 
 ---
 
@@ -58,7 +58,7 @@
 ### 2.1 SEMES STH-5800과의 시각적 차별화 포인트 (3D 비교 뷰 핵심)
 1. **컬러 아이덴티티**: SEMES STH-5800의 순백색(`#F0F3F7`) + 코발트 블루(`#0B4DA2`) 조합과 뚜렷이 대비되는 **쿨 실버-그레이(`#E2E6EC`) + 다크 슬레이트 프레임(`#2B303A`) + 어드반테스트 크림슨 버건디(`#A6192E`) 수평 파시아 스트라이프**.
 2. **전면 복합 암(Complex Arm) 개방형 투명 창**: 전면 상부 전체를 가로지르는 대형 스모크 폴리카보네이트 안전 도어 너머로, 좌·우 대칭형 **듀얼 복합 암(Complex Arm)**의 고속 다중 노즐 이동과 중앙 **Set Plate / Latch Opener** 기구가 한눈에 관찰됨.
-3. **후면 모듈형 3-챔버 타워 & T5503HS 테스터 헤드**: 후면 상단에 묵직한 3분할 단열 챔버(Soak / Twin-Column Contact / Desoak)가 직선적으로 배치되고, 중앙 하부·후면으로 **Advantest T5503HS2** 다크 슬레이트/크림슨 테스트 헤드와 대구경 동축 엄빌리컬 케이블이 직결됨.
+3. **후면 모듈형 3-챔버 타워 & T5588/T5503HS 테스터 헤드**: 후면 상단에 묵직한 3분할 단열 챔버(Soak / Twin-Column Contact / Exit Chamber)가 직선적으로 배치되고, 중앙 하부·후면으로 **Advantest T5588 / T5503HS / T5833** 다크 슬레이트/크림슨 테스트 헤드와 대구경 동축 엄빌리컬 케이블이 수평 하부 직결됨.
 4. **우측 대형 스윙 암 HMI 콘솔**: 어드반테스트 M6242 공식 특징인 **대형 와이드 HMI 디스플레이**와 물리 키보드/조작 스위치 트레이가 우측 전면 관절 암에 장착됨 `[공식 확인]`.
 
 ### 2.2 Three.js PBR 머티리얼 및 컬러 팔레트 가이드
@@ -97,30 +97,30 @@
                               REAR (-Z = -1.92 m)
              +---------------------------------------------------+
              |    [08] TESTER DOCKING MANIPULATOR & UMBILICAL    | Z = -1.92 .. -0.96
-             |         (Advantest T5503HS / T5503HS2 Head)       |
+             |         (Advantest T5588 / T5503HS / T5833)       |
              +---------------------------------------------------+
                            |    (Direct Hi-Fix Dock)    |
  -X (-1.90m)               v                            v             +X (+1.90m)
  +--------------------+----------------------------------+--------------------+ Z = -0.98
  |                    |                                  |                    |
- | [05] SOAK CHAMBER  |  [06] TEST SITE / CONTACT (512P) | [09] DESOAK /      |
- | (-10~+100°C /      |  + [07] Pusher & Match Plate     | DEFROST CHAMBER    | THERMAL
- |  -40~+125°C)       |    (Upper Y: 1.56..2.06)         | (N2 Dry Purge)     | ZONE
- | [12] Thermal &     |  + [08] T5503HS Test Head BELOW  | [13] Main PLC /    | (Z: -0.92
- | Utility BELOW      |    (Dock Cavity Y: 0.12..0.86)   | Control Rack BELOW |  .. +0.02)
+ | [05] SOAK CHAMBER  |  [06] TEST SITE / CONTACT (512P) | [09] EXIT CHAMBER  |
+ | (-10~+100°C /      |  + [07] Pusher & Match Plate     | (Desoak / Dry Air) | THERMAL
+ |  -55~+125°C LN2)   |    (Upper Y: 1.56..2.06)         |                    | ZONE
+ | [12] Rear LN2 /    |  + [08] T5588/T5503HS Head BELOW | [13] Main PLC /    | (Z: -0.92
+ | Dry Air TH BELOW   |    (Dock Cavity Y: 0.12..0.86)   | Control Rack BELOW |  .. +0.02)
  +---------+----------+----------------+-----------------+----------+---------+ Z = +0.02
            | (Tray In)                 ^                 (Tray Out) |
            v                           |                            v
  +---------+----------+----------------+-----------------+----------+---------+ Z = +0.06
- | [01] INPUT LOADER  |  [03] TEST TRAY SHUTTLE & LOOP   | [11] MULTI-BIN     |
- | 3-Stacker Elevator |  Load Bed (-0.58) / Unload (+0.58)| UNLOADER STACKER   | AMBIENT
- | (C-Tray Adjust)    |  + Lower Empty Tray Return Loop  | (6-Lane Pass/Fail) | ZONE
+ | [01] INPUT STOCKER |  [03] TEST TRAY SHUTTLE & LOOP   | [11] MULTI-BIN     |
+ | ST1-ST4 Belt Lift  |  Window Stage(306) / Stage(406)  | STOCKER ST5-ST9    | AMBIENT
+ | (Under-Deck Arm205)|  + Lower Empty Tray Return Loop  | (9-Bay Modular)    | ZONE
  |                    |                                  |                    | (Z: +0.06
- | [02] LOAD COMPLEX  |  [04] SET PLATE, LATCH OPENER    | [10] UNLOAD SORT   |  .. +0.92)
- | ARM P&P (Upper)    |  & VISION ALIGNMENT BRIDGE       | COMPLEX ARM (Upper)|
+ | [02] LOAD COMPLEX  |  [04] SET PLATE, REPLACE UNIT    | [10] UNLOAD SORT   |  .. +0.92)
+ | ARM P&P (Upper)    |  (N-Pitch) & LATCH OPENER        | COMPLEX ARM (Upper)|
  +--------------------+----------------------------------+--------------------+ Z = +0.98
                         [14] Front Interlock Safety Doors  [13] Large HMI Arm (+X: 1.90..2.38)
-                             FRONT (+Z = +0.98 m)          [13] Signal Tower (Top)
+                             FRONT (+Z = +0.98 m)          [13] 3-Tier G/W/R Tower (Top)
 ```
 
 ### 3.3 정면 입면도 (Front Elevation X-Y View, `-Z` 방향 투시)
@@ -151,7 +151,7 @@
 | 01 | `loader-stocker` | 입력 로더 / C-트레이 스태커 | 로딩·언로딩 | `-1.82 ~ -1.04` | `0.10 ~ 1.06` | `+0.10 ~ +0.90` | `[-0.65, -0.05, +0.45]` | `[-2.55, 1.35, 2.15]` | `[-1.43, 0.58, 0.50]` |
 | 02 | `load-complex-arm` | 로딩 복합 암 픽앤플레이스 | 로딩·언로딩 | `-1.80 ~ -0.34` | `1.16 ~ 1.88` | `+0.12 ~ +0.86` | `[-0.45, +0.55, +0.40]` | `[-2.10, 2.15, 2.25]` | `[-1.07, 1.52, 0.49]` |
 | 03 | `test-tray-shuttle` | 512P 테스트 트레이 및 순환 셔틀 | 트레이·정렬 | `-0.98 ~ +0.98` | `0.62 ~ 1.10` | `+0.06 ~ +0.84` | `[0.00, +0.05, +0.55]` | `[0.00, 1.85, 2.35]` | `[0.00, 0.94, 0.45]` |
-| 04 | `align-vision-unit` | 셋 플레이트·래치 오프너 및 비전 정렬부 | 트레이·정렬 | `-0.30 ~ +0.30` | `1.12 ~ 1.62` | `+0.14 ~ +0.80` | `[0.00, +0.60, +0.35]` | `[0.65, 1.85, 1.95]` | `[0.00, 1.36, 0.47]` |
+| 04 | `align-vision-unit` | 기계식 정렬부 (Set Plate·Replace Unit·Latch) | 트레이·정렬 | `-0.30 ~ +0.30` | `1.12 ~ 1.62` | `+0.14 ~ +0.80` | `[0.00, +0.60, +0.35]` | `[0.65, 1.85, 1.95]` | `[0.00, 1.36, 0.47]` |
 | 05 | `soak-chamber` | 소크 / 프리히트 항온 챔버 | 열·테스트 챔버 | `-1.82 ~ -0.78` | `0.88 ~ 2.02` | `-0.92 ~ +0.02` | `[-0.65, +0.35, -0.35]` | `[-2.75, 2.05, 0.95]` | `[-1.30, 1.45, -0.45]` |
 | 06 | `test-site-contact` | 테스트 사이트 / 컨택 챔버 | 열·테스트 챔버 | `-0.74 ~ +0.74` | `0.90 ~ 1.54` | `-0.92 ~ +0.02` | `[0.00, +0.25, -0.25]` | `[0.00, 1.75, 1.55]` | `[0.00, 1.22, -0.45]` |
 | 07 | `pusher-match-kit` | 푸셔 프레스 및 매치 플레이트 체인지킷 | 열·테스트 챔버 | `-0.66 ~ +0.66` | `1.56 ~ 2.06` | `-0.84 ~ -0.04` | `[0.00, +0.85, -0.25]` | `[1.25, 2.45, 1.15]` | `[0.00, 1.81, -0.44]` |
@@ -172,14 +172,14 @@
 
 ## 4. 내부 주요 서브시스템 상세 구조 (14개 모듈 카탈로그)
 
-### 01. 입력 로더 / 고객 트레이 스태커 및 엘리베이터 (`loader-stocker`)
-- **영문명**: Input Loader / Customer Tray (C-Tray) Stocker & Elevator
-- **출처 구분**: `[공식 확인]` (Stocker, C-Tray Adjust 체인지킷) / `[M62xx/메모리 핸들러 표준 구조]` (3-스태커 엘리베이터 상세)
+### 01. 입력 로더 / 공용 9-스토커 엘리베이터 & Window Set Stage 공급 (`loader-stocker`)
+- **영문명**: Input Loader / 9-Bay Modular Customer Tray Stocker (`ST1`–`ST9`) & Under-Deck Tray Transfer (`205`)
+- **출처 구분**: `[공식 확인]` (`GATT10006` `9 Stockers`·`SH4-913705`·`US7642795B2`·`US6522125B1`·`US8056700B2`) / `[M62xx/메모리 핸들러 표준 구조]`
 - **기계적 구조**:
-  - 좌측 전면 하부에 **3열 JEDEC 고객 트레이 스태커**(Supply-1, Supply-2, Empty C-Tray Return)와 볼스크류 구동 수직 엘리베이터가 배치됨.
-  - Advantest 전용 **`C-Tray Adjust`** 체인지킷 가이드 레일과 핀-1(45° 모따기) 오삽입 방지 센서가 트레이 외곽을 정밀 클램핑.
-  - 상부 이송 셔틀이 최상단 고객 트레이 1매를 피킹 높이(`Y = 1.00 m`)로 이송하고, 빈 트레이는 자동으로 공트레이 스태커로 회수(Non-stop 공급).
-- **핵심 역할**: 미검사 DRAM/메모리 패키지가 적재된 JEDEC 고객 트레이를 무정지 연속 공급하여 42,200 UPH 고속 운전 시 공급 병목(Starvation)을 원천 차단.
+  - 전면 공용 **9개 모듈형 스토커 (`ST1`–`ST9`)** 중 입력·공트레이 할당 베이 (`ST1`–`ST3` 로더, `ST4` 공트레이 버퍼).
+  - **트윈 타이밍 벨트 + 상/하부 치형 풀리 + 트윈 수직 LM 가이드 레일 + 하부 리프트 플레이트(`204`) + 4점 사이드 트레이 유지 클로/폴(Holding Pawls)** 및 광학 스택 센서로 구성 (기존 볼스크류 단독 묘사 교정).
+  - 상부 작업 데크 하부를 횡주행하는 **언더데크 Tray Transfer Arm (`205`, 칩 이탈 방지 커버 플레이트 포함)**이 스토커에서 분리된 고객 트레이 1매를 **전용 Loader Window Set Stage (`306`)**로 이송하고 `C-Tray Adjust` 클램프가 고정함.
+- **핵심 역할**: **로딩 P&P(`load-complex-arm`)는 스토커 내부가 아니라 전용 Window Set Stage (`306`)에서만 픽업**하며, 언더데크 Tray Transfer가 스토커 ↔ Window Set Stage ↔ 공트레이 스토커 간 무중단 공급을 담당.
 - **3D 애니메이션 동작**: 공급 스태커 엘리베이터 상승/하강, 상부 로딩 플레이트로 고객 트레이 슬라이드 인/아웃, 픽업 시 트레이 위 IC 인스턴스 순차 소거.
 
 ### 02. 로딩 복합 암 픽앤플레이스 갠트리 (`load-complex-arm`)
@@ -201,15 +201,14 @@
 - **핵심 역할**: 최대 512개 메모리 IC를 일괄 지지한 채 극저온(-10/-40°C)에서 고온(+100/+125°C) 챔버까지 안정적으로 운반하는 핵심 캐리어.
 - **3D 애니메이션 동작**: Load Bed → Soak 진입 → Test Site 컨택 → Desoak 배출 → Unload Bed → 하단 리턴 버퍼로 이어지는 연속 트레이 인덱싱 순환.
 
-### 04. 셋 플레이트·래치 오프너 및 비전 정렬부 (`align-vision-unit`)
-- **영문명**: Set Plate, Latch Opener & Precision Vision Alignment Unit
-- **출처 구분**: `[공식 확인]` (Set Plate, Latch Opener 공식 체인지킷; M6245 계열 비전 정렬) / `[M62xx/메모리 핸들러 표준 구조]` (중앙 정렬 브리지 배치)
+### 04. 기계식 정렬부 — 셋 플레이트 · Replace Unit (N Pitch) · 래치 오프너 (`align-vision-unit`)
+- **영문명**: Mechanical Alignment Unit (`Set Plate`, `Replace Unit N-Pitch SH4-913993`, `Latch Opener`, `Ionizer`)
+- **출처 구분**: `[공식 확인]` (`Set Plate`, `Latch Opener`, `Replace Unit SH4-913993`, `Ionizer SH4-913885`; `0.3mm` 비전은 후속 **M6245 (2014)** 도입)
 - **기계적 구조**:
-  - **셋 플레이트(Set Plate / Preciser)**: 로딩/언로딩 경계 중앙부에 설치된 정밀 테이퍼 포켓 가이드 플레이트로, 고객 트레이에서 픽업된 패키지의 미세 X/Y/θ 오차를 1차 기계적 프리얼라인먼트.
-  - **래치 오프너(Latch Opener)**: 테스트 트레이가 Load/Unload Bed에 정지할 때 하부 또는 상부 캠 기구가 512개 인서트 래치를 일괄 개방(Open)하여 무충격 안착/취출을 지원.
-  - **광학 비전 검사 브리지**: 상부/측면 산업용 라인스캔·에어리어 카메라와 링 LED 조명이 패키지 핀-1 방향, 기울기(Skew), 누락(Missing) 및 솔더볼 정렬 상태를 실시간 검사.
-- **핵심 역할**: 512P 초고밀도 소켓 컨택 전 패키지 위치 오차를 수십 마이크로미터 이내로 보정하여 컨택 불량 및 핀 손상(Bent/Short) 방지.
-- **3D 애니메이션 동작**: 래치 오프너 상하 클램핑 모션, 비전 링 LED 점등, 레이저/광학 스캔 평면 스위핑 및 `ΔX / ΔY / Δθ` 정렬 보정 시각화.
+  - **표준 M6242/M6242P 로딩부에는 광학 비전 카메라가 미탑재**되며, 테이퍼 포켓 기계식 **셋 플레이트(`Set Plate`)**, 협피치·가변피치 변환용 **`Replace Unit (N Pitch, SH4-913993)`**, 512P 인서트 래치를 일괄 개폐하는 **래치 오프너(`Latch Opener`)**, 및 정전기 제거용 **`Ionizer Kit (SH4-913885)`**로 구성됨.
+  - 광학 정렬 비전 브리지는 후속 **M6245급 (`available` 업그레이드)** 또는 차세대 **AI 3D 볼류메트릭 비전 (`future`)** 옵션으로 분리 적용.
+- **핵심 역할**: 512P 소켓 컨택 전 기계식 Set Plate와 N-Pitch 변환 기구로 패키지 위치·피치 오차를 보정해 고속·고신뢰 안착을 구현.
+- **3D 애니메이션 동작**: `baseline`에서 기계식 Set Plate·Replace Unit 가위 링크·Latch Opener·광섬유 센서만 동작(비전 카메라 숨김), `available`/`future` 업그레이드 시 인라인 비전 브리지 활성화.
 
 ### 05. 소크 / 프리히트 항온 챔버 (`soak-chamber`)
 - **영문명**: Soak / Pre-Heat Thermal Stabilization Chamber
@@ -236,24 +235,24 @@
 - **출처 구분**: `[공식 확인]` (Match Plate 공식 체인지킷, Pusher 컨택 기구) / `[M62xx/메모리 핸들러 표준 구조]` (트윈 컬럼 고하중 서보/공압 프레스)
 - **기계적 구조**:
   - 컨택 챔버 상단에 탑재된 고강성 **트윈-컬럼 수직 프레스 액추에이터**(서보 모터 + 볼스크류/에어실린더 하이브리드)와 4개 고정밀 리니어 가이드 샤프트.
-  - 프레스 하단에 패키지별 전용 체인지킷인 **매치 플레이트(Match Plate)**와 512개 개별 플로팅 **푸셔 블록(Pusher Block)** 어레이가 결합되어, 512개 소켓 전체에 균일한 평탄도(Coplanarity)와 접촉 하중(약 300~500 kgf)을 인가.
+  - 프레스 하단에 패키지별 전용 체인지킷인 **매치 플레이트(Match Plate)**와 512개 개별 플로팅 **푸셔 블록(Pusher Block)** 어레이가 결합되어, 512개 소켓 전체에 균일한 평탄도(Coplanarity)와 접촉 하중(**6~15 kN / 600~1,500 kgf**, LPDDR5X 315B 시 최대 55 kN급)을 인가.
   - 매치 플레이트 가이드 핀이 Hi-Fix 소켓 가이드 부싱에 삽입되어 마이크로미터급 최종 미세 정렬 달성.
 - **핵심 역할**: 테스트 트레이 위 512개 IC를 Hi-Fix 소켓 핀에 수직으로 균일 압착(Plunge/Contact)하여 안정적 전기 접촉을 보장하고, 테스트 완료 후 신속히 상승(Retract).
 - **3D 애니메이션 동작**: 컨택 단계에서 푸셔 어셈블리 및 매치 플레이트 수직 하강 → 압착 유지(테스트 펄스 연동) → 수직 복귀.
 
-### 08. 테스터 도킹 인터페이스 및 T5503HS 테스트 헤드 (`tester-docking`)
-- **영문명**: ATE Tester Docking Interface & Advantest T5503HS Memory Test Head
-- **출처 구분**: `[공식 확인]` (Advantest T5503 / T5503HS / T5503HS2 / T5588 / T5593 호환, Hi-Fix 도킹) / `[M62xx/메모리 핸들러 표준 구조]` (후면 매니퓰레이터 및 하부 도킹 캐비티 배치)
+### 08. 테스터 도킹 인터페이스 및 T5588 / T5503HS 테스트 헤드 (`tester-docking`)
+- **영문명**: Horizontal Bottom-Up ATE Docking Interface & Advantest T5588 / T5503HS / T5833 Memory Test Head
+- **출처 구분**: `[공식 확인]` (`CBP N280220` 수평 하부 직결 도킹 · Advantest `T5588 / T5503HS / T5503 / T5833 / T5593` 호환 · Hi-Fix) / `[M62xx/메모리 핸들러 표준 구조]`
 - **기계적 구조**:
-  - 본체 후면(`Z: -1.92 ~ -0.96 m`)에 직립하는 중하중 **테스트 헤드 매니퓰레이터(Manipulator)**와 본체 중앙 하부 도킹 캐비티(`Y: 0.12 ~ 0.86 m`)로 진입하는 **Advantest T5503HS / T5503HS2 메모리 테스트 헤드**.
+  - 본체 후면(`Z: -1.92 ~ -0.96 m`)의 중하중 **테스트 헤드 매니퓰레이터(Reid-Ashman `PDT2300`급)**와 본체 중앙 하부 도킹 캐비티(`Y: 0.12 ~ 0.86 m`)로 진입하는 **Advantest `T5588 / T5503HS / T5833` 메모리 테스트 헤드**.
   - 다크 슬레이트(`#323946`)와 어드반테스트 크림슨(`#A6192E`) 트림의 테스트 헤드 상단에 **Hi-Fix 도킹 인터페이스 프레임**, 하드 도킹 가이드 핀(Hard Docking Pins), 캠 락(Cam Lock) 클램프가 장착됨.
   - 후면 매니퓰레이터에서 굵은 다발형 고속 동축 엄빌리컬 케이블(Umbilical Cable) 및 수냉 칠러 호스가 연결됨.
-- **핵심 역할**: 고속 메모리 테스터(T5503HS2 등, 최대 9 Gbps급 고속 DDR/LPDDR 지원)의 피코초 단위 신호 무결성을 유지하면서 핸들러 컨택 챔버 하부에 기계적·전기적으로 정밀 결합/분리(Dock/Undock).
+- **핵심 역할**: 고속 메모리 테스터(`T5588 / T5503HS / T5833`)의 피코초 단위 신호 무결성을 유지하면서 핸들러 컨택 챔버 하부에 수평 하부 직결 방식으로 기계적·전기적 정밀 결합/분리(Dock/Undock).
 - **3D 애니메이션 동작**: `simState.docked` 토글에 따라 테스트 헤드 및 도킹 리프트가 상하/전후 부드럽게 도킹·언도킹되며, 도킹 완료 시 록킹 핀 체결 및 테스트 헤드 냉각 팬 회전.
 
-### 09. 디소크 / 디프로스트 복온 챔버 (`desoak-chamber`)
-- **영문명**: Desoak / Defrost Temperature Recovery Chamber
-- **출처 구분**: `[공식 확인]` (테스트 후 온도 복귀·결로 방지 디소크 공정) / `[M62xx/메모리 핸들러 표준 구조]` (후면 우측 다단 엘리베이터 + N2 에어커튼 구조)
+### 09. Exit Chamber / 디소크 복온 챔버 (`desoak-chamber`)
+- **영문명**: Exit Chamber (Desoak / Defrost Temperature Recovery Chamber)
+- **출처 구분**: `[공식 확인]` (`GATT10006` `Exit Chamber` 명칭 · `-55°C` 저온 복온 공정) / `[M62xx/메모리 핸들러 표준 구조]` (후면 우측 다단 엘리베이터 + Dry Air/N2 에어커튼 구조)
 - **기계적 구조**:
   - 후면 우측에 위치하며, 소크 챔버와 대칭 구조의 단열 케이싱 내부에 **8단 수직 복온 엘리베이터**와 상온 복귀용 보조 히터/블로워를 내장.
   - 출구 측에 **Dry N2 / CDA 에어 커튼 매니폴드** 및 이슬점(Dew Point) 감시 센서가 배치되어, 저온(-10/-40°C) 테스트를 마친 IC가 외부 상온 공기와 만날 때 발생하는 **결로(Condensation) 및 성에(Frost)**를 완벽히 차단.
@@ -271,35 +270,31 @@
 - **핵심 역할**: M6242P의 핵심 강점인 42,200 UPH 초고속 분류 성능을 실현하며, 단 1개의 불량 칩도 양품 트레이에 혼입(Mixing)되지 않도록 정밀 선별.
 - **3D 애니메이션 동작**: Unload Bed에서 테스트 완료 IC 흡착 → 피치 축소 → BIN 결과에 따라 우측 6-레인 스태커의 지정 BIN 트레이로 분기 이동 및 배치.
 
-### 11. 다중 BIN 언로더 트레이 스태커 (`unloader-bin-stocker`)
-- **영문명**: Multi-BIN Output Unloader Tray Stocker & Buffer
-- **출처 구분**: `[공식 확인]` (양품/불량 카테고리별 분류·스태커 시스템) / `[M62xx/메모리 핸들러 표준 구조]` (6-레인 다중 BIN 엘리베이터·버퍼)
+### 11. 다중 BIN 언로더 공용 스토커 (`ST5`–`ST9`) & Window Set Stage (`unloader-bin-stocker`)
+- **영문명**: Multi-BIN Output Unloader Modular Stocker (`ST5`–`ST9`) & Unloader Window Set Stage (`406`)
+- **출처 구분**: `[공식 확인]` (`GATT10006` `9 Stockers`·`US7642795B2`) / `[M62xx/메모리 핸들러 표준 구조]`
 - **기계적 구조**:
-  - 우측 전면 하부에 배치된 **6-레인 다중 BIN 고객 트레이 스태커**:
-    - Lane 1~2: **BIN1 양품 (Good / Speed Grade A)** — 녹색 LED
-    - Lane 3: **BIN2 양품 (Good / Speed Grade B)** — 시안/청색 LED
-    - Lane 4: **BIN3 재검사 (Auto-Retest / Contact Fail)** — 황색 LED
-    - Lane 5~6: **BIN4~6 불량 (Electrical Fail / Reject)** — 적색 LED
-  - 만재(Full) 트레이 자동 하강 및 대기 공트레이 자동 교체 버퍼 기구를 구비해 장비 정지 없이 작업자/OHT가 완료 트레이를 반출 가능.
+  - 전면 공용 **9-스토커(`ST1`–`ST9`)** 중 언로더 할당 베이(`ST5`–`ST9`, 타이밍벨트 + LM가이드 + 4점 사이드 클로)와 상부 **전용 Unloader Window Set Stage (`406`)**로 구성.
+  - 소프트웨어 베이 역할 배분으로 `PASS(양품)`, `RETEST(재검)`, `FAIL(불량)`을 유연하게 할당하며, **언로딩 복합 암(`UL-1`/`UL-2`)이 Window Set Stage (`406`) 위에 분류 적재**한 만적 트레이를 언더데크 **Tray Transfer (`205`)**가 해당 BIN 스토커로 이송·하향 적재.
 - **핵심 역할**: 테스트 등급별 최종 선별된 메모리 패키지를 JEDEC 고객 트레이에 안전하게 적재·버퍼링하여 후공정(마킹/테이프앤릴/출하)으로 인계.
 - **3D 애니메이션 동작**: BIN1/BIN2/BIN3/FAIL 트레이 위 색상별 IC 인스턴스 순차 누적, 트레이 만재 시 엘리베이터 스텝 하강, 각 레인 전면 BIN LED 점등.
 
-### 12. 열교환·LN2/칠러·공압·진공 유틸리티 유닛 (`thermal-utility-unit`)
-- **영문명**: Thermal Heat Exchanger, LN2/Chiller, Pneumatic & Vacuum Utility Unit
-- **출처 구분**: `[M62xx/메모리 핸들러 표준 구조]` (Advantest M62xx/M48xx 계열 하부 유틸리티 및 열원 모듈 구조)
+### 12. 열교환·후면 `LN2 Inlet`·`Dry Air TH Unit` 유틸리티 유닛 (`thermal-utility-unit`)
+- **영문명**: Thermal Utility Unit (Rear `LN2 Inlet`, `Dry Air TH Unit`, Pneumatic & Vacuum)
+- **출처 구분**: `[공식 확인]` (`GATT10006` 실물 매니페스트: 후면 `LN2 Inlet`, `LN2 Valve`, `Dry Air TH Unit`, `Air Flow Meter`) / `[M62xx/메모리 핸들러 표준 구조]`
 - **기계적 구조**:
   - 소크 챔버 직하부(`X: -1.82 ~ -0.82, Y: 0.10 ~ 0.84, Z: -0.92 ~ +0.02`)에 집약된 통합 유틸리티 캐비닛.
   - 핀-튜브 열교환기 모듈, 칠러/냉매 및 **LN2 극저온 공급 매니폴드**(저온 운전 시 배관 미세 서리/결빙 시각 효과), **CDA 공압 FRL**(필터·레귤레이터·압력계), **Dry N2 유량계(Flowmeter)**, 다채널 진공 이젝터 매니폴드 포함.
 - **핵심 역할**: 챔버 열원(가열/냉각), 결로 방지용 건조 질소, 푸셔 및 액추에이터 공압, 복합 암 픽커용 안정 진공압을 통합 공급·감시.
 - **3D 애니메이션 동작**: 저온(`< 0°C`) 시 LN2 배관 아이스블루/서리 효과 활성화, 압력계/유량계 상태 표시, 냉각 팬 회전.
 
-### 13. 메인 제어·대형 HMI 모니터·EMO 및 시그널 타워 (`control-hmi-safety`)
-- **영문명**: Main Control Rack, Large HMI Console, EMO & 4-Tier Signal Tower
-- **출처 구분**: `[공식 확인]` (대형 디스플레이 조작성, 테스트 시간·온도·스위치 시각화) / `[M62xx/메모리 핸들러 표준 구조]` (PLC 랙, 스윙 암, 4단 시그널 타워, EMO)
+### 13. 메인 제어·대형 HMI 모니터·EMO 및 3단 시그널 타워 (`control-hmi-safety`)
+- **영문명**: Main Control Rack, Large HMI Console, EMO & 3-Tier Signal Tower (Green / White / Red)
+- **출처 구분**: `[공식 확인]` (대형 디스플레이, `GATT10006` **3단 Green / White / Red 시그널 타워**) / `[M62xx/메모리 핸들러 표준 구조]` (PLC 랙, 스윙 암, EMO)
 - **기계적 구조**:
   - **메인 제어반(후면 우측 하부)**: 산업용 PC(IPC), 다축 서보 모션 드라이버 랙, PLC I/O, PID 온도 컨트롤러, SECS/GEM 호스트 통신 보드 및 메인 차단기.
   - **대형 21" 스윙 암 HMI 콘솔(우측 전면 외측)**: 어드반테스트 특유의 대형 와이드 스크린(실시간 캔버스 텍스처로 `ADVANTEST M6242P`, 온도, UPH, BIN 수율, 공정 단계 표시), 하단 슬라이드 키보드, Start/Stop/Reset 물리 버튼 및 **적색 버섯형 EMO(비상정지)** 스위치.
-  - **4단 시그널 타워(우측 최상단 `Y = 2.15 ~ 2.62 m`)**: 적(Alarm/EMO) · 황(Idle/Thermal Ramp) · 녹(Auto Run) · 청(Operator Call/Tray Exchange) LED 경광등.
+  - **3단 시그널 타워(우측 최상단 `Y = 2.15 ~ 2.62 m`)**: **`Green (Auto Run)` · `White (Idle / Operator Call)` · `Red (Alarm / EMO)`** 3단 LED 경광등 (`GATT10006` 실물 확인).
 - **핵심 역할**: 42,200 UPH 고속 모션 동기화, ATE 테스터(GPIB/LAN/TTL) 핸드셰이킹, 챔버 PID 열제어 및 작업자 안전 인터록 총괄.
 - **3D 애니메이션 동작**: HMI 스크린 실시간 텔레메트리 갱신, 설비 상태(`playing`, `emoStop`, `temperature`, `autoTeaching`)에 연동된 시그널 타워 점등 및 EMO 시 적색 점멸.
 
@@ -322,13 +317,13 @@ Advantest M6242P는 **파이프라인 병렬 처리(Pipelined Parallel Execution
 |---|---|---|---|---|
 | **Stage 1** | `0.00 ~ 0.11` | **고객 트레이 공급** (Customer Tray Loading) | `loader-stocker` | 좌측 로더 스태커 엘리베이터가 미검사 DRAM 패키지가 담긴 JEDEC 고객 트레이를 상단 피킹 스테이지로 이송하고, `C-Tray Adjust` 가이드가 트레이 위치를 정밀 클램핑합니다. |
 | **Stage 2** | `0.11 ~ 0.22` | **로딩 복합 암 이적재** (Load Complex Arm P&P) | `load-complex-arm` | 좌측 듀얼 복합 암 16-노즐 진공 헤드가 고객 트레이에서 IC를 동시 흡착한 뒤, 이동 중 가변 피치 기구로 노즐 간격을 확장하여 중앙 정렬부 및 512P 테스트 트레이 Load Bed로 초고속 이적재합니다. |
-| **Stage 3** | `0.22 ~ 0.33` | **프리얼라인·래치 체결 및 비전 검사** (Alignment, Latch & Vision) | `align-vision-unit` | `Set Plate`에서 패키지 위치를 1차 보정하고 `Latch Opener`가 512개 테스트 트레이 인서트 래치를 개방·체결합니다. 상부 비전 카메라가 핀-1 방향·기울기(`ΔX/ΔY/Δθ`)·누락 여부를 실시간 검증합니다. |
-| **Stage 4** | `0.33 ~ 0.45` | **소크 챔버 열평형** (Thermal Soak Conditioning) | `soak-chamber` | 512개 IC가 체결된 테스트 트레이가 단열 셔터를 통해 좌측 후면 소크 챔버로 진입합니다. 8단 수직 랙을 통과하며 히터·LN2/칠러 강제 대류에 의해 목표 온도(`-10~+100°C` / 확장 `-40~+125°C`, **±1.5°C**)로 균일 안정화됩니다. |
-| **Stage 5** | `0.45 ~ 0.56` | **테스트 사이트 이송 및 테스터 도킹** (Site Indexing & Hi-Fix Docking) | `test-site-contact` / `tester-docking` | 열평형이 완료된 테스트 트레이가 중앙 컨택 챔버로 인덱싱되어 하부에 도킹된 **Advantest T5503HS 테스트 헤드** 및 **Hi-Fix 512P 소켓 어레이** 정중앙에 정밀 정렬됩니다. |
-| **Stage 6** | `0.56 ~ 0.69` | **푸셔 압착 및 512P 동시 테스트** (Pusher Contact & 512P Test) | `pusher-match-kit` / `test-site-contact` | 상부 트윈-컬럼 푸셔 프레스와 `Match Plate`가 수직 하강하여 512개 IC를 Hi-Fix 소켓에 균일 압착(300~500 kgf)합니다. T5503HS 테스터가 고속 메모리 패턴·전압 마진·리프레시 테스트를 동시 수행하고 사이트별 BIN 결과를 핸들러에 전송합니다. |
-| **Stage 7** | `0.69 ~ 0.79` | **디소크 복온 및 결로 방지** (Desoak & N2 Dry Purge) | `desoak-chamber` | 푸셔 상승 후 테스트 트레이가 우측 후면 디소크 챔버로 이동합니다. 8단 엘리베이터에서 상온 안전 영역으로 온도를 복귀시키며, 출구 **Dry N2 에어 커튼**이 저온 결로 및 성에 형성을 원천 차단합니다. |
-| **Stage 8** | `0.79 ~ 0.90` | **언로딩 복합 암 고속 BIN 분류** (Unload Complex Arm Sorting) | `unload-complex-arm` | 테스트 트레이가 전면 Unload Bed에 도착해 래치가 열리면, 우측 소팅 복합 암이 테스터의 BIN 맵(Pass-A, Pass-B, Retest, Fail)에 따라 동일 등급 IC만 고속 흡착·피치 축소하여 지정 BIN 트레이로 정확히 분배합니다. |
-| **Stage 9** | `0.90 ~ 1.00` | **다중 BIN 트레이 반출 및 공트레이 순환** (Multi-BIN Output & Tray Return) | `unloader-bin-stocker` / `test-tray-shuttle` | 분류 완료된 JEDEC 트레이는 6-레인 언로더 스태커로 적재·반출되며, 비워진 512P 테스트 트레이는 하단 리턴 버퍼 셔틀을 거쳐 다시 좌측 Load Bed로 복귀해 연속 사이클을 완성합니다. |
+| **Stage 3** | `0.22 ~ 0.33` | **기계식 정렬·피치 변환 및 래치 체결** (Set Plate, N-Pitch & Latch) | `align-vision-unit` | `Set Plate`에서 패키지 위치를 1차 기계 보정하고 `Replace Unit (N Pitch)`로 피치를 변환하며 `Latch Opener`가 512개 인서트 래치를 개방·체결합니다 *(표준 M6242 로딩부 비전 없음; M6245급 업그레이드 시 인라인 비전 추가)*. |
+| **Stage 4** | `0.33 ~ 0.45` | **소크 챔버 열평형** (Thermal Soak Conditioning) | `soak-chamber` | 512개 IC가 체결된 테스트 트레이가 단열 셔터를 통해 좌측 후면 소크 챔버로 진입합니다. 다단 수직 랙을 통과하며 히터·후면 `LN2 Inlet` 강제 대류에 의해 목표 온도(`-10~+100°C` / `-55~+125°C` 옵션, **±1.5°C**)로 균일 안정화됩니다. |
+| **Stage 5** | `0.45 ~ 0.56` | **테스트 사이트 이송 및 수평 하부 도킹** (Site Indexing & Hi-Fix Docking) | `test-site-contact` / `tester-docking` | 열평형이 완료된 테스트 트레이가 중앙 컨택 챔버로 인덱싱되어 하부에 수평 직결 도킹된 **Advantest `T5588 / T5503HS / T5833` 테스트 헤드** 및 **Hi-Fix 512P 소켓 어레이** 정중앙에 정밀 정렬됩니다. |
+| **Stage 6** | `0.56 ~ 0.69` | **푸셔 압착 및 512P 동시 테스트** (Pusher Contact & 512P Test) | `pusher-match-kit` / `test-site-contact` | 상부 트윈-컬럼 푸셔 프레스와 `Match Plate`가 수직 하강(`-Y`)하여 512개 IC를 Hi-Fix 소켓에 균일 압착(`6~15 kN`, LPDDR5X 최대 `55 kN`)합니다. ATE 테스터가 고속 메모리 패턴·전압 마진·리프레시 테스트를 동시 수행하고 BIN 결과를 전송합니다. |
+| **Stage 7** | `0.69 ~ 0.79` | **Exit Chamber 복온 및 결로 방지** (Exit Chamber & Dry Air Purge) | `desoak-chamber` | 푸셔 상승 후 테스트 트레이가 우측 후면 **Exit Chamber (디소크)**로 이동합니다. 상온 안전 영역으로 온도를 복귀시키며 `Dry Air TH Unit` 에어 커튼이 저온 결로 및 성에 형성을 원천 차단합니다. |
+| **Stage 8** | `0.79 ~ 0.90` | **언로딩 복합 암 고속 BIN 분류** (Unload Complex Arm Sorting) | `unload-complex-arm` | 테스트 트레이가 전면 Unload Bed에 도착해 래치가 열리면, 우측 소팅 복합 암(`UL-1`/`UL-2`)이 BIN 맵에 따라 **Unloader Window Set Stage (`406`)** 위 지정 BIN 트레이로 고속 분배합니다. |
+| **Stage 9** | `0.90 ~ 1.00` | **다중 BIN 트레이 반출 및 공트레이 순환** (Multi-BIN Output & Tray Return) | `unloader-bin-stocker` / `test-tray-shuttle` | 분류 완료된 JEDEC 트레이는 언더데크 Tray Transfer(`205`)를 거쳐 9-스토커(`ST1`–`ST9`) 지정 BIN 베이에 적재·반출되며, 빈 512P 테스트 트레이는 하단 리턴 루프로 복귀합니다. |
 
 ---
 
@@ -343,7 +338,7 @@ Advantest M6242P는 **파이프라인 병렬 처리(Pipelined Parallel Execution
   - 기준 속도(`1.0x`) 시 **42,200 UPH** (`512P` 기준 사이클당 512 DUT 처리).
   - 표준 양산 시뮬레이션 수율 분포 예시: `BIN1 Pass-A (~91.5%)`, `BIN2 Pass-B (~3.5%)`, `BIN3 Retest (~2.0%)`, `FAIL (~3.0%)`.
 - **테스터 도킹 (`docked`, `testerType`)**:
-  - 기본 테스터: **Advantest T5503HS2** (다크 슬레이트 + 크림슨 액센트).
+  - 기본 테스터: **Advantest `T5588 / T5503HS`** (수평 하부 직결 도킹, 다크 슬레이트 + 크림슨 액센트).
   - `docked === false` 시 T5503HS 테스트 헤드가 하부/후면으로 분리(Undock)되고, Stage 6 푸셔 압착이 인터록 대기 상태로 자동 정지하며 시그널 타워 황색 점등.
 - **비전/정렬 데모 (`autoTeaching`)**:
   - 활성화 시 중앙 `align-vision-unit`의 링 LED 및 레이저 정렬 스캔 평면이 점등되며 `Set Plate` 위 IC의 `ΔX / ΔY / Δθ` 보정 애니메이션 수행.
@@ -360,9 +355,9 @@ Advantest M6242P는 **파이프라인 병렬 처리(Pipelined Parallel Execution
 2. **Advantest Official — Change Kits for M6242 / M6243**
    - https://www.advantest.com/ (Test Handler Change Kit 섹션)
    - 확인 내용 `[공식 확인]`: M6242/M6243 공식 체인지킷 구성품 (`C-Tray Adjust`, `Match Plates`, `Stockers`, `Set Plates`, `Latch Openers`).
-3. **Advantest Official — Memory Test Systems (T5503 / T5503HS2 / T5588 / T5593) & Hi-Fix Interface**
+3. **Advantest Official — Memory Test Systems (`T5588 / T5503HS / T5833 / T5593`) & Hi-Fix Interface**
    - https://www.advantest.com/products/ic-test-systems/
-   - 확인 내용 `[공식 확인]`: T5503HS2(최대 9 Gbps 고속 DRAM 테스트), Hi-Fix 마더보드 인터페이스 및 M6242/M6243 테스트 셀 연동.
+   - 확인 내용 `[공식 확인]`: `T5588 / T5503HS / T5833` 고속 DRAM 테스트, `CBP N280220` 수평 하부 도킹, Hi-Fix 마더보드 인터페이스 및 M6242/M6243 테스트 셀 연동 (`GAT Asset GATT10006` 9-Stocker·3-Tier G/W/R Tower·Rear LN2 Inlet 매니페스트 포함).
 4. **EE Times / SemiRai / Lync Semi / Moov Equipment Technical Listings (M6242 / M6243)**
    - EE Times (May 2008 M6242 DRAM handler release coverage), Lync Semi & Moov M6242/M6243 spec summaries
    - 확인 내용 `[공식 확인]`: 2008년 5월 발표, 최대 512 DUT 동시 테스트, BGA/CSP/TSOP1 지원, -10°C~+100°C(±1.5°C) / 확장 -40°C~+125°C 온도 제어.

@@ -2875,7 +2875,7 @@ export class SubsystemDetailModal {
       el.className = 'sdm-callout-pin';
       el.textContent = c.label;
       this._calloutsLayer.appendChild(el);
-      this._calloutNodes.push({ el, pos: c.pos });
+      this._calloutNodes.push({ el, pos: c.pos, callout: c });
     }
     this._calloutsLayer.style.display = this._showCallouts ? '' : 'none';
   }
@@ -2887,6 +2887,9 @@ export class SubsystemDetailModal {
     if (w < 10 || h < 10) return;
 
     for (const item of this._calloutNodes) {
+      if (item.callout && item.el.textContent !== item.callout.label) {
+        item.el.textContent = item.callout.label;
+      }
       this._tmpVec3.copy(item.pos);
       this._tmpVec3.project(this._camera);
 

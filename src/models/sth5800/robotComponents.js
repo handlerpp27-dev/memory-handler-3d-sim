@@ -308,6 +308,7 @@ export function buildArticulatedDragChain({
  */
 export function buildHeadMountedVisionPod({
   side = 1,
+  isOutput = false,
   sharedMaterials,
   disposables,
   name = 'head-vision-pod',
@@ -394,21 +395,36 @@ export function buildHeadMountedVisionPod({
   activeOptics.add(laserDot);
   pod.add(activeOptics);
 
-  // Blank cover plate shown only when `vision_autoteach === 'removed'`
+  // Blank cover plate shown only when `vision_autoteach === 'removed'` (on input side)
   const blankCover = helpers.makeBox(0.022, 0.044, 0.044, sharedMaterials.darkMatte);
   blankCover.position.set(-side * 0.018, 0, -0.012);
   blankCover.visible = false;
   pod.add(blankCover);
 
+  if (isOutput) {
+    pod.visible = false;
+  }
+
   function update(dt, { active, autoTeaching, emo, worldHeadY, targetDeckY = 1.155, visionTier = 'baseline' }) {
     const isRemoved = visionTier === 'removed';
-    activeOptics.visible = !isRemoved;
-    blankCover.visible = isRemoved;
-    if (isRemoved) return;
-
     const isBaseline = visionTier === 'baseline';
     const isFuture = visionTier === 'future';
     const isAvail = visionTier === 'available';
+
+    // OEM Unloader (`output-picker`) has NO vision camera in `baseline` normal production (or `removed`):
+    // completely hide the entire pod unless `simState.autoTeaching === true` (COK setup) or upgraded (`available`/`future`).
+    if (isOutput) {
+      const showOutputPod = !isRemoved && (isAvail || isFuture || autoTeaching);
+      pod.visible = showOutputPod;
+      if (!showOutputPod) return;
+      activeOptics.visible = true;
+      blankCover.visible = false;
+    } else {
+      pod.visible = true;
+      activeOptics.visible = !isRemoved;
+      blankCover.visible = isRemoved;
+      if (isRemoved) return;
+    }
 
     const heightSpan = Math.max(0.08, worldHeadY - 0.045 - targetDeckY);
     laserBeam.scale.y = heightSpan / 0.42;
@@ -722,6 +738,7 @@ export function buildMultiPicker32Head({
 
   const visionPod = buildHeadMountedVisionPod({
     side: isOutput ? -1 : 1,
+    isOutput,
     sharedMaterials,
     disposables,
     name: `${prefix}-vision-pod`,

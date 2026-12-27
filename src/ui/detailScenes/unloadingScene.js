@@ -26,9 +26,11 @@ import {
  *  - gantry_drive: belt-stepper vs OEM vs emerald linear motor vs violet-cyan 6-DOF MagLev hovering 3BIN auto-routing shuttle!
  *  - nozzle_z_pitch: chunky grey pneumatic sleeves vs OEM vs emerald VCM coils vs violet µN piezo nozzles!
  *  - vacuum_valve_sensor: single grey shared switch vs OEM SMC bank vs emerald MEMS bar vs glowing 0.4ms nozzle-tip piezo collars!
+ *  - vision_autoteach: OEM baseline & removed have NO inline vision (UL Buffer Shuttle + compact optical fiber/vacuum check bracket only);
+ *      available reveals emerald 200fps CoaXPress OTF inspection window; future reveals violet-cyan AI 3D defect verification scan!
  *  - traceability_rfid_2d: hidden tags vs emerald FRAM RFID wave arches vs violet-cyan laser digital-twin tracking beams!
  */
-export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
+export function createUnloadingScene({ machineId = 'm6242p', tiers: initialTiers = {} } = {}) {
   const isM62 = machineId === 'm6242p';
   const mats = createDetailMaterials(machineId);
 
@@ -188,10 +190,81 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
   }
   root.add(wrapExplodable(srcTrayGroup, 0.35, 0.14, 0.15));
 
-  // === 2. CENTER-RIGHT (X = +0.56): Unloader Buffer Shuttle + Bottom-Up Presence Vision Window ===
+  // === 2. CENTER-RIGHT (X = +0.56): Authentic OEM Unloader Buffer Shuttle + Compact Optical Fiber/Vacuum-Check Bracket ===
+  // (Bottom-up inline inspection vision optics are COMPLETELY HIDDEN in OEM baseline/removed and revealed ONLY on upgrade!)
   const bufVisX = 0.56;
   const bufVisGroup = new THREE.Group();
 
+  // Authentic OEM Unloader Buffer Shuttle (UL Buffer)
+  const bufRail = buildLinearRail({ length: 0.62, width: 0.06, height: 0.04, mats });
+  bufRail.position.set(bufVisX, 0.16, 0.42);
+  const bufShuttle = makeRoundedBox(0.54, 0.085, 0.58, 0.012, 2, mats.brightAlum);
+  bufShuttle.position.set(bufVisX, 0.255, 0.42);
+  const bufPad = makeBox(0.44, 0.022, 0.46, mats.peekInsert);
+  bufPad.position.set(bufVisX, 0.305, 0.42);
+  const bufLed = makeBox(0.14, 0.018, 0.025, mats.ledGreen);
+  bufLed.position.set(bufVisX, 0.265, 0.715);
+  bufVisGroup.add(bufRail, bufShuttle, bufPad, bufLed);
+
+  // Authentic OEM Compact Optical Fiber / Vacuum-Check Sensor Bracket (NO vision camera, NO glowing blue FOV cone!)
+  const fiberSensorGroup = new THREE.Group();
+  const fBase = makeRoundedBox(0.52, 0.12, 0.42, 0.012, 2, mats.chassisDark);
+  fBase.position.set(bufVisX, 0.2, -0.26);
+  const fBracketL = makeRoundedBox(0.045, 0.24, 0.06, 0.006, 2, mats.stainless);
+  fBracketL.position.set(bufVisX - 0.18, 0.36, -0.26);
+  const fBracketR = fBracketL.clone();
+  fBracketR.position.x = bufVisX + 0.18;
+  const fCrossBar = makeRoundedBox(0.42, 0.036, 0.048, 0.006, 2, mats.chassisMid);
+  fCrossBar.position.set(bufVisX, 0.44, -0.26);
+  // Compact twin optical fiber amplifier + vacuum-check manifold block
+  const fAmpBody = makeRoundedBox(0.16, 0.09, 0.18, 0.008, 2, mats.darkMatte);
+  fAmpBody.position.set(bufVisX, 0.305, -0.26);
+  const fHeadL = makeCyl(0.014, 0.014, 0.065, 10, mats.brass);
+  fHeadL.position.set(bufVisX - 0.14, 0.47, -0.26);
+  const fHeadR = makeCyl(0.014, 0.014, 0.065, 10, mats.brass);
+  fHeadR.position.set(bufVisX + 0.14, 0.47, -0.26);
+  const fCheckLedMat = mats.ledGreen.clone();
+  fCheckLedMat.emissiveIntensity = 0.65;
+  const fCheckLed = makeBox(0.08, 0.018, 0.022, fCheckLedMat);
+  fCheckLed.position.set(bufVisX, 0.32, -0.165);
+  const fFiberTube = makeTube(
+    [
+      [bufVisX - 0.14, 0.44, -0.26],
+      [bufVisX - 0.08, 0.36, -0.29],
+      [bufVisX - 0.03, 0.31, -0.27],
+    ],
+    0.007,
+    mats.rubberBlack,
+    10,
+    6
+  );
+  const fFiberTubeR = makeTube(
+    [
+      [bufVisX + 0.14, 0.44, -0.26],
+      [bufVisX + 0.08, 0.36, -0.29],
+      [bufVisX + 0.03, 0.31, -0.27],
+    ],
+    0.007,
+    mats.rubberBlack,
+    10,
+    6
+  );
+  fiberSensorGroup.add(
+    fBase,
+    fBracketL,
+    fBracketR,
+    fCrossBar,
+    fAmpBody,
+    fHeadL,
+    fHeadR,
+    fCheckLed,
+    fFiberTube,
+    fFiberTubeR
+  );
+  bufVisGroup.add(fiberSensorGroup);
+
+  // [UPGRADE ONLY: vision_autoteach = 'available' | 'future'] Bottom-Up Inline Inspection Vision Optics
+  const visOpticsGroup = new THREE.Group();
   const visBox = makeRoundedBox(0.62, 0.34, 0.72, 0.016, 2, mats.chassisDark);
   visBox.position.set(bufVisX, 0.31, -0.26);
   const visLens = makeCyl(0.11, 0.13, 0.16, 18, mats.stainless);
@@ -203,25 +276,44 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
   const visGlass = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.018, 0.6), mats.glassClear);
   visGlass.position.set(bufVisX, 0.54, -0.26);
   const visConeMat = new THREE.MeshBasicMaterial({
-    color: 0x38bdf8,
+    color: 0x34d399,
     transparent: true,
-    opacity: 0.12,
+    opacity: 0.14,
     side: THREE.DoubleSide,
     depthWrite: false,
   });
   const visCone = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.16, 0.62, 20, 1, true), visConeMat);
   visCone.position.set(bufVisX, 0.85, -0.26);
-  bufVisGroup.add(visBox, visLens, visRing, visGlass, visCone);
 
-  const bufRail = buildLinearRail({ length: 0.58, width: 0.06, height: 0.04, mats });
-  bufRail.position.set(bufVisX, 0.16, 0.46);
-  const bufShuttle = makeRoundedBox(0.52, 0.08, 0.56, 0.012, 2, mats.brightAlum);
-  bufShuttle.position.set(bufVisX, 0.25, 0.46);
-  const bufPad = makeBox(0.42, 0.02, 0.44, mats.peekInsert);
-  bufPad.position.set(bufVisX, 0.3, 0.46);
-  const bufLed = makeBox(0.14, 0.018, 0.025, mats.ledGreen);
-  bufLed.position.set(bufVisX, 0.26, 0.745);
-  bufVisGroup.add(bufRail, bufShuttle, bufPad, bufLed);
+  // [AVAILABLE: vision_autoteach] Emerald 200fps CoaXPress OTF Trim Frame & High-Speed Strobe Bars
+  const visAvailExtras = new THREE.Group();
+  const avTrimF = makeBox(0.6, 0.03, 0.036, mats.availEmerald);
+  avTrimF.position.set(bufVisX, 0.505, 0.08);
+  const avTrimB = avTrimF.clone();
+  avTrimB.position.z = -0.6;
+  const avStrobeL = makeBox(0.032, 0.028, 0.56, mats.availGlow);
+  avStrobeL.position.set(bufVisX - 0.27, 0.555, -0.26);
+  const avStrobeR = avStrobeL.clone();
+  avStrobeR.position.x = bufVisX + 0.27;
+  visAvailExtras.add(avTrimF, avTrimB, avStrobeL, avStrobeR);
+  visAvailExtras.visible = false;
+
+  // [FUTURE: vision_autoteach] Violet-Cyan AI 3D Defect Verification Arch & Structured-Light Scan Plane
+  const visFutureExtras = new THREE.Group();
+  const ftFrame = makeRoundedBox(0.66, 0.04, 0.76, 0.01, 2, mats.futureViolet);
+  ftFrame.position.set(bufVisX, 0.505, -0.26);
+  const ftHoloRing = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.014, 10, 32), mats.futureCyan);
+  ftHoloRing.rotation.x = Math.PI / 2;
+  ftHoloRing.position.set(bufVisX, 0.66, -0.26);
+  const ftScanPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.64), mats.futureHoloViolet);
+  ftScanPlane.rotation.x = -Math.PI / 2;
+  ftScanPlane.position.set(bufVisX, 0.82, -0.26);
+  visFutureExtras.add(ftFrame, ftHoloRing, ftScanPlane);
+  visFutureExtras.visible = false;
+
+  visOpticsGroup.add(visBox, visLens, visRing, visGlass, visCone, visAvailExtras, visFutureExtras);
+  visOpticsGroup.visible = false; // Completely hidden in OEM baseline & removed!
+  bufVisGroup.add(visOpticsGroup);
 
   root.add(wrapExplodable(bufVisGroup, 0.08, -0.18, 0.32));
 
@@ -550,10 +642,23 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
   gantryGroup.add(sortCarriage);
   root.add(wrapExplodable(gantryGroup, 0, 0.56, -0.22));
 
+  const initVisionTier = initialTiers.vision_autoteach || 'baseline';
+  const resolveBufCalloutLabel = (tier) =>
+    tier === 'future'
+      ? 'UL 버퍼 · AI 3D 비전'
+      : tier === 'available'
+      ? 'UL 버퍼 · CoaXPress 비전'
+      : 'UL 버퍼 셔틀 (표준 비전 없음)';
+
+  const bufCallout = {
+    label: resolveBufCalloutLabel(initVisionTier),
+    pos: new THREE.Vector3(bufVisX, 1.24, -0.1),
+  };
+
   const callouts = [
-    { label: 'DESOAK 출구 (N2 에어커튼)', pos: new THREE.Vector3(srcX, 1.88, portalZ + 0.1) },
-    { label: '디소크 테스트 트레이', pos: new THREE.Vector3(srcX, 0.86, 0.72) },
-    { label: '버퍼 · 하부 비전', pos: new THREE.Vector3(bufVisX, 1.24, -0.1) },
+    { label: isM62 ? 'Exit Chamber 출구 (N2 에어커튼)' : 'DESOAK 출구 (N2 에어커튼)', pos: new THREE.Vector3(srcX, 1.88, portalZ + 0.1) },
+    { label: isM62 ? 'Exit 출고 테스트 트레이' : '디소크 테스트 트레이', pos: new THREE.Vector3(srcX, 0.86, 0.72) },
+    bufCallout,
     { label: isM62 ? '6-노즐 선택 진공 복합 암 · SMC 밸브' : '6-노즐 선택 진공 소터 · SMC 밸브', pos: new THREE.Vector3(0.45, 2.74, 0.05) },
     { label: 'BIN1 PASS (3개 드롭)', pos: new THREE.Vector3(BIN_META[0].bayX, 0.96, 0.68) },
     { label: 'BIN2 RETEST (2개)', pos: new THREE.Vector3(BIN_META[1].bayX, 1.18, 0.68) },
@@ -574,6 +679,7 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
       const gantryTier = tiers.gantry_drive || 'baseline';
       const nozzleTier = tiers.nozzle_z_pitch || 'baseline';
       const vacTier = tiers.vacuum_valve_sensor || 'baseline';
+      const visionTier = tiers.vision_autoteach || 'baseline';
       const rfidTier = tiers.traceability_rfid_2d || 'baseline';
 
       const isMagLev = gantryTier === 'future';
@@ -587,6 +693,20 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
       smcBank.group.visible = vacTier === 'baseline' || vacTier === 'available';
       vacRemovedSwitch.visible = vacTier === 'removed';
       vacAvailBar.visible = vacTier === 'available';
+
+      // Vision tiers — Authentic OEM Baseline Fidelity!
+      // Standard M6242 & STH-5800 unloading units have NO inline vision camera; only UL Buffer + optical fiber/vacuum-check sensor!
+      // Bottom-up inline inspection vision optics appear ONLY on 'available' (200fps CoaXPress OTF) or 'future' (AI 3D verification)!
+      const visionUpgraded = visionTier === 'available' || visionTier === 'future';
+      visOpticsGroup.visible = visionUpgraded;
+      fiberSensorGroup.visible = !visionUpgraded;
+      visAvailExtras.visible = visionTier === 'available';
+      visFutureExtras.visible = visionTier === 'future';
+
+      const nextBufLabel = resolveBufCalloutLabel(visionTier);
+      if (bufCallout.label !== nextBufLabel) {
+        bufCallout.label = nextBufLabel;
+      }
 
       for (const a of rfidAvailArches) a.visible = rfidTier === 'available';
       for (const r of rfidFutureReticles) {
@@ -609,7 +729,7 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
 
       let curX = srcX;
       let latchOpen = 0;
-      let visionFlash = false;
+      let overCheckZone = false;
       const plungerDrops = [0, 0, 0];
       const binReleased = [false, false, false];
       let pickedFromSource = false;
@@ -629,18 +749,24 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
         stepIndex = localPhase < 0.09 ? 0 : 1;
         statusLabel =
           localPhase < 0.09
-            ? '1. 우측 DESOAK 출구 래치 개방 · 6-노즐 동시 접근'
+            ? isM62
+              ? '1. 우측 Exit Chamber 출구 래치 개방 · 6-노즐 동시 접근'
+              : '1. 우측 DESOAK 출구 래치 개방 · 6-노즐 동시 접근'
             : '2. 혼합 BIN 6개 패키지 동시 진공 흡착 (PASS 3 · RT 2 · FAIL 1)';
       } else if (localPhase < 0.32) {
         const move = smoothstep(0.18, 0.32, localPhase);
         curX = THREE.MathUtils.lerp(srcX, BIN_META[0].bayX, move);
         pickedFromSource = true;
-        visionFlash = curX > 0.15 && curX < 1.02;
+        overCheckZone = curX > 0.15 && curX < 1.02;
         stepIndex = 1;
         statusLabel = isMagLev
           ? '2. 6-DOF 자기부상 호버 3BIN 자동 경로 라우팅'
-          : visionFlash
-          ? '2. 하부 존재 비전 스캔 통과 · BIN별 노즐 매핑 확인'
+          : overCheckZone
+          ? visionTier === 'future'
+            ? '2. AI 3D 인라인 결함 검증 스캔 · BIN별 노즐 매핑 확인'
+            : visionTier === 'available'
+            ? '2. 200fps CoaXPress OTF 하부 비전 스캔 · BIN별 노즐 매핑 확인'
+            : '2. 개별 노즐 진공압·광센서 확인 · BIN별 매핑 이송'
           : '3. BIN1 PASS 최단 동선 고속 이송';
       } else if (localPhase < 0.48) {
         curX = BIN_META[0].bayX;
@@ -691,9 +817,24 @@ export function createUnloadingScene({ machineId = 'm6242p' } = {}) {
 
       bufShuttle.position.x = bufVisX + Math.sin(localPhase * Math.PI * 4) * 0.08;
       bufPad.position.x = bufShuttle.position.x;
+      bufLed.position.x = bufShuttle.position.x;
 
-      visRingMat.emissiveIntensity = visionFlash ? 2.5 : 0.65;
-      visConeMat.opacity = visionFlash ? 0.34 : 0.08;
+      if (visionUpgraded) {
+        const isFutureVis = visionTier === 'future';
+        const ringHex = isFutureVis ? 0x22d3ee : 0x34d399;
+        const coneHex = isFutureVis ? 0x8b5cf6 : 0x10b981;
+        visRingMat.color.setHex(ringHex);
+        visRingMat.emissive.setHex(ringHex);
+        visRingMat.emissiveIntensity = overCheckZone ? 2.6 : 0.75;
+        visConeMat.color.setHex(coneHex);
+        visConeMat.opacity = overCheckZone ? 0.36 : 0.1;
+        if (isFutureVis) {
+          ftHoloRing.rotation.z = localPhase * Math.PI * 8;
+          ftScanPlane.position.y = 0.74 + Math.sin(localPhase * Math.PI * 16) * 0.14;
+        }
+      } else {
+        fCheckLedMat.emissiveIntensity = overCheckZone ? 2.2 : 0.55;
+      }
 
       openerPins.position.y = latchOpen * 0.13;
       for (const lp of latches) lp.rotation.z = latchOpen * 0.65;

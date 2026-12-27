@@ -26,7 +26,7 @@
 ```
 
 1. **Test Handler**: 기계적 반송(Pick & Place, Shuttle), 열 조건화(Soak/Test/Desoak 또는 ATC), 균일 가압(Pusher), 다중 BIN 분류 담당.
-2. **ATE (Memory Tester)**: Advantest(T5503HS2/T5833 등), Teradyne(Magnum VU/SV 등) — 고속 테스트 패턴 인가 및 불량 셀 검출·리페어 분석 담당.
+2. **ATE (Memory Tester)**: Advantest(`T5588 / T5503HS / T5833` 등), Teradyne(`Magnum VPM / VU / SV` 등) — 고속 테스트 패턴 인가 및 불량 셀 검출·리페어 분석 담당.
 3. **Interface Hardware (Hi-Fix / Socket Board / COK)**: 테스터 채널과 메모리 패키지 핀을 1:1 연결하는 초고속 PCB·소켓·체인지킷.
 4. **Manipulator & Docking System**: 수백 kg 중량의 테스터 헤드를 핸들러 테스트 사이트에 미크론 정밀도로 체결(Vertical / Horizontal Docking)하는 기구.
 
@@ -161,7 +161,7 @@ $$\text{UPH}_{\text{net}} = \text{UPH}_{\text{gross}} \times \eta_{\text{efficie
 ### 4.4 컨택 포스(Contact Force), 평탄도(Coplanarity) 및 체인지킷(COK)
 
 - **Contact Force (컨택 포스)**:
-  - 메모리 BGA 패키지 1개당 핀 수가 100~200핀이고 포고 핀당 요구 하중이 `15~30 gf`라면, 칩 1개당 `1.5 ~ 6.0 kgf`, **512P 동시 접촉 시 총 `750 ~ 3,000 kgf`(약 0.75~3톤!)**에 육박하는 막대한 수직 반력이 발생한다.
+  - JEDEC BGA 볼 수와 소켓 핀당 하중(`15~25 gf` 엘라스토머 / `20~35 gf` 포고핀)에 따라 **512P 동시 접촉 시 총 `6 ~ 55 kN` (DDR5 82~102B: `6.2~17.9 kN`, UFS BGA153: `11.5~26.9 kN`, LPDDR5X 315B: `23.7~55.4 kN`)**의 막대한 반력이 발생한다.
   - 이를 견디기 위해 테스트 사이트 챔버는 초고강성 주물/스틸 프레임과 서보·공압 가압 실린더, **자동 컨택 포스 제어(Auto Contact Force)** 시스템을 갖추며, **Match Plate(매치 플레이트)**와 개별 스프링/탄성 **Pusher(푸셔)**가 512개 전체 영역에 하중을 균일 분배한다.
 - **Coplanarity (평탄도)**: 패키지 솔더볼 끝단들이 동일 수평면상에 놓인 정도(보통 `0.05 ~ 0.10 mm` 이내 관리). 평탄도가 불량하면 일부 핀만 접촉 실패(Open Fail)가 발생하므로 정밀 푸셔 설계와 비전 검사가 병행된다.
 - **COK (Change Over Kit, 체인지킷)**: 패키지 크기가 바뀔 때 교체하는 전용 부품 세트(Test Tray Insert, Match Plate/Pusher, Picker Nozzle/Pitch Block, Preciser, Socket Guide 등).
@@ -170,15 +170,14 @@ $$\text{UPH}_{\text{net}} = \text{UPH}_{\text{gross}} \times \eta_{\text{efficie
 
 ## 5. 도킹 및 분류 사양 (Docking & Sorting Specs)
 
-### 5.1 수직 헤드 도킹(Vertical Head Docking) vs 수평/직결 도킹(Horizontal / Direct Docking)
+### 5.1 90° 수직 평면 도킹(90° Vertical Plane / Head Docking) vs 수평 하부 직결 도킹(Horizontal Bottom-Up Docking)
 
-| 비교 항목 | 수직 헤드 도킹 (Vertical Head Docking) | 수평 / 측면 도킹 (Horizontal / Side Docking) |
+| 비교 항목 | 90° 수직 직립형 헤드 도킹 (90° Vertical Plane Docking) | 수평 하부 직결 도킹 (Horizontal Bottom-Up Docking) |
 |---|---|---|
-| **물리적 체결 방향** | ATE 테스터 헤드가 핸들러 테스트 사이트 **하부(또는 상부)에서 수직(Z축)**으로 직결 | 테스트 사이트가 수직면(90°)을 향하고 테스터 헤드가 **후면/측면에서 수평** 접근 |
-| **신호 경로 및 SI** | **최단 수직 경로** → 초고속 DDR5/LPDDR5X·512P 다핀 신호 무결성(SI)에 유리 | 경로 및 중력 처짐 보정 필요 (단, 직결 Direct Docking으로 개선) |
-| **하중 및 강성** | 512P 대하중 가압력을 하부 베이스 프레임과 수직 축으로 직접 지지(처짐 최소화) | 수평 가압 반력을 견디기 위한 고강성 수직 배면 벽체 및 도킹 락 필요 |
-| **정비성 (소켓 교체)** | 수직 매니퓰레이터로 헤드를 하강·후퇴시켜 소켓 보드 접근 | 헤드를 수평 슬라이드/스윙 개방하여 전면/후면에서 소켓 보드 접근 용이 |
-| **대표 적용 예** | **SEMES STH-5800**, 최신 512P/768P 고병렬 수직형 메모리 핸들러 | 전통적 수평형 메모리 핸들러 및 일부 수평 매니퓰레이터 기반 테스트 셀 |
+| **물리적 체결 방향** | 테스트 트레이를 **90° 수직 직립**시킨 뒤, 후면에서 **90° 세운 ATE 테스터 헤드**가 수평 접근·체결하고 푸셔가 전면→후면(`+Z→-Z`)으로 수평 가압 | 테스트 트레이를 **수평 유지**한 채, 핸들러 **하부에서 수평 면 ATE 테스터 헤드**가 직결(`+Y`)하고 상부 푸셔가 하향(`-Y`) 가압 |
+| **테스터 호환성 & 정비성** | **멀티 벤더 호환(`Advantest T5833/T5503` · `Teradyne Magnum VPM`)** 및 후면 수평 후퇴로 소켓 보드 정비 접근성 우수 | 자사 Hi-Fix 마더보드에 최적화(`CBP N280220` 검증), 하부 캐비티 언도킹/스윙으로 정비 |
+| **기구 구조 및 512P 하중** | 90° 틸트 플리퍼 + 수평 가압 반력 지지 배면 벽체 + 수직 매니퓰레이터(SANNER OEM 등) | 트레이 90° 반전 없이 직선 이송(Index 유리), `6~55 kN` 하중을 하부 프레임에 수직 축으로 지지 |
+| **대표 적용 예** | **SEMES STH-5800** (`KR20080088897A`·`KR101373489B1`·SANNER·Teradyne VPM), Advantest M5241 | **Advantest M6242 / M6242P / M6243** (`CBP N280220`·`T5588 / T5503HS / T5833`) |
 
 ### 5.2 매니퓰레이터, 하드 도킹, Hi-Fix 인터페이스
 - **Manipulator (매니퓰레이터)**: 수백 kg~1톤에 달하는 ATE 테스터 헤드를 무중력에 가깝게 지지(카운터밸런스/전동 리프트)하며 도킹·언도킹 시 정밀 이동시키는 거치대.
@@ -203,7 +202,7 @@ $$\text{UPH}_{\text{net}} = \text{UPH}_{\text{gross}} \times \eta_{\text{efficie
 | **진공** | Vacuum | **-70 ~ -85 kPa** (내장 진공 이젝터 또는 공장 진공 라인) | 픽앤플레이스 다연 진공 노즐 칩 흡착 |
 | **전력** | Power | 3상 **200~220V** 또는 **380~480V** (50/60Hz), **15 ~ 45 kVA** | 대용량 챔버 히터, 칠러, 다축 서보 드라이브 구동 |
 | **안전 규격** | **SEMI S2 / S8** | 비상정지(**EMO**), 도어 마그네틱 인터록, 라이트 커튼, 누설감지 | 인체공학(S8) 및 반도체 장비 안전(S2) 인증 필수 |
-| **상태 표시** | **Signal Tower (Andon)** | 4단 LED (적: 알람/EMO, 황: 대기/경고, 녹: 자동운전, 청: 자재요청) | 원거리 클린룸 설비 가동 상태 즉시 파악 |
+| **상태 표시** | **Signal Tower (Andon)** | **3~4단 LED** (예: M6242 실물 `GATT10006` 3단 녹·백·적 / STH-5800 4단 적·황·녹·청) | 원거리 클린룸 설비 가동 상태 즉시 파악 |
 | **호스트 통신** | **SECS/GEM** | SEMI E5(SECS-II) / E30(GEM) / E37(HSMS over TCP/IP) | MES/EAP 연동, 레시피 자동 다운로드, Lot 추적, BIN 데이터 업로드 |
 | **무인 물류** | **SEMI E84 & OHT** | 천장 레일 **OHT**(Overhead Hoist Transport) / AGV + **E84 PIO** 광통신 | 무인 Lights-out 팹에서 고객 트레이 카세트 자동 투입·반출 |
 
@@ -218,7 +217,7 @@ $$\text{UPH}_{\text{net}} = \text{UPH}_{\text{gross}} \times \eta_{\text{efficie
 3. **광학 검증(Vision & Auto-Teaching)**: 상부 비전 시스템이 칩의 뒤집힘·기울어짐·Pin-1 방향과 트레이 기준 마크를 검사하여 미세 좌표 오차(`ΔX, ΔY, Δθ`)를 보정한다.
 4. **열 조건화(Soak)**: 512개 칩이 가득 찬 테스트 트레이가 소크 챔버 엘리베이터에 진입하여, 수 분간 고속 대류 열풍(`+160°C`) 또는 LN2 냉풍(`-60°C`)을 통과하며 모든 실리콘 다이가 목표 온도의 열평형에 도달한다.
 5. **정밀 컨택(Indexing & Pressing)**: 좌측 에어락이 열리며 트레이가 테스트 사이트로 진입한다. 플로팅 인서트가 소켓 보드의 가이드 핀에 의해 미크론 정밀도로 자기 정렬되고, 상부 **푸셔 & 매치 플레이트**가 수백~수천 kgf의 균일 하중으로 하강하여 512개 칩을 테스트 소켓 핀에 밀착시킨다.
-6. **병렬 전기 측정(ATE Execution)**: 하부에 **수직 도킹**된 ATE 테스터 헤드(Advantest/Teradyne)가 포고 타워와 Hi-Fix를 통해 512개 칩에 초고속 테스트 패턴(읽기/쓰기/리텐션/마진 테스트)을 동시 인가하고, 각 사이트별 Pass/Retest/Fail 결과를 핸들러 호스트로 전송한다.
+6. **병렬 전기 측정(ATE Execution)**: 기종 도킹 방식(M6242P 수평 하부 직결 / STH-5800 90° 후면 수직 직립 도킹)으로 체결된 ATE 테스터 헤드(Advantest/Teradyne)가 포고 타워와 Hi-Fix/TIU를 통해 512개 칩에 초고속 테스트 패턴을 동시 인가하고, 각 사이트별 Pass/Retest/Fail 결과를 핸들러 호스트로 전송한다.
 7. **온도 복원(Desoak)**: 푸셔가 상승하고 트레이가 디소크 챔버로 이동한다. 저이슬점 건조 N2/CDA 기류가 칩을 결로·열충격 없이 상온 부근으로 안전하게 복원한다.
 8. **고속 분류(Unloading & Binning)**: 언로딩 소터 갠트리가 테스트 트레이에서 칩을 픽업한 뒤, 수신된 BIN Map에 따라 독립 Z축 제어로 양품(`BIN1`), 재테스트(`BIN2`), 불량(`BIN3`) 고객 트레이 레인에 고속 분배한다.
 9. **순환 및 반출(Return & OHT Out)**: 비워진 테스트 트레이는 하부 리턴 트랙을 통해 로딩부로 복귀하고, 만적된 출력 고객 트레이 스택은 OHT/MES Lot 완료 보고(SECS/GEM)와 함께 후속 공정(마킹·테이프앤릴·출하)으로 이동한다.

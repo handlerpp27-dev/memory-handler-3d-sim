@@ -110,10 +110,10 @@ export function buildVerticalDockingModule(sharedMaterials, disposables) {
   }
 
   // --- 90° UPRIGHT VERTICAL ATE TEST HEAD (0.96m W × 1.18m H × 0.46m D, centered at Y = 1.38, Z = -1.24) ---
-  // Uses explicit modelLine (`T5833 / T5503` for Advantest, `MAGNUM VPM` for Teradyne) with safe fallback
-  const makeSthTesterTex = (brand, modelLine) => {
-    if (typeof helpers.createTesterBrandTexture === 'function' && helpers.createTesterBrandTexture.length >= 2) {
-      return helpers.createTesterBrandTexture(brand, modelLine);
+  // Call shared `createTesterBrandTexture(brand, modelLine, subtitleLine)` directly (never check `.length` on default-param fns!)
+  const makeSthTesterTex = (brand, modelLine, subtitleLine) => {
+    if (typeof helpers?.createTesterBrandTexture === 'function') {
+      return helpers.createTesterBrandTexture(brand, modelLine, subtitleLine);
     }
     const canvas = document.createElement('canvas');
     canvas.width = 512;
@@ -125,35 +125,21 @@ export function buildVerticalDockingModule(sharedMaterials, disposables) {
     ctx.fillStyle = isAdv ? '#C8102E' : '#0085AD';
     ctx.fillRect(0, 0, 512, 16);
     ctx.fillRect(0, 146, 512, 14);
-    ctx.strokeStyle = 'rgba(226, 232, 240, 0.22)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(10, 22, 492, 118);
     ctx.fillStyle = '#f8fafc';
     ctx.font = '800 40px "Segoe UI", Arial, sans-serif';
     ctx.textBaseline = 'middle';
     ctx.fillText(isAdv ? 'ADVANTEST' : 'TERADYNE', 24, 66);
-    ctx.fillStyle = isAdv ? '#C8102E' : '#00A9CE';
-    ctx.fillRect(326, 40, 164, 40);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '700 17px "Consolas", monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(modelLine, 408, 61);
-    ctx.textAlign = 'left';
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '600 16px "Consolas", monospace';
-    ctx.fillText(
-      isAdv ? 'VERTICAL HEAD DOCKING · MEMORY ATE' : 'VERTICAL PLANE MANIPULATOR · ATE',
-      24,
-      114
-    );
+    ctx.fillText(`${modelLine} · ${subtitleLine}`, 24, 114);
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
     return tex;
   };
 
-  const advTex = makeSthTesterTex('advantest', 'T5833 / T5503');
-  const terTex = makeSthTesterTex('teradyne', 'MAGNUM VPM');
+  const advTex = makeSthTesterTex('advantest', 'T5833 / T5503', '90° VERTICAL PLANE ATE HEAD');
+  const terTex = makeSthTesterTex('teradyne', 'MAGNUM VPM', '90° VERTICAL PLANE ATE HEAD');
   const louverTex = helpers.createLouverTexture('#2a394a');
   disposables.textures.push(advTex, terTex, louverTex);
 

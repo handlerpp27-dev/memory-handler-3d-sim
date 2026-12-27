@@ -721,8 +721,15 @@ export function createSimState(initialOverrides = {}) {
     },
 
     triggerAutoTeaching() {
-      if (state.emoStop) return;
+      if (state.emoStop) return false;
+      if (state.activeMachine === 'm6242p') {
+        const vTier = state.mechatronicsTiers?.m6242p?.vision_autoteach || 'baseline';
+        if (vTier === 'baseline' || vTier === 'removed') {
+          return false;
+        }
+      }
       this.set({ autoTeaching: true });
+      return true;
     },
 
     toggleEmo() {
@@ -976,6 +983,13 @@ function initApp() {
   let autoTeachTimer = 0;
   simState.on('autoTeaching', (active) => {
     if (active) {
+      if (simState.activeMachine === 'm6242p') {
+        const vTier = simState.mechatronicsTiers?.m6242p?.vision_autoteach || 'baseline';
+        if (vTier === 'baseline' || vTier === 'removed') {
+          simState.set({ autoTeaching: false });
+          return;
+        }
+      }
       autoTeachTimer = 0;
       const targetMachine = simState.activeMachine === 'compare' ? 'sth5800' : simState.activeMachine;
       const visionMod = getModuleBySubsystem(targetMachine, 'vision-autoteach');

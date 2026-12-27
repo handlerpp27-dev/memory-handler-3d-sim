@@ -4,11 +4,11 @@ import * as THREE from 'three';
  * Project HYPER-H1 — Next-Gen Zero-Chamber MagLev Swarm Memory Test Handler
  * Live Interactive 3D Concept Prototype for InnovationConceptModal.
  *
- * Visualizes all 4 breakthrough pillars simultaneously:
- *  1. Zero-Chamber Direct Thermal Control (Multi-Stage TEC + 2-Phase Micro-Channel ATC + NIR Laser)
- *  2. Active-Compliance Contact & Self-Cleaning (Per-DUT Piezo/VCM Micro-Pushers + 0.3s Inline Laser Cleaning)
- *  3. 100k+ UPH Load/Unload (20 Hovering 6-DOF MagLev Swarm Mini-Pallets + Mid-Plane Auto BIN Split + Mass-Transfer MEMS Stamp + On-the-Fly 3D Vision)
- *  4. Integrated HYPER-H1 Architecture (Dual-Zone Continuous Swap < 0.5s Index, Zero Soak/Desoak Chamber, Lights-Out Cell)
+ * Visualizes all 4 breakthrough pillars simultaneously (IEEE/ASME physics-calibrated):
+ *  1. Zero-Chamber Direct Thermal Control (Pre-Chilled Loop + Multi-Stage TEC + 2-Phase Micro-Channel ATC; Exposed-Die 808-980nm Laser option)
+ *  2. Active-Compliance Contact & Self-Cleaning (30-60kN Macro Servo + 16-32 Zone Piezo Active Leveling + Hard-Stop Landing + CRES Selective 0.5-2s Laser Cleaning)
+ *  3. Zero-Loss 3BIN Load/Unload (20 Hovering 6-DOF MagLev Swarm Mini-Pallets + Mid-Plane Auto BIN Split + 64-128ch 0.4ms Piezo-Valve Micro-Vacuum Array + On-the-Fly 200fps Vision)
+ *  4. Integrated HYPER-H1 Architecture (Dual-Zone Mechanical Swap 1.0-1.5s, Zero Convection Chamber, Lights-Out Cell)
  */
 
 function makeRoundedBox(w, h, d, r = 0.03, mat) {
@@ -555,12 +555,12 @@ export function createInnovationScene() {
     tecPlate.position.y = -0.08;
     head.add(tecPlate);
 
-    // Accent Perimeter Frame (NIR Laser Pre-Heat Ring)
+    // Accent Perimeter Frame (Thermal / Exposed-Die 808-980nm Optical Boost Ring)
     const nirRing = new THREE.Mesh(track(new THREE.BoxGeometry(1.12, 0.03, 0.92)), accentMat);
     nirRing.position.y = -0.14;
     head.add(nirRing);
 
-    // 4x4 = 16 Individual Piezo / VCM Active-Compliance Micro-Pushers (Solving 512P Warpage & Coplanarity!)
+    // 4x4 = 16 Multi-Zone Piezo Active-Leveling Micro-Actuators (beneath 30-60kN Macro Servo Press)
     const pushers = [];
     const pusherGeo = track(new THREE.CylinderGeometry(0.038, 0.044, 0.18, 12));
     const tipGeo = track(new THREE.CylinderGeometry(0.048, 0.048, 0.024, 12));
@@ -580,7 +580,7 @@ export function createInnovationScene() {
       }
     }
 
-    // Translucent NIR / Thermal Flux Aura Cone (visible during active ramp/test)
+    // Translucent Thermal Flux Aura Cone (visible during active ramp/test)
     const auraMat = track(
       new THREE.MeshBasicMaterial({
         color: 0xfb923c,
@@ -602,7 +602,7 @@ export function createInnovationScene() {
   const headB = buildThermalContactHead(ZONE_B_CENTER.x, ZONE_B_CENTER.z, matThermalB, matVioletGlow);
 
   // =========================================================================
-  // 4. INLINE 0.3s MICRO-LASER / DRY-ICE SOCKET SELF-CLEANING SCANNER
+  // 4. INLINE CRES-SELECTIVE (0.5-2s) MICRO-LASER SOCKET SELF-CLEANING SCANNER
   // =========================================================================
   const cleanerRail = makeRoundedBox(3.15, 0.07, 0.1, 0.015, matTitanium);
   cleanerRail.position.set(0, 0.86, -1.28);
@@ -635,8 +635,8 @@ export function createInnovationScene() {
   root.add(cleanerCarriage);
 
   // =========================================================================
-  // 5. MASS-TRANSFER ELECTROSTATIC / MEMS STAMP HEAD (FRONT-LEFT INPUT)
-  //    & ON-THE-FLY 3D LINE-LASER VISION PORTAL
+  // 5. 64-128CH PIEZO-VALVE MICRO-VACUUM ARRAY HEAD (FRONT-LEFT INPUT)
+  //    & ON-THE-FLY 200FPS 3D LINE-LASER VISION PORTAL
   // =========================================================================
   const stampPortal = new THREE.Group();
   stampPortal.position.set(-2.05, 0.31, 1.18);
@@ -651,7 +651,7 @@ export function createInnovationScene() {
   stampCrossbar.position.set(0, 1.14, 0);
   stampPortal.add(stampCrossbar);
 
-  // Moving Electrostatic / MEMS Parallel Stamp Head (128~256 chips in 1 stroke!)
+  // Moving 64-128ch 0.4ms Piezo-Valve Variable-Pitch Micro-Vacuum Array Head
   const stampHead = new THREE.Group();
   stampHead.position.set(0, 0.74, 0);
   const stampBlock = makeRoundedBox(0.92, 0.14, 0.78, 0.02, matDarkAlum);
@@ -659,7 +659,7 @@ export function createInnovationScene() {
   stampGlowPlate.position.y = -0.08;
   stampHead.add(stampBlock, stampGlowPlate);
 
-  // Micro-MEMS electrostatic array pads beneath stamp
+  // Micro-vacuum nozzle array pads beneath head
   const padGeo = track(new THREE.BoxGeometry(0.11, 0.03, 0.09));
   for (let r = 0; r < 4; r++) {
     for (let c = 0; c < 4; c++) {
@@ -857,7 +857,7 @@ export function createInnovationScene() {
   }
   swarmTiles.push(createMagLevTile(PATH_FAIL, 0.4, 'fail', 0.105));
 
-  // 8 docked high-density matrix tiles (4 in Zone A, 4 in Zone B) demonstrating 2x2 tight test lock & 0.4s swap!
+  // 8 docked high-density matrix tiles (4 in Zone A, 4 in Zone B) demonstrating kinematic hard-stop lock & 1.2s swap!
   const zoneDockTiles = { A: [], B: [] };
   const matrixOffsets = [
     [-0.24, -0.2],
@@ -997,7 +997,7 @@ export function createInnovationScene() {
     const zoneAActive = cyclePos < 0.5;
     const subPhase = zoneAActive ? cyclePos * 2.0 : (cyclePos - 0.5) * 2.0; // 0..1 within half-cycle
 
-    // Smooth press-down curve: 0.0..0.12 descend, 0.12..0.86 active contact+test, 0.86..1.0 lift (0.4s swap!)
+    // Smooth press-down curve: 0.0..0.12 descend, 0.12..0.86 active contact+test, 0.86..1.0 lift (1.2s mechanical swap)
     const activeStroke =
       subPhase < 0.12
         ? subPhase / 0.12
@@ -1014,7 +1014,7 @@ export function createInnovationScene() {
     headA.head.position.y = upY - strokeA * (upY - downY);
     headB.head.position.y = upY - strokeB * (upY - downY);
 
-    // Individual Active-Compliance Micro-Pusher compensation micro-travel
+    // Multi-Zone Piezo Active-Leveling compensation micro-travel
     for (const p of headA.pushers) {
       p.group.position.y = -0.22 - (strokeA > 0.8 ? Math.sin(simTime * 5 + p.phase) * 0.012 : 0);
     }
@@ -1029,7 +1029,7 @@ export function createInnovationScene() {
     zonePulseMats[0].opacity = strokeA > 0.75 ? 0.35 + pulse * 0.5 : 0.12;
     zonePulseMats[1].opacity = strokeB > 0.75 ? 0.35 + pulse * 0.5 : 0.12;
 
-    // 3. Inline 0.3s Micro-Laser Socket Self-Cleaning Scanner sweeps the IDLE zone!
+    // 3. Inline CRES-Selective (0.5-2s) Micro-Laser Socket Self-Cleaning Scanner sweeps the IDLE zone!
     const idleCenterX = zoneAActive ? ZONE_B_CENTER.x : ZONE_A_CENTER.x;
     const sweepActive = subPhase >= 0.2 && subPhase <= 0.75;
     const sweepOsc = Math.sin(((subPhase - 0.2) / 0.55) * Math.PI * 2);
@@ -1056,7 +1056,7 @@ export function createInnovationScene() {
     updateZoneTiles(zoneDockTiles.A, zoneAActive, subPhase);
     updateZoneTiles(zoneDockTiles.B, !zoneAActive, subPhase);
 
-    // 5. Mass-Transfer Electrostatic / MEMS Stamp Stroke (1s batch transfer pulse)
+    // 5. 64-128ch 0.4ms Piezo-Valve Micro-Vacuum Array Stroke
     const stampCycle = (simTime * 0.85) % 1;
     const stampDrop = stampCycle < 0.25 ? Math.sin((stampCycle / 0.25) * Math.PI) : 0;
     stampHead.position.y = 0.78 - stampDrop * 0.36;

@@ -306,19 +306,23 @@ export function createSemesNameplateTexture() {
 /**
  * Generates an Advantest or Teradyne ATE Tester Head nameplate texture.
  * @param {'advantest'|'teradyne'} brand
- * @param {string|null} [modelLine] Optional model designation (e.g. 'T5503HS / T5833', 'T5833 / T5503', 'MAGNUM VPM')
+ * @param {string|null} [modelLine] Optional model designation (e.g. 'T5588 / T5503HS', 'T5833 / T5503', 'MAGNUM VPM')
+ * @param {string|null} [subtitleLine] Optional orientation/role subtitle (e.g. 'HORIZONTAL BOTTOM-UP ATE HEAD', '90° VERTICAL PLANE ATE HEAD')
  */
-export function createTesterBrandTexture(brand = 'advantest', modelLine = null) {
+export function createTesterBrandTexture(brand = 'advantest', modelLine = null, subtitleLine = null) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 160;
   const ctx = canvas.getContext('2d');
   const isAdv = brand !== 'teradyne';
 
-  const resolvedModel = modelLine || (isAdv ? 'T5503HS / T5833' : 'MAGNUM VPM');
+  const resolvedModel = modelLine || (isAdv ? 'T5588 / T5503HS' : 'MAGNUM VPM');
   const badgeText = resolvedModel.length <= 12
     ? resolvedModel
     : resolvedModel.split('/')[0].trim().slice(0, 12);
+  const resolvedSubtitle =
+    subtitleLine ||
+    (isAdv ? 'MEMORY ATE TEST HEAD' : 'VERTICAL PLANE ATE HEAD');
 
   ctx.fillStyle = isAdv ? '#1f2735' : '#223342';
   ctx.fillRect(0, 0, 512, 160);
@@ -345,14 +349,8 @@ export function createTesterBrandTexture(brand = 'advantest', modelLine = null) 
   ctx.textAlign = 'left';
 
   ctx.fillStyle = '#cbd5e1';
-  ctx.font = '600 16px "Consolas", monospace';
-  ctx.fillText(
-    isAdv
-      ? `${resolvedModel} · MEMORY ATE TEST HEAD`
-      : `${resolvedModel} · VERTICAL PLANE ATE HEAD`,
-    26,
-    114
-  );
+  ctx.font = '600 15px "Consolas", monospace';
+  ctx.fillText(`${resolvedModel} · ${resolvedSubtitle}`, 26, 114);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -527,7 +525,7 @@ export function createHmiScreenController(config = {}) {
   function redraw(simState) {
     const temp = simState?.temperature ?? 85;
     const mMetrics = simState?.metrics?.[machineId] || simState?.metrics || {};
-    const uph = mMetrics.uph ?? (isM6242P ? 18000 : 29000);
+    const uph = mMetrics.uph ?? (isM6242P ? 42200 : 29000);
     const passCount = mMetrics.passCount ?? 0;
     const retestCount = mMetrics.retestCount ?? 0;
     const failCount = mMetrics.failCount ?? 0;

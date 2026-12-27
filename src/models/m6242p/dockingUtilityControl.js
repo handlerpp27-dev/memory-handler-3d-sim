@@ -9,7 +9,7 @@ import { getM6242PTiers, getTier, getDominantTier, resolveUpgradeMaterials } fro
  *  12. `thermal-utility-unit`  (X:-1.82..-0.82, Y:0.10..0.84, Z:-0.92..+0.02)
  *  13. `control-hmi-safety`    (PLC X:+0.82..+1.82, Y:0.10..0.84, Z:-0.92..+0.02
  *                               + 21" HMI Swing Arm X:+1.90..+2.38, Y:1.10..1.80, Z:+0.52..+0.98
- *                               + 4-Tier Signal Tower X:+1.74, Y:2.15..2.62, Z:+0.80)
+ *                               + 3-Tier G/W/R Signal Tower X:+1.74, Y:2.15..2.62, Z:+0.80)
  */
 
 // =============================================================================
@@ -112,12 +112,12 @@ export function buildTesterDocking(sharedMaterials) {
     headAssembly.add(brassRing);
   }
 
-  // Advantest T5503HS / T5503HS2 Test Head Body inside lower docking cavity (Y: 0.18..0.82, Z: -0.90..-0.06)
+  // Advantest T5588 / T5503HS Horizontal Bottom-Up Test Head Body inside lower docking cavity (Y: 0.18..0.82, Z: -0.90..-0.06)
   const headBody = helpers.makeRoundedBox(1.16, 0.54, 0.82, 0.024, 3, sharedMaterials.structuralCharcoal);
   headBody.position.set(0, 0.50, -0.47);
   headAssembly.add(headBody);
 
-  // Signature Advantest Crimson Burgundy trim rails around T5503HS Test Head
+  // Signature Advantest Crimson Burgundy trim rails around T5588/T5503HS Test Head
   const trimFront = helpers.makeBox(1.17, 0.046, 0.018, sharedMaterials.advantestCrimson);
   trimFront.position.set(0, 0.72, -0.058);
   headAssembly.add(trimFront);
@@ -132,9 +132,9 @@ export function buildTesterDocking(sharedMaterials) {
     headAssembly.add(trimSide);
   }
 
-  // Brand Nameplate on Rear & Front of Test Head (Advantest T5503HS2 / Teradyne switchable)
-  const advTex = helpers.createTesterBrandTexture('advantest');
-  const terTex = helpers.createTesterBrandTexture('teradyne');
+  // Brand Nameplate on Rear & Front of Test Head (Advantest T5588/T5503HS or Teradyne Magnum Series, Horizontal Bottom-Up)
+  const advTex = helpers.createTesterBrandTexture('advantest', 'T5588 / T5503HS', 'HORIZONTAL BOTTOM-UP ATE HEAD');
+  const terTex = helpers.createTesterBrandTexture('teradyne', 'MAGNUM SERIES', 'HORIZONTAL BOTTOM-UP ATE HEAD');
   ownedTextures.push(advTex, terTex);
 
   const brandMatRear = new THREE.MeshStandardMaterial({
