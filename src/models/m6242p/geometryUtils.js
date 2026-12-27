@@ -409,11 +409,14 @@ export function build512PTestTray(sharedMaterials, opts = {}) {
 export function createAirflowStream({
   count = 44,
   bounds,
+  axis = 'y',
+  direction = null,
   directionY = -1,
   initialHex = 0xf59e0b,
   radius = 0.011,
   length = 0.055,
 }) {
+  const dir = direction !== null ? direction : directionY;
   const geo = new THREE.CapsuleGeometry(radius, length, 4, 6);
   const mat = new THREE.MeshStandardMaterial({
     color: initialHex,
@@ -439,6 +442,7 @@ export function createAirflowStream({
     const h3 = ((i * 59 + 31) % 83) / 83;
     particles.push({
       x: THREE.MathUtils.lerp(bounds.minX, bounds.maxX, h1),
+      y: THREE.MathUtils.lerp(bounds.minY, bounds.maxY, h2),
       z: THREE.MathUtils.lerp(bounds.minZ, bounds.maxZ, h2),
       phase: h3,
       speed: 0.45 + ((i * 17) % 10) * 0.045,
@@ -455,25 +459,40 @@ export function createAirflowStream({
       curMat.opacity = active ? 0.24 + intensity * 0.52 : 0.14;
     }
 
+    const spanX = bounds.maxX - bounds.minX;
     const spanY = bounds.maxY - bounds.minY;
+    const spanZ = bounds.maxZ - bounds.minZ;
     const speedScale = active ? 0.6 + intensity * 1.1 : 0.12;
 
     for (let i = 0; i < count; i++) {
       const p = particles[i];
       p.phase = (p.phase + dt * p.speed * speedScale) % 1;
-      const frac = directionY < 0 ? 1 - p.phase : p.phase;
-      const y = bounds.minY + frac * spanY;
-      const swirlX = Math.sin(elapsed * 2.4 + p.swirlPhase) * 0.025;
-      const swirlZ = Math.cos(elapsed * 2.1 + p.swirlPhase) * 0.025;
+      const frac = dir < 0 ? 1 - p.phase : p.phase;
+      const swirlA = Math.sin(elapsed * 2.4 + p.swirlPhase) * 0.020;
+      const swirlB = Math.cos(elapsed * 2.1 + p.swirlPhase) * 0.018;
 
-      // Fade scale smoothly at top & bottom boundaries
       const edgeFade = Math.sin(p.phase * Math.PI);
       const sx = 0.65 + edgeFade * 0.45;
       const sy = 0.45 + edgeFade * 0.95;
 
-      _dummy.position.set(p.x + swirlX, y, p.z + swirlZ);
-      _dummy.rotation.set(0, 0, swirlX * 4.5);
-      _dummy.scale.set(sx, sy, sx);
+      if (axis === 'z') {
+        // Horizontal cross-flow from rear plenum baffle across stacked tray tiers (-Z -> +Z)
+        const z = bounds.minZ + frac * spanZ;
+        _dummy.position.set(p.x + swirlA, p.y + swirlB, z);
+        _dummy.rotation.set(Math.PI / 2, 0, swirlA * 3.5);
+        _dummy.scale.set(sx, sy, sx);
+      } else if (axis === 'x') {
+        // Horizontal cross-flow from side plenum across stacked tray tiers
+        const x = bounds.minX + frac * spanX;
+        _dummy.position.set(x, p.y + swirlB, p.z + swirlA);
+        _dummy.rotation.set(0, 0, Math.PI / 2 + swirlB * 3.5);
+        _dummy.scale.set(sx, sy, sx);
+      } else {
+        const y = bounds.minY + frac * spanY;
+        _dummy.position.set(p.x + swirlA, y, p.z + swirlB);
+        _dummy.rotation.set(0, 0, swirlA * 4.5);
+        _dummy.scale.set(sx, sy, sx);
+      }
       _dummy.updateMatrix();
       mesh.setMatrixAt(i, _dummy.matrix);
     }

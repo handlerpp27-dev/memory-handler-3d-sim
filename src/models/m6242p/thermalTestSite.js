@@ -119,7 +119,14 @@ export function buildSoakChamber(sharedMaterials) {
     soakTrays.push({ tray, node: tray.group, baseY });
   }
 
-  // Finned Copper/Stainless Thermal Heat-Exchanger Coil Bank on Left Inner Wall
+  // === OEM Rear Plenum Convection Assembly (Hidden when `thermal_sensor_atc === 'future'` Direct ATC) ===
+  // Real Advantest M6242 (US5859540): Centrifugal circulation blowers sit INSIDE a rear/side thermal plenum
+  // behind a perforated laminar baffle wall, driven via thermal-break shafts by EXTERNAL rear fan motors
+  // mounted outside the -55..+125°C insulated wall (driving horizontal cross-flow across stacked tray tiers!).
+  const soakConvectionGroup = new THREE.Group();
+  soakConvectionGroup.name = 'Soak_Rear_Plenum_Convection';
+
+  // Finned Copper/Stainless Thermal Heat-Exchanger Coil Bank inside rear/left plenum
   const coilMeshes = [];
   for (let i = 0; i < 6; i++) {
     const coilMat = helpers.createThermalCoilMaterial(85);
@@ -127,45 +134,71 @@ export function buildSoakChamber(sharedMaterials) {
     const tube = helpers.makeCyl(0.014, 0.014, 0.72, 12, coilMat);
     tube.rotation.x = Math.PI / 2;
     tube.position.set(-1.69, 1.12 + i * 0.12, cz);
-    group.add(tube);
+    soakConvectionGroup.add(tube);
     coilMeshes.push(tube);
   }
-  // Vertical aluminum radiator fins across thermal coils
   for (let fz = -0.76; fz <= -0.14; fz += 0.085) {
     const fin = helpers.makeBox(0.065, 0.72, 0.006, sharedMaterials.brushedAluminum);
     fin.position.set(-1.69, 1.42, fz);
-    group.add(fin);
+    soakConvectionGroup.add(fin);
   }
 
-  // Twin Overhead High-CFM Centrifugal Blower Impellers (Y = 1.91)
+  // Perforated Stainless Laminar-Flow Baffle separating rear plenum from stacked 8-tier trays
+  const soakBaffle = helpers.makeBox(0.84, 0.84, 0.014, sharedMaterials.machinedStainless);
+  soakBaffle.position.set(cx, 1.44, -0.74);
+  soakConvectionGroup.add(soakBaffle);
+  for (let by = 1.10; by <= 1.78; by += 0.135) {
+    const louver = helpers.makeBox(0.76, 0.022, 0.024, sharedMaterials.structuralCharcoal);
+    louver.position.set(cx, by, -0.73);
+    louver.rotation.x = 0.25;
+    soakConvectionGroup.add(louver);
+  }
+
+  // Twin Rear-Plenum Centrifugal Circulation Blowers (Z = -0.82) + External Rear Drive Motors (Z = -0.97)
   const blowers = [];
-  for (const bz of [-0.66, -0.24]) {
-    const shroud = helpers.makeCyl(0.15, 0.15, 0.045, 20, sharedMaterials.structuralCharcoal);
-    shroud.position.set(cx, 1.915, bz);
-    group.add(shroud);
+  for (const bx of [cx - 0.21, cx + 0.21]) {
+    const shroud = helpers.makeCyl(0.145, 0.145, 0.055, 20, sharedMaterials.structuralCharcoal);
+    shroud.rotation.x = Math.PI / 2;
+    shroud.position.set(bx, 1.46, -0.825);
+    soakConvectionGroup.add(shroud);
 
-    const imp = buildBlowerImpeller(sharedMaterials, 0.13, 7);
-    imp.position.set(cx, 1.90, bz);
-    group.add(imp);
+    const imp = buildBlowerImpeller(sharedMaterials, 0.125, 7);
+    imp.rotation.x = Math.PI / 2;
+    imp.position.set(bx, 1.46, -0.805);
+    soakConvectionGroup.add(imp);
     blowers.push(imp);
+
+    // Thermal-break shaft penetrating rear insulated wall -> External Fan Drive Motor outside chamber!
+    const tbShaft = helpers.makeCyl(0.014, 0.014, 0.16, 12, sharedMaterials.polishedChrome);
+    tbShaft.rotation.x = Math.PI / 2;
+    tbShaft.position.set(bx, 1.46, -0.90);
+    const extMotor = helpers.makeCyl(0.068, 0.068, 0.13, 18, sharedMaterials.darkMatte);
+    extMotor.rotation.x = Math.PI / 2;
+    extMotor.position.set(bx, 1.46, -0.985);
+    const motorCap = helpers.makeCyl(0.056, 0.062, 0.032, 16, sharedMaterials.advantestCrimson);
+    motorCap.rotation.x = Math.PI / 2;
+    motorCap.position.set(bx, 1.46, -1.06);
+    soakConvectionGroup.add(tbShaft, extMotor, motorCap);
   }
 
-  // Animated Forced-Convection Thermal Airflow Particles
+  // Animated Forced-Convection Horizontal Cross-Flow Airflow Particles (-Z rear baffle -> +Z across 8 tray tiers!)
   const airflow = createAirflowStream({
     count: 42,
     bounds: {
-      minX: -1.66,
-      maxX: -0.90,
-      minY: 0.98,
-      maxY: 1.84,
-      minZ: -0.78,
-      maxZ: -0.10,
+      minX: -1.62,
+      maxX: -0.92,
+      minY: 1.04,
+      maxY: 1.82,
+      minZ: -0.72,
+      maxZ: -0.06,
     },
-    directionY: -1,
+    axis: 'z',
+    direction: 1,
     initialHex: 0xf59e0b,
   });
   ownedMaterials.push(airflow.mat);
-  group.add(airflow.mesh);
+  soakConvectionGroup.add(airflow.mesh);
+  group.add(soakConvectionGroup);
 
   // ---------------------------------------------------------------------------
   // 4-Tier Upgrade Hardware for Soak Chamber (`thermal_sensor_atc` & `dewpoint_n2_purge`)
@@ -226,17 +259,10 @@ export function buildSoakChamber(sharedMaterials) {
     );
     futureTecGroup.add(mPipe);
   }
-  // Overhead NIR Laser Thermal-Boost Emitter Array
-  const nirBeams = [];
-  for (const dx of [-0.18, 0.18]) {
-    const emitter = helpers.makeCyl(0.026, 0.020, 0.052, 12, up.piezoViolet);
-    emitter.position.set(cx + dx, 1.92, cz);
-    futureTecGroup.add(emitter);
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.036, 0.72, 10, 1, true), up.laserViolet);
-    beam.position.set(cx + dx, 1.54, cz);
-    futureTecGroup.add(beam);
-    nirBeams.push(beam);
-  }
+  // Upper Pre-Chilled Liquid Chiller Distribution Manifold (Layer A base + Layer B TEC conductive trim; NO NIR on EMC molded chips!)
+  const chillerHeader = helpers.makeRoundedBox(0.68, 0.046, 0.44, 0.008, 2, up.availableEmerald);
+  chillerHeader.position.set(cx + 0.04, 1.84, cz + 0.04);
+  futureTecGroup.add(chillerHeader);
   group.add(futureTecGroup);
 
   // `dewpoint_n2_purge === 'available'`: Emerald-Cyan PID N2 Air Curtain Nozzle Bar on Soak Portal
@@ -285,6 +311,7 @@ export function buildSoakChamber(sharedMaterials) {
       const isFutureTherm = thermTier === 'future';
       backWall.visible = !isFutureTherm;
       leftWall.visible = !isFutureTherm;
+      soakConvectionGroup.visible = !isFutureTherm;
       removedThermBar.visible = thermTier === 'removed';
       availIrGroup.visible = thermTier === 'available';
       futureTecGroup.visible = isFutureTherm;
@@ -293,10 +320,6 @@ export function buildSoakChamber(sharedMaterials) {
 
       if (thermTier === 'removed' && removedThermBar.material) {
         removedThermBar.material.emissiveIntensity = 0.8 + 0.9 * Math.abs(Math.sin(elapsed * 6));
-      } else if (thermTier === 'future') {
-        for (let i = 0; i < nirBeams.length; i++) {
-          nirBeams[i].visible = !emo;
-        }
       }
       if (dewTier === 'future' && soakVeil.material) {
         soakVeil.material.color.setHex(Math.sin(elapsed * 4.5) > 0 ? 0x22d3ee : 0xa855f7);
@@ -312,7 +335,7 @@ export function buildSoakChamber(sharedMaterials) {
         m.emissiveIntensity = emo ? 0.12 : (thermTier === 'removed' ? 0.2 : 0.35 + intensity * 1.15);
       }
 
-      // Blower impellers spin continuously unless EMO stopped
+      // Rear-plenum centrifugal blower impellers spin around local Y (which is world Z after rotation.x = PI/2)
       const fanSpeed = emo ? 0 : (5.5 + intensity * 7.5);
       for (let i = 0; i < blowers.length; i++) {
         blowers[i].rotation.y += dt * fanSpeed * (i === 0 ? 1 : -1);
@@ -1146,11 +1169,26 @@ export function buildDesoakChamber(sharedMaterials) {
     desoakTrays.push({ tray, node: tray.group, baseY });
   }
 
+  // === OEM Exit (Desoak) Rear Plenum Convection Assembly (Hidden in Future Direct-ATC Mode) ===
+  const desoakConvectionGroup = new THREE.Group();
+  desoakConvectionGroup.name = 'Desoak_Rear_Plenum_Convection';
+
   // Defrost Heat Exchanger Fin Bank on right inner wall
   for (let fz = -0.76; fz <= -0.14; fz += 0.085) {
     const fin = helpers.makeBox(0.055, 0.70, 0.006, sharedMaterials.brushedAluminum);
     fin.position.set(1.69, 1.42, fz);
-    group.add(fin);
+    desoakConvectionGroup.add(fin);
+  }
+
+  // Perforated Stainless Recovery Baffle separating rear plenum from stacked 8-tier trays
+  const desoakBaffle = helpers.makeBox(0.84, 0.84, 0.014, sharedMaterials.machinedStainless);
+  desoakBaffle.position.set(cx, 1.44, -0.74);
+  desoakConvectionGroup.add(desoakBaffle);
+  for (let by = 1.10; by <= 1.78; by += 0.135) {
+    const louver = helpers.makeBox(0.76, 0.022, 0.024, sharedMaterials.structuralCharcoal);
+    louver.position.set(cx, by, -0.73);
+    louver.rotation.x = 0.25;
+    desoakConvectionGroup.add(louver);
   }
 
   // Dry N2 / CDA Air Curtain Manifold Bar & Brass Micro-Nozzles at Front Exit
@@ -1165,35 +1203,50 @@ export function buildDesoakChamber(sharedMaterials) {
     group.add(nozzle);
   }
 
-  // Overhead recovery circulation fan impellers
+  // Twin Rear-Plenum Recovery Centrifugal Blowers (Z = -0.82) + External Rear Drive Motors (Z = -0.97)
   const blowers = [];
-  for (const bz of [-0.66, -0.24]) {
-    const shroud = helpers.makeCyl(0.14, 0.14, 0.042, 20, sharedMaterials.structuralCharcoal);
-    shroud.position.set(cx, 1.915, bz);
-    group.add(shroud);
+  for (const bx of [cx - 0.21, cx + 0.21]) {
+    const shroud = helpers.makeCyl(0.14, 0.14, 0.052, 20, sharedMaterials.structuralCharcoal);
+    shroud.rotation.x = Math.PI / 2;
+    shroud.position.set(bx, 1.46, -0.825);
+    desoakConvectionGroup.add(shroud);
 
-    const imp = buildBlowerImpeller(sharedMaterials, 0.125, 7);
-    imp.position.set(cx, 1.90, bz);
-    group.add(imp);
+    const imp = buildBlowerImpeller(sharedMaterials, 0.122, 7);
+    imp.rotation.x = Math.PI / 2;
+    imp.position.set(bx, 1.46, -0.805);
+    desoakConvectionGroup.add(imp);
     blowers.push(imp);
+
+    const tbShaft = helpers.makeCyl(0.014, 0.014, 0.16, 12, sharedMaterials.polishedChrome);
+    tbShaft.rotation.x = Math.PI / 2;
+    tbShaft.position.set(bx, 1.46, -0.90);
+    const extMotor = helpers.makeCyl(0.064, 0.064, 0.125, 18, sharedMaterials.darkMatte);
+    extMotor.rotation.x = Math.PI / 2;
+    extMotor.position.set(bx, 1.46, -0.98);
+    const motorCap = helpers.makeCyl(0.052, 0.058, 0.030, 16, sharedMaterials.advantestCrimson);
+    motorCap.rotation.x = Math.PI / 2;
+    motorCap.position.set(bx, 1.46, -1.055);
+    desoakConvectionGroup.add(tbShaft, extMotor, motorCap);
   }
 
-  // Recovery Dry-Air Curtain Particle Stream (blends extreme temperature back toward safe neutral ambient!)
+  // Recovery Dry-Air Horizontal Cross-Flow Particle Stream (-Z rear baffle -> +Z across 8 tray tiers!)
   const recoveryStream = createAirflowStream({
     count: 38,
     bounds: {
-      minX: 0.90,
-      maxX: 1.66,
-      minY: 0.98,
-      maxY: 1.82,
-      minZ: -0.76,
+      minX: 0.92,
+      maxX: 1.62,
+      minY: 1.04,
+      maxY: 1.80,
+      minZ: -0.72,
       maxZ: -0.06,
     },
-    directionY: 1,
+    axis: 'z',
+    direction: 1,
     initialHex: 0x7dd3fc,
   });
   ownedMaterials.push(recoveryStream.mat);
-  group.add(recoveryStream.mesh);
+  desoakConvectionGroup.add(recoveryStream.mesh);
+  group.add(desoakConvectionGroup);
 
   // ---------------------------------------------------------------------------
   // 4-Tier Upgrade Hardware for Desoak Chamber (`thermal_sensor_atc` & `dewpoint_n2_purge`)
@@ -1300,6 +1353,7 @@ export function buildDesoakChamber(sharedMaterials) {
       const isFutureTherm = thermTier === 'future';
       backWall.visible = !isFutureTherm;
       rightWall.visible = !isFutureTherm;
+      desoakConvectionGroup.visible = !isFutureTherm;
       removedDesoakThermBar.visible = thermTier === 'removed';
       availDesoakIr.visible = thermTier === 'available';
       futureDesoakTecGroup.visible = isFutureTherm;

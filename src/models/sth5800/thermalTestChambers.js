@@ -126,17 +126,44 @@ export function buildSoakChamberModule(sharedMaterials, disposables) {
   group.add(ceilingStrip);
   thermalGlowMeshes.push(ceilingStrip);
 
-  // --- Dual Top Forced-Convection Blower Fan Turbines ---
+  // --- Rear Plenum Perforated Laminar Baffle + Twin Centrifugal Blowers + External Rear Drive Motors ---
+  // Real SEMES STH-5800 (KR100790988B1 / KR102065972B1): Blowers sit inside a rear thermal plenum behind
+  // a perforated laminar baffle (driving horizontal cross-flow across the 6-tier trays) with drive motors
+  // isolated OUTSIDE the -60..+160°C rear insulated wall via thermal-break shafts!
+  const soakBaffle = helpers.makeBox(0.86, 0.84, 0.014, sharedMaterials.machinedStainless);
+  soakBaffle.position.set(cx, 1.46, -0.71);
+  soakBaselineThermalGroup.add(soakBaffle);
+  for (let by = 1.12; by <= 1.80; by += 0.135) {
+    const louver = helpers.makeBox(0.78, 0.022, 0.024, sharedMaterials.structuralCharcoal);
+    louver.position.set(cx, by, -0.70);
+    louver.rotation.x = 0.25;
+    soakBaselineThermalGroup.add(louver);
+  }
+
   const turbines = [];
   for (const tx of [-1.36, -0.92]) {
-    const shroud = helpers.makeCyl(0.165, 0.165, 0.04, 20, sharedMaterials.structuralCharcoal);
-    shroud.position.set(tx, 1.96, -0.46);
+    const shroud = helpers.makeCyl(0.155, 0.155, 0.055, 20, sharedMaterials.structuralCharcoal);
+    shroud.rotation.x = Math.PI / 2;
+    shroud.position.set(tx, 1.48, -0.805);
     soakBaselineThermalGroup.add(shroud);
 
-    const turbine = buildBlowerTurbine(sharedMaterials, 0.145);
-    turbine.position.set(tx, 1.94, -0.46);
+    const turbine = buildBlowerTurbine(sharedMaterials, 0.138);
+    turbine.rotation.x = Math.PI / 2;
+    turbine.position.set(tx, 1.48, -0.785);
     soakBaselineThermalGroup.add(turbine);
     turbines.push(turbine);
+
+    // Thermal-break shaft + External Rear Fan Drive Motor mounted OUTSIDE rear insulated wall (Z = -0.94)
+    const tbShaft = helpers.makeCyl(0.014, 0.014, 0.16, 12, sharedMaterials.polishedChrome);
+    tbShaft.rotation.x = Math.PI / 2;
+    tbShaft.position.set(tx, 1.48, -0.88);
+    const extMotor = helpers.makeCyl(0.068, 0.068, 0.13, 18, sharedMaterials.darkMatte);
+    extMotor.rotation.x = Math.PI / 2;
+    extMotor.position.set(tx, 1.48, -0.965);
+    const motorCap = helpers.makeCyl(0.056, 0.062, 0.032, 16, sharedMaterials.semesBlue);
+    motorCap.rotation.x = Math.PI / 2;
+    motorCap.position.set(tx, 1.48, -1.04);
+    soakBaselineThermalGroup.add(tbShaft, extMotor, motorCap);
   }
   group.add(soakBaselineThermalGroup);
 
@@ -187,13 +214,10 @@ export function buildSoakChamberModule(sharedMaterials, disposables) {
     microTube.position.set(mx, 1.48, -0.72);
     soakFutureTec.add(microTube);
   }
-  // Overhead NIR Laser Thermal-Boost Emitter Array
-  const nirBar = helpers.makeRoundedBox(0.84, 0.042, 0.12, 0.008, 2, upSoak.maglevDeck);
-  nirBar.position.set(cx, 1.94, -0.42);
-  soakFutureTec.add(nirBar);
-  const nirCurtain = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.68), upSoak.laserViolet);
-  nirCurtain.position.set(cx, 1.56, -0.42);
-  soakFutureTec.add(nirCurtain);
+  // Upper Pre-Chilled Liquid Chiller Distribution Header (Layer A base + Layer B conductive TEC trim; NO NIR on EMC molded chips!)
+  const chillerHeader = helpers.makeRoundedBox(0.84, 0.048, 0.24, 0.008, 2, upSoak.availableEmerald);
+  chillerHeader.position.set(cx, 1.92, -0.44);
+  soakFutureTec.add(chillerHeader);
   group.add(soakFutureTec);
 
   // --- 6-Slot Multi-Tray Vertical Elevator Rack + US11892500B2 Rotary Corrective-Fastener Joints ---
@@ -238,11 +262,11 @@ export function buildSoakChamberModule(sharedMaterials, disposables) {
   disposables.materials.push(soakTrayFrameMat);
 
   // Slots 0 & 1 left OPEN as bottom pass-through channel (Y=1.08..1.24) so circulating Test Trays NEVER clip static buffered trays!
-  // Populate 4 upper buffered slots (slots 2, 3, 4, 5 -> Y=1.35..1.80)
+  // Populate 4 upper buffered slots with authentic TFE 32×16 = 512P (4×2 modular 8×8 blocks) arrays!
   const SOAK_BUFFERED_SLOTS = 4;
-  const SOAK_CHIP_ROWS = 4;
-  const SOAK_CHIP_COLS = 8;
-  const soakChipGeo = new THREE.BoxGeometry(0.036, 0.008, 0.036);
+  const SOAK_CHIP_ROWS = 16;
+  const SOAK_CHIP_COLS = 32;
+  const soakChipGeo = new THREE.BoxGeometry(0.0096, 0.007, 0.0102);
   const soakChipMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.26, roughness: 0.36 });
   disposables.materials.push(soakChipMat);
   const soakChipsInst = new THREE.InstancedMesh(soakChipGeo, soakChipMat, SOAK_BUFFERED_SLOTS * SOAK_CHIP_ROWS * SOAK_CHIP_COLS);
@@ -271,13 +295,25 @@ export function buildSoakChamberModule(sharedMaterials, disposables) {
       trayPad.position.set(0, sy + 0.025, 0);
       rackGroup.add(trayPad);
 
+      // TFE 4×2 structural cross-ribs
+      const sSpine = helpers.makeBox(0.47, 0.014, 0.009, soakTrayFrameMat);
+      sSpine.position.set(0, sy + 0.026, 0);
+      rackGroup.add(sSpine);
+      for (const rx of [-0.118, 0, 0.118]) {
+        const sRib = helpers.makeBox(0.008, 0.014, 0.25, soakTrayFrameMat);
+        sRib.position.set(rx, sy + 0.026, 0);
+        rackGroup.add(sRib);
+      }
+
       for (let r = 0; r < SOAK_CHIP_ROWS; r++) {
+        const br = r < 8 ? 0 : 1;
+        const ir = r % 8;
+        const bz = (br === 0 ? -0.063 : 0.063) + ((ir + 0.5) / 8 - 0.5) * 0.106;
         for (let c = 0; c < SOAK_CHIP_COLS; c++) {
-          _dummy.position.set(
-            ((c + 0.5) / SOAK_CHIP_COLS - 0.5) * 0.42,
-            sy + 0.034,
-            ((r + 0.5) / SOAK_CHIP_ROWS - 0.5) * 0.21
-          );
+          const bc = Math.floor(c / 8);
+          const ic = c % 8;
+          const bx = (-0.176 + bc * 0.1175) + ((ic + 0.5) / 8 - 0.5) * 0.100;
+          _dummy.position.set(bx, sy + 0.034, bz);
           _dummy.rotation.set(0, 0, 0);
           _dummy.scale.set(1, 1, 1);
           _dummy.updateMatrix();
@@ -362,20 +398,19 @@ export function buildSoakChamberModule(sharedMaterials, disposables) {
     }
     if (soakChipsInst.instanceColor) soakChipsInst.instanceColor.needsUpdate = true;
 
-    // Update circulating thermal airflow stream particles
+    // Update circulating thermal airflow stream particles (horizontal cross-flow from rear plenum baffle -Z -> +Z across tray tiers!)
     for (let i = 0; i < FLOW_COUNT; i++) {
-      const u = (animTime * 0.42 + i / FLOW_COUNT) % 1.0;
+      const u = (animTime * 0.45 + i / FLOW_COUNT) % 1.0;
       const lane = i % 4;
-      // Air flows down from top blowers across trays, loops up rear coils
-      const angle = u * Math.PI * 2;
-      const fx = cx + (lane - 1.5) * 0.20 + Math.sin(angle) * 0.04;
-      const fy = 1.46 + Math.cos(angle) * 0.40;
-      const fz = -0.42 + Math.sin(angle) * 0.28;
+      const tierBand = Math.floor(i / 4) % 5;
+      const fx = cx + (lane - 1.5) * 0.20 + Math.sin(u * Math.PI * 2 + i) * 0.02;
+      const fy = 1.12 + tierBand * 0.16 + Math.sin(u * Math.PI) * 0.025;
+      const fz = -0.69 + u * 0.62;
 
       _dummy.position.set(fx, fy, fz);
-      _dummy.rotation.set(0, 0, -Math.sin(angle) * 0.4);
-      const pulseScale = 0.75 + 0.35 * Math.sin(angle * 2);
-      _dummy.scale.set(pulseScale, 1, 1);
+      _dummy.rotation.set(0, 0, 0);
+      const pulseScale = 0.65 + 0.45 * Math.sin(u * Math.PI);
+      _dummy.scale.set(pulseScale, 1, 1.35);
       _dummy.updateMatrix();
       flowInst.setMatrixAt(i, _dummy.matrix);
       flowInst.setColorAt(i, _tmpColor);
@@ -1164,25 +1199,44 @@ export function buildDesoakChamberModule(sharedMaterials, disposables) {
   }
   group.add(desFutureTec);
 
-  // Rear gentle recovery heat-exchanger louvers
+  // Rear-Plenum Perforated Recovery Baffle + Twin Centrifugal Blowers + External Rear Drive Motors (hidden in future ATC mode)
+  const desBaselineConvection = new THREE.Group();
+  desBaselineConvection.name = 'desoak-rear-plenum-convection';
+  const desBaffle = helpers.makeBox(0.86, 0.84, 0.014, sharedMaterials.machinedStainless);
+  desBaffle.position.set(cx, 1.46, -0.71);
+  desBaselineConvection.add(desBaffle);
   for (let i = 0; i < 5; i++) {
-    const fin = helpers.makeBox(0.80, 0.016, 0.04, sharedMaterials.brushedAluminum);
-    fin.position.set(cx, 1.15 + i * 0.15, -0.78);
-    group.add(fin);
+    const fin = helpers.makeBox(0.78, 0.020, 0.024, sharedMaterials.structuralCharcoal);
+    fin.position.set(cx, 1.15 + i * 0.15, -0.70);
+    fin.rotation.x = 0.25;
+    desBaselineConvection.add(fin);
   }
 
-  // Top Dual Recovery Exhaust Blower Turbines
   const turbines = [];
   for (const tx of [0.92, 1.36]) {
-    const shroud = helpers.makeCyl(0.165, 0.165, 0.04, 20, sharedMaterials.structuralCharcoal);
-    shroud.position.set(tx, 1.96, -0.46);
-    group.add(shroud);
+    const shroud = helpers.makeCyl(0.155, 0.155, 0.055, 20, sharedMaterials.structuralCharcoal);
+    shroud.rotation.x = Math.PI / 2;
+    shroud.position.set(tx, 1.48, -0.805);
+    desBaselineConvection.add(shroud);
 
-    const turbine = buildBlowerTurbine(sharedMaterials, 0.145);
-    turbine.position.set(tx, 1.94, -0.46);
-    group.add(turbine);
+    const turbine = buildBlowerTurbine(sharedMaterials, 0.138);
+    turbine.rotation.x = Math.PI / 2;
+    turbine.position.set(tx, 1.48, -0.785);
+    desBaselineConvection.add(turbine);
     turbines.push(turbine);
+
+    const tbShaft = helpers.makeCyl(0.014, 0.014, 0.16, 12, sharedMaterials.polishedChrome);
+    tbShaft.rotation.x = Math.PI / 2;
+    tbShaft.position.set(tx, 1.48, -0.88);
+    const extMotor = helpers.makeCyl(0.068, 0.068, 0.13, 18, sharedMaterials.darkMatte);
+    extMotor.rotation.x = Math.PI / 2;
+    extMotor.position.set(tx, 1.48, -0.965);
+    const motorCap = helpers.makeCyl(0.056, 0.062, 0.032, 16, sharedMaterials.semesBlue);
+    motorCap.rotation.x = Math.PI / 2;
+    motorCap.position.set(tx, 1.48, -1.04);
+    desBaselineConvection.add(tbShaft, extMotor, motorCap);
   }
+  group.add(desBaselineConvection);
 
   // 6-Slot Vertical Recovery Elevator Rack + US11892500B2 Rotary Corrective-Fastener Joints
   for (const [rx, rz] of [[0.80, -0.22], [1.48, -0.22], [0.80, -0.62], [1.48, -0.62]]) {
@@ -1223,10 +1277,11 @@ export function buildDesoakChamberModule(sharedMaterials, disposables) {
   disposables.materials.push(desoakTrayFrameMat);
 
   // Slots 0 & 1 left OPEN as bottom pass-through channel so circulating Test Trays NEVER clip static buffered trays!
+  // Populate 4 upper buffered slots with authentic TFE 32×16 = 512P (4×2 modular 8×8 blocks) arrays!
   const DESOAK_BUFFERED_SLOTS = 4;
-  const DESOAK_ROWS = 4;
-  const DESOAK_COLS = 8;
-  const dChipGeo = new THREE.BoxGeometry(0.036, 0.008, 0.036);
+  const DESOAK_ROWS = 16;
+  const DESOAK_COLS = 32;
+  const dChipGeo = new THREE.BoxGeometry(0.0096, 0.007, 0.0102);
   const dChipMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.26, roughness: 0.36 });
   disposables.materials.push(dChipMat);
   const desoakChipsInst = new THREE.InstancedMesh(dChipGeo, dChipMat, DESOAK_BUFFERED_SLOTS * DESOAK_ROWS * DESOAK_COLS);
@@ -1253,13 +1308,24 @@ export function buildDesoakChamberModule(sharedMaterials, disposables) {
       trayPad.position.set(0, sy + 0.025, 0);
       rackGroup.add(trayPad);
 
+      const dSpine = helpers.makeBox(0.47, 0.014, 0.009, desoakTrayFrameMat);
+      dSpine.position.set(0, sy + 0.026, 0);
+      rackGroup.add(dSpine);
+      for (const rx of [-0.118, 0, 0.118]) {
+        const dRib = helpers.makeBox(0.008, 0.014, 0.25, desoakTrayFrameMat);
+        dRib.position.set(rx, sy + 0.026, 0);
+        rackGroup.add(dRib);
+      }
+
       for (let r = 0; r < DESOAK_ROWS; r++) {
+        const br = r < 8 ? 0 : 1;
+        const ir = r % 8;
+        const bz = (br === 0 ? -0.063 : 0.063) + ((ir + 0.5) / 8 - 0.5) * 0.106;
         for (let c = 0; c < DESOAK_COLS; c++) {
-          _dummy.position.set(
-            ((c + 0.5) / DESOAK_COLS - 0.5) * 0.42,
-            sy + 0.034,
-            ((r + 0.5) / DESOAK_ROWS - 0.5) * 0.21
-          );
+          const bc = Math.floor(c / 8);
+          const ic = c % 8;
+          const bx = (-0.176 + bc * 0.1175) + ((ic + 0.5) / 8 - 0.5) * 0.100;
+          _dummy.position.set(bx, sy + 0.034, bz);
           _dummy.rotation.set(0, 0, 0);
           _dummy.scale.set(1, 1, 1);
           _dummy.updateMatrix();
@@ -1312,6 +1378,7 @@ export function buildDesoakChamberModule(sharedMaterials, disposables) {
       desFrostPlane.material.opacity = 0.25 + 0.16 * Math.sin(animTime * 6.0);
     }
     desFutureTec.visible = thermalTier === 'future';
+    desBaselineConvection.visible = thermalTier !== 'future';
     curtainInst.visible = dewTier !== 'removed';
 
     const isRunning = playing && !emo;

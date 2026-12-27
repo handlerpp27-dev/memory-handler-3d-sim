@@ -245,11 +245,25 @@ export function createSoakScene({ machineId = 'm6242p' } = {}) {
     plenumGroup.add(manifold, valve);
   }
 
-  // High-Speed Spinning Centrifugal Circulation Blower Fan (upper-right plenum)
+  // High-Speed Spinning Centrifugal Circulation Blower Fan (side plenum) + External Drive Motor & Thermal-Break Shaft!
   const blowerHousing = makeCyl(0.46, 0.46, 0.24, 28, mats.chassisDark);
   blowerHousing.rotation.z = Math.PI / 2;
   blowerHousing.position.set(plenumX + 0.44, 1.48, 0);
   plenumGroup.add(blowerHousing);
+
+  // Cutaway Insulated Plenum Outer Wall (rear half + lower sill so spinning impeller stays visible!) + Thermal-Break Shaft + External Fan Drive Motor!
+  const plenumOuterWall = makeRoundedBox(0.10, 2.38, 1.12, 0.015, 2, mats.chassisDark);
+  plenumOuterWall.position.set(plenumX + 0.62, 1.42, -0.52);
+  const thermalBreakShaft = makeCyl(0.055, 0.055, 0.34, 16, mats.chrome);
+  thermalBreakShaft.rotation.z = Math.PI / 2;
+  thermalBreakShaft.position.set(plenumX + 0.66, 1.48, 0);
+  const extFanMotor = makeCyl(0.24, 0.24, 0.42, 22, mats.darkMatte);
+  extFanMotor.rotation.z = Math.PI / 2;
+  extFanMotor.position.set(plenumX + 0.96, 1.48, 0);
+  const extMotorCap = makeCyl(0.21, 0.23, 0.09, 20, mats.brandAccent);
+  extMotorCap.rotation.z = Math.PI / 2;
+  extMotorCap.position.set(plenumX + 1.20, 1.48, 0);
+  plenumGroup.add(plenumOuterWall, thermalBreakShaft, extFanMotor, extMotorCap);
 
   const impeller = new THREE.Group();
   impeller.position.set(plenumX + 0.34, 1.48, 0);
@@ -324,16 +338,10 @@ export function createSoakScene({ machineId = 'm6242p' } = {}) {
     collar.position.set(mx, 2.46, 0.45);
     thermalFutureGroup.add(pipe, collar);
   }
-  // Overhead NIR Laser Thermal-Boost Emitter Array
-  const nirBar = makeRoundedBox(1.75, 0.12, 0.34, 0.016, 2, mats.futureViolet);
-  nirBar.position.set(rackX, 2.58, 0);
-  thermalFutureGroup.add(nirBar);
-  for (let b = 0; b < 4; b++) {
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.022, 2.1, 10), mats.futureHoloViolet);
-    beam.position.set(rackX - 0.54 + b * 0.36, 1.5, 0);
-    thermalFutureGroup.add(beam);
-    nirBeams.push(beam);
-  }
+  // Upper Pre-Chilled Liquid Chiller Distribution Manifold (Layer A base + Layer B conductive TEC trim; NO NIR on EMC molded chips!)
+  const chillerHeader = makeRoundedBox(1.80, 0.14, 0.42, 0.018, 2, mats.availEmerald);
+  chillerHeader.position.set(rackX, 2.56, 0);
+  thermalFutureGroup.add(chillerHeader);
   thermalFutureGroup.visible = false;
   root.add(wrapExplodable(thermalFutureGroup, 0.15, 0.22, 0.25));
 
