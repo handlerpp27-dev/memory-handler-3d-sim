@@ -17,12 +17,20 @@ const TEMP_PRESETS = [
   { temp: 125, label: '125°', title: '차량용 AEC-Q100 Grade 1 (125°C)' },
   { temp: 150, label: '150°', title: '차량용 AEC-Q100 Grade 0 (150°C)' },
 ];
-const PARALLELISM_OPTIONS = [128, 256, 512];
+const PARALLELISM_OPTIONS = [
+  { value: 128, label: '128P', title: '128P 동시 측정 (초기 양산 / 고속 DRAM)' },
+  { value: 256, label: '256P', title: '256P 동시 측정 (필드 256-Para Kit)' },
+  { value: 512, label: '512P', title: '512P 동시 측정 (M6242P / STH-5800 주력 양산 표준)' },
+  { value: 768, label: '768P', title: '768P: M6242 SEC 20-F 확장 (고밀도 3D NAND / DRAM)' },
+  { value: 1024, label: '1024P', title: '1024P: 차세대 모듈형 512P×2 / 256P×4 분할 가압' },
+];
 const DEFAULT_TIMING_PRESETS = [
   { id: 'dram-fast', labelKo: '고속 DRAM (40s)', testTimeSec: 40, indexTimeSec: { m6242p: 3.7, sth5800: 5.6 }, parallelism: 512 },
   { id: 'std-3bin', labelKo: '3BIN 기준 (58s)', testTimeSec: 58, indexTimeSec: { m6242p: 3.7, sth5800: 5.6 }, parallelism: 512 },
   { id: 'short-screen', labelKo: '단시간 (10s)', testTimeSec: 10, indexTimeSec: { m6242p: 3.7, sth5800: 5.6 }, parallelism: 512 },
   { id: 'long-nand', labelKo: '장시간 NAND (90s)', testTimeSec: 90, indexTimeSec: { m6242p: 3.7, sth5800: 5.6 }, parallelism: 512 },
+  { id: 'm6242-768p-ext', labelKo: '768P 확장 (55s)', testTimeSec: 55, indexTimeSec: { m6242p: 4.1, sth5800: 6.0 }, parallelism: 768 },
+  { id: 'nextgen-1024p-modular', labelKo: '1024P 모듈형 (65s)', testTimeSec: 65, indexTimeSec: { m6242p: 4.5, sth5800: 6.2 }, parallelism: 1024 },
 ];
 const STOCKER_ROLE_ORDER = ['load', 'empty', 'pass', 'retest', 'fail'];
 const DEFAULT_STOCKER_ROLES = {
@@ -174,9 +182,18 @@ function computePhysicsSnapshot(state, machineId) {
   const baseCeiling = machineId === 'sth5800' ? 29000 : 42200;
   const effIdxClamped = Math.max(0.5, effectiveIndexSec);
   const upgradeGain = Math.max(0.45, Math.min(2.6, defaultIdx / effIdxClamped));
-  const handlerCeilingUph = Math.min(95000, baseCeiling * upgradeGain);
-  const isCapped = siteUph > handlerCeilingUph;
-  const theoreticalUph = Math.round(Math.min(siteUph, handlerCeilingUph));
+  const paraCeilingMult = parallelism > 512 ? parallelism / 512 : 1.0;
+  const maxCap = parallelism >= 1024 ? 110000 : 95000;
+  const fallbackCeilingUph = Math.min(maxCap, baseCeiling * upgradeGain * paraCeilingMult);
+  const isPhysicsLive =
+    (state.timingMode || 'physics') === 'physics' &&
+    Boolean(state.playing && !state.emoStop && state.docked) &&
+    typeof metricSrc?.uph === 'number' &&
+    metricSrc.uph > 0;
+  const theoreticalUph = isPhysicsLive
+    ? Math.round(metricSrc.uph)
+    : Math.round(Math.min(siteUph, fallbackCeilingUph));
+  const isCapped = siteUph > theoreticalUph + 1;
   return {
     testTimeSec,
     parallelism,
@@ -184,7 +201,7 @@ function computePhysicsSnapshot(state, machineId) {
     effectiveIndexSec,
     tactTimeSec,
     siteUph: Math.round(siteUph),
-    handlerCeilingUph: Math.round(handlerCeilingUph),
+    handlerCeilingUph: Math.round(isCapped ? theoreticalUph : fallbackCeilingUph),
     isCapped,
     theoreticalUph,
   };
@@ -669,10 +686,11 @@ export class UIManager {
             </div>
 
             <div class="tp-para-row">
-              <span class="tp-label">동시 측정 병렬도 (Parallelism)</span>
+              <span class="tp-label">병렬도 (PARA)</span>
               <div class="tp-para-pills" role="group" aria-label="Parallelism 선택">
                 ${PARALLELISM_OPTIONS.map(
-                  (p) => `<button type="button" class="tp-para-btn" data-parallelism="${p}">${p}P</button>`
+                  (p) =>
+                    `<button type="button" class="tp-para-btn ${p.value >= 768 ? 'is-ext' : ''}" data-parallelism="${p.value}" title="${escapeHtml(p.title)}">${p.label}</button>`
                 ).join('')}
               </div>
             </div>

@@ -49,6 +49,22 @@ export const TIMING_PRESETS = Object.freeze([
     indexTimeSec: { m6242p: 3.7, sth5800: 5.6 },
     parallelism: 512,
   },
+  {
+    id: 'm6242-768p-ext',
+    labelKo: '768P 확장 (M6242 SEC 20-F · 55s)',
+    descriptionKo: 'M6242 SEC Form 20-F 768P 확장 병렬 테스트 기준 (55s Test)',
+    testTimeSec: 55.0,
+    indexTimeSec: { m6242p: 4.1, sth5800: 6.0 },
+    parallelism: 768,
+  },
+  {
+    id: 'nextgen-1024p-modular',
+    labelKo: '1024P 차세대 모듈형 (512P×2 · 65s)',
+    descriptionKo: '차세대 1024P 모듈러 분할 가압(512P×2 / 256P×4) 초고병렬 기준',
+    testTimeSec: 65.0,
+    indexTimeSec: { m6242p: 4.5, sth5800: 6.2 },
+    parallelism: 1024,
+  },
 ]);
 
 /**

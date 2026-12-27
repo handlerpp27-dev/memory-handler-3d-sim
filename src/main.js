@@ -35,7 +35,7 @@ export const MIN_TEST_TIME_SEC = 1.0;
 export const MAX_TEST_TIME_SEC = 120.0;
 export const MIN_INDEX_TIME_SEC = 0.5;
 export const MAX_INDEX_TIME_SEC = 15.0;
-export const VALID_PARALLELISM = Object.freeze([128, 256, 512]);
+export const VALID_PARALLELISM = Object.freeze([128, 256, 512, 768, 1024]);
 export const DEFAULT_INDEX_TIME_SEC = Object.freeze({ m6242p: 3.7, sth5800: 5.6 });
 
 const EQUAL_STAGE_BOUNDS = Object.freeze(
@@ -65,7 +65,9 @@ function normalizeParallelism(value) {
   if (VALID_PARALLELISM.includes(num)) return num;
   if (num <= 192) return 128;
   if (num <= 384) return 256;
-  return 512;
+  if (num <= 640) return 512;
+  if (num <= 896) return 768;
+  return 1024;
 }
 
 function normalizeStockerArray(machineId, arr) {
@@ -159,7 +161,9 @@ export function computeMachineUph(machineId, state) {
   const baseIdx = DEFAULT_INDEX_TIME_SEC[machineId] ?? (machineId === 'sth5800' ? 5.6 : 3.7);
   const effIdx = Math.max(MIN_INDEX_TIME_SEC, computeEffectiveIndexSec(machineId, state));
   const upgradeGain = Math.max(0.45, Math.min(2.6, baseIdx / effIdx));
-  const handlerCeilingUph = Math.min(95000, baseCeiling * upgradeGain);
+  const paraScale = state.parallelism > 512 ? state.parallelism / 512 : 1.0;
+  const maxCeilingCap = state.parallelism >= 1024 ? 110000 : 95000;
+  const handlerCeilingUph = Math.min(maxCeilingCap, baseCeiling * paraScale * upgradeGain);
   return Math.round(Math.min(siteUph, handlerCeilingUph));
 }
 

@@ -978,7 +978,9 @@ function evaluateSinglePass(machine, selectedStates, testTimeSec, parallelism, t
     0.45,
     Math.min(2.35, machine.baseIndexTimeSec / Math.max(machine.minIndexTimeSec, machine.baseIndexTimeSec + asyncDeltaIndex * 0.85))
   );
-  const handlerCeilingUph = Math.min(95000, baseCeilingUph * pnpSpeedRatio);
+  const paraScale = parallelism > 512 ? parallelism / 512 : 1.0;
+  const maxCeilingCap = parallelism >= 1024 ? 110000 : 95000;
+  const handlerCeilingUph = Math.min(maxCeilingCap, baseCeilingUph * paraScale * pnpSpeedRatio);
   const idealUph = Math.min(siteUph, handlerCeilingUph);
 
   // Realistic physical jam floor (<= 1 / 55,000) so compounded multipliers stay grounded
@@ -1127,6 +1129,15 @@ export function evaluateMechatronicsConfig(machineId, tierMap = {}, options = {}
       code: 'optical-removed',
       titleKo: '트레이 광파이버·돌출 감지 제거 — 잼 1.90배 폭증',
       detailKo: '돌출 칩·이중 적재 트레이 미검출로 챔버 내부 치명적 크래시 잼 위험이 커집니다.',
+    });
+  }
+
+  if (parallelism >= 1024 && (curStates.pusher_press_loadcell === 'baseline' || curStates.pusher_press_loadcell === 'removed')) {
+    warnings.push({
+      severity: 'danger',
+      code: 'para-1024p-rigid-pusher-limit',
+      titleKo: '1024P 동시 압착 하중(50~110 kN · 5~11톤) — 기존 강체 푸셔 휨 한계',
+      detailKo: '1024P 초고병렬 동시 압착 시 기존 단일 강체 푸셔는 프레임 휨과 접촉 불균일이 발생합니다. 모듈형 분할 가압(256P×4 / 512P×2) + 다구역 피에조 액티브 레벨링(현존 고급 이상) 업그레이드가 필수입니다.',
     });
   }
 

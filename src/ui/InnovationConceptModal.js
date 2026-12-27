@@ -69,42 +69,42 @@ const HORIZON_META = {
 
 const PILLAR_CONTENT = {
   overview: {
-    kicker: 'PILLAR 04 · INTEGRATED NEXT-GEN ARCHITECTURE (IEEE/ASME CALIBRATED)',
-    title: 'Project HYPER-H1 — 무챔버 · MagLev 하드스톱 · 듀얼존 연속 스왑 통합 셀',
+    kicker: 'PILLAR 05 · INTEGRATED HYPER-H1 ARCHITECTURE & FUTURE PARA SCALING',
+    title: 'Project HYPER-H1 — 무챔버 · MagLev · 512P→1,024P/2,048P+ 모듈러 확장 셀',
     painPoint:
-      '기존 8단 대류 소크/디소크 챔버(풋프린트 ~7.4m², 온도 전환 25~45분) + 3.7~5.6s 사이트 인덱스 + 32-노즐 갱피커의 3BIN 분산 손실(-27.5%)이 생산성과 공간 효율의 물리적 병목.',
+      '고집적 DDR5/NAND/AI 테스트 시간(60~120s+) 증가로 PARA 확장이 필수이나, 현행 일체형 강체 푸셔·대형 트레이는 1,024P에서 50~110 kN(5~11톤) 압착 휨·mm급 열팽창·발열/SI 밀도·ATE 핀 비용의 물리적 벽에 봉착.',
     breakthrough:
-      '대류 챔버를 직결 하이브리드 ATC로 대체하고, 평면 6-DOF MagLev 군집(테스트 시 키네마틱 하드스톱 착지) + 듀얼존 1.2s 기계 스왑 + AI 무인 셀로 풋프린트당 생산성을 극대화.',
+      '256P×4 / 512P×2 분할 능동 가압(다구역 피에조+하드스톱) + 6-DOF MagLev 모듈러 캐리어 + 직결 ATC + MBIST/DFT 저핀수 병렬 테스트로 512P→768P→1,024P→2,048P+(Strip/KGD) 선형 확장.',
     kpis: [
       { label: 'Dual-Zone Swap', value: '1.2s', delta: '기계 스왑 1.0~1.5s', tone: 'good' },
       { label: '설비 풋프린트', value: '-45%', delta: '~3.8m² 무챔버 셀', tone: 'good' },
-      { label: '실효 UPEH (OEE 94%)', value: '85~95k+', delta: 'Dual 512P (2× ATE)', tone: 'violet' },
+      { label: 'PARA 확장 로드맵', value: '512→2048P', delta: '256P×4 · Strip/KGD', tone: 'violet' },
       { label: '체인지킷 전환', value: '5~12분', delta: 'SW 피치 + 국부 ATC', tone: 'cyan' },
     ],
     cards: [
       {
         horizon: 'short',
-        title: 'Dual-Zone Ping-Pong 연속 스왑 (1.0–1.5s 기계 스왑 · OEE 94%)',
+        title: 'Dual-Zone Ping-Pong 연속 스왑 + 512P→768P/1,024P 분할 모듈러 가압 (256P×4 / 512P×2)',
         principle:
-          'Zone A가 512P 전기 테스트를 수행하는 동안 Zone B가 1.0~1.5s 내 MagLev 스왑과 CRES 이상 핀 선별 레이저 세정을 병렬 완료 (0.4s는 대역폭 제한형 전기 RF Mux 전용; Dual 1024P 확장 시 ATE 테스터 2× CapEx 필요).',
-        effects: ['기계 스왑 1.0~1.5s', '테스터 가동률 95%+', '3BIN 손실 0%'],
-        challenge: 'Dual-Zone 1024P 구성 시 ATE 2대 CapEx 대비 CoT($/chip) 최적화 및 고속 도킹 열간섭 차폐',
+          '단일 대형 트레이·강체 푸셔로 1,024P를 누르면 50~110 kN(5~11톤) 휨과 mm급 열팽창이 발생하므로, 256P×4 또는 512P×2 분할 능동 프레스 + 1.0~1.5s Ping-Pong 스왑으로 하중·열응력을 분산 (1,024P 시 ATE 2× CapEx 투명 고려).',
+        effects: ['256P×4 / 512P×2 분할 가압', '기계 스왑 1.0~1.5s', '3BIN 손실 0%'],
+        challenge: '1,024P 구성 시 ATE 2× CapEx 대비 CoT($/chip) 최적화 및 분할 모듈 간 고속 도킹·열차폐 정밀도',
       },
       {
         horizon: 'mid',
-        title: 'Zero-Chamber 6-DOF MagLev 군집 + 키네마틱 하드스톱(Hard-Stop) 착지',
+        title: 'Zero-Chamber 6-DOF MagLev 모듈러 캐리어 + 키네마틱 하드스톱 착지 + 직결 ATC',
         principle:
-          'Beckhoff XPlanar/ACOPOS 6D급 평면 MagLev의 수직 부상력은 4~140 N으로 512P 가압력(6.2~55.4 kN)을 직접 지지할 수 없으므로, 테스트 사이트 진입 시 정밀 키네마틱 하드스톱에 착지해 하중을 프레임으로 바이패스하고 SmCo 내열 자석·단열 실드를 적용.',
-        effects: ['풋프린트 -45%', '온도 전환 3~8분', '하중·열 완전 격리'],
-        challenge: '80~120°C 이상 NdFeB 감자 방지를 위한 SmCo 내열 자석 채택 및 하드스톱 ±5µm 반복 착지 정밀도',
+          '대형 1,024P 일체형 트레이 대신 4~16칩 MagLev 모듈러 캐리어를 테스트 존에 조합·집결시켜 mm급 CTE 열팽창을 국소화하고, 압착 시 정밀 하드스톱 착지(MagLev 14kg 한계 우회) + 직결 2상 ATC로 고밀도 발열을 분산 제어.',
+        effects: ['풋프린트 -45%', '트레이 열팽창 국소화', '하중·열 완전 격리'],
+        challenge: 'SmCo 내열 자석(80~120°C+ 감자 방지), 하드스톱 ±5µm 반복 착지 및 고밀도 SI 임피던스 정합',
       },
       {
         horizon: 'moonshot',
-        title: 'AI Zero-Escape Lights-Out 자율 무인 셀 (SEMI E79 OEE 93~95%)',
+        title: '2,048P+ Strip/KGD 초병렬 + MBIST/DFT 저핀수 테스트 & AI Lights-Out 셀',
         principle:
-          '실시간 핀 접촉저항(CRES) 드리프트 AI, 온다이 TSD 열화상 디지털 트윈, OHT 자동 공급을 통합해 과검출(False-Fail)을 0.2~0.4% 수준으로 억제하고 외부 트레이 결함 포함 Jam Rate 하한(1/40k~1/60k)에 근접.',
-        effects: ['Jam Rate 1/40k~1/60k', 'False-Fail -70~80%', 'SEMI E79 OEE 94%'],
-        challenge: '외부 휨 JEDEC 트레이·파손 패키지 등 비가역 잼 자동 리젝트 복구(MTTR < 0.8분) 및 MES 보안 폐루프',
+          '장시간 NAND/AI 메모리 테스트의 ATE 핀 채널 비용 벽을 넘기 위해 칩 내장 MBIST/DFT 저핀수(Low-Pin-Count) 병렬 프로토콜과 Strip/KGD(Known Good Die) 일괄 캐리어를 결합, 2,048P+ 초병렬과 SEMI E79 OEE 93~95% 자율 팹 실현.',
+        effects: ['2,048P+ Strip/KGD 확장', 'MBIST/DFT 핀 비용 절감', 'SEMI E79 OEE 94%'],
+        challenge: 'DRAM/NAND 고속 AC 타이밍 커버리지와 저핀수 DFT 간 테스트 품질 트레이드오프 및 Strip 평탄도 제어',
       },
     ],
   },
@@ -324,10 +324,10 @@ const COMPARISON_ROWS = [
     hyper: '2.4 × 1.60 m (~3.84 m² · -45% 무챔버)',
   },
   {
-    metric: '실효 UPEH · CapEx',
-    m6242p: '512P (1× ATE) · 34~38k 실효 (최대 42.2k)',
-    sth5800: '512P (1× ATE) · 3BIN 26~29k (1BIN 40k)',
-    hyper: '512P (1× ATE) 41~44k · Dual 1024P (2× ATE) 85~95k+',
+    metric: 'PARA 확장 · CapEx',
+    m6242p: '512P (SEC 20-F 768P) · 1× ATE · 34~38k 실효',
+    sth5800: '512P (3BIN 26~29k / 1BIN 40k) · 1× ATE',
+    hyper: '512P(1×) → 768P → 1,024P(256P×4·2× ATE) → 2,048P+(Strip/KGD·MBIST)',
   },
 ];
 
@@ -349,11 +349,11 @@ const ROADMAP_STAGES = [
     phase: 'PHASE 2 · HYBRID ZERO-CHAMBER',
     trl: 'TRL 6–7 · 차세대 시제품/양산 파일럿',
     tone: 'mid',
-    title: '프리칠드+TEC/2상 ATC + 6-DOF MagLev 하드스톱 셀',
+    title: '768P/1,024P (256P×4) 분할 가압 + MagLev 하드스톱 셀',
     items: [
       '대류 챔버 제거 · 구역/직결 하이브리드 ATC (전환 3~8분, ±0.5°C)',
-      '6-DOF MagLev 자동 BIN 분기(3BIN 손실 0%) + CRES 0.5~2s 선별 레이저',
-      '풋프린트 -45% · 기계 스왑 1.2s · Dual 512P (2× ATE) 82~88k UPEH',
+      '6-DOF MagLev 3BIN 자동분기(0% 손실) + BGA 접촉흔 폐루프 AI + 선별 레이저',
+      '256P×4 / 512P×2 분할 가압 · 1,024P(2× ATE) 82~95k UPEH · 풋프린트 -45%',
     ],
   },
   {
@@ -361,11 +361,11 @@ const ROADMAP_STAGES = [
     phase: 'PHASE 3 · FRONTIER HYPER-H1 CELL',
     trl: 'TRL 3–5 · 프론티어 R&D 아키텍처',
     tone: 'moonshot',
-    title: '128ch 피에조 진공 · 노출다이 레이저 · 하이브리드 비접촉',
+    title: '2,048P+ Strip/KGD · MBIST/DFT · DVS·하이브리드 비접촉',
     items: [
-      '64~128ch 0.4ms 피에조 진공 어레이 + Exposed-Die 808–980nm 레이저',
-      '고속 I/O 비접촉(32Gbps+) + 저하중 DC 핀 하이브리드 · OEE 94%',
-      'Dual 1024P 셀 85~95k+ 실효 UPEH · 풋프린트당 생산성 ~3.5× 혁신',
+      '2,048P+ Strip/KGD 모듈러 + MBIST/DFT 저핀수 병렬 (ATE 핀 비용 돌파)',
+      '128ch 0.4ms 피에조 진공 + DVS(1µs)·SWIR/LWIR AI + 고속 I/O 비접촉',
+      '장시간 NAND/AI 테스트 100k~145k+ UPEH · 풋프린트당 생산성 ~4× 혁신',
     ],
   },
 ];
@@ -1792,68 +1792,96 @@ export class InnovationConceptModal {
   _computeUpeh(testTimeSec, hyperPara) {
     const tt = Math.max(5, Number(testTimeSec) || 40);
     // Max-plus bottleneck + SEMI E79 OEE calibrated physics (docs/deep-audit-papers-physics.md §3.2 & §4.1):
-    // - Advantest M6242P (512P, 1x ATE, 3BIN): Index 3.7s, Dual-Unloader P&P ceiling 43.7s (~42.2k gross), OEE 0.90
+    // - Advantest M6242P (512P baseline, 1x ATE, 3BIN): Index 3.7s, Dual-Unloader P&P ceiling 43.7s (~42.2k gross), OEE 0.90
     const m62Tact = Math.max(tt + 3.7, 43.7);
     const m62Uph = Math.round(((512 * 3600) / m62Tact) * 0.9);
-    // - SEMES STH-5800 (512P, 1x ATE, 3BIN): Index 5.6s, 32-picker 3BIN multi-stop ceiling 63.5s (~29k gross), OEE 0.90
+    // - SEMES STH-5800 (512P baseline, 1x ATE, 3BIN): Index 5.6s, 32-picker 3BIN multi-stop ceiling 63.5s (~29k gross), OEE 0.90
     const sthTact = Math.max(tt + 5.6, 63.5);
     const sthUph = Math.round(((512 * 3600) / sthTact) * 0.9);
-    // - Project HYPER-H1: Mechanical Dual-Zone MagLev Swap 1.2s (1.0~1.5s), 0% 3BIN penalty, OEE 0.94,
-    //   128ch piezo-vac + MagLev ceiling (~65k single 512P / ~115k dual 1024P gross)
-    const hyperGrossCap = hyperPara >= 1024 ? 115000 : 65000;
-    const hyperTact = Math.max(tt + 1.2, (hyperPara * 3600) / hyperGrossCap);
-    const hyperUph = Math.round(((hyperPara * 3600) / hyperTact) * 0.94);
+
+    // - Project HYPER-H1 Future PARA Scaling (512P -> 768P -> 1024P Modular -> 2048P Strip/KGD):
+    const paraConfig = {
+      512: {
+        idx: 1.2,
+        grossCap: 65000,
+        oee: 0.94,
+        label: 'HYPER-H1 (512P)',
+        note: '512P (동일 1× ATE CapEx) · 기계 스왑 1.2s · OEE 94% · 3BIN 손실 0%',
+      },
+      768: {
+        idx: 1.4,
+        grossCap: 92000,
+        oee: 0.94,
+        label: 'HYPER-H1 (768P)',
+        note: '768P (256P×3 분할 가압 · 1.5× ATE / 고밀도 로드보드 · M6242 SEC 20-F 확장급)',
+      },
+      1024: {
+        idx: 1.5,
+        grossCap: 118000,
+        oee: 0.94,
+        label: 'HYPER-H1 (1024P)',
+        note: '1,024P (512P×2 / 256P×4 분할 가압 · ⚠️ 2× ATE CapEx 필요 · 50~110kN 휨 회피)',
+      },
+      2048: {
+        idx: 1.8,
+        grossCap: 165000,
+        oee: 0.93,
+        label: 'HYPER-H1 (2048P)',
+        note: '2,048P+ (Strip/KGD 모듈러 · MBIST/DFT 저핀수 병렬 필수 · 장시간 테스트 100k+ 돌파)',
+      },
+    };
+    const cfg = paraConfig[hyperPara] || paraConfig[1024];
+    const hyperTact = Math.max(tt + cfg.idx, (hyperPara * 3600) / cfg.grossCap);
+    const hyperUph = Math.round(((hyperPara * 3600) / hyperTact) * cfg.oee);
 
     const maxVal = Math.max(m62Uph, sthUph, hyperUph, 1);
     const multVsM62 = (hyperUph / Math.max(1, m62Uph)).toFixed(2);
-    const capexNote =
-      hyperPara >= 1024
-        ? '기계 스왑 1.2s · OEE 94% · ⚠️ Dual 1024P 구성은 ATE 테스터 2× CapEx 필요 (풋프린트당 생산성 ~3.5×)'
-        : '기계 스왑 1.2s · OEE 94% · 동일 1× ATE CapEx 비교 (3BIN 손실 0% · CoT 절감)';
-    return { m62Uph, sthUph, hyperUph, maxVal, multVsM62, capexNote };
+    return { m62Uph, sthUph, hyperUph, maxVal, multVsM62, capexNote: cfg.note, hyperLabel: cfg.label };
   }
 
   _renderRoadmapPane() {
-    const { m62Uph, sthUph, hyperUph, maxVal, multVsM62, capexNote } = this._computeUpeh(
+    const { m62Uph, sthUph, hyperUph, maxVal, multVsM62, capexNote, hyperLabel } = this._computeUpeh(
       this._calcTestTime,
       this._calcHyperPara
     );
 
     this._contentPane.innerHTML = `
       <div class="icm-section-head">
-        <div class="icm-section-kicker">PILLAR 05 · EXECUTIVE COMPARISON & TRL ROADMAP (MAX-PLUS + OEE CALIBRATED)</div>
+        <div class="icm-section-kicker">PILLAR 06 · EXECUTIVE COMPARISON, FUTURE PARA SCALING & TRL ROADMAP</div>
         <h2 class="icm-section-title">현행 (M6242P · STH-5800) vs 차세대 혁신 (HYPER-H1) 종합 비교</h2>
       </div>
 
       <div class="icm-sim-card">
         <div class="icm-sim-top">
-          <div class="icm-sim-title">⚡ 실효 UPEH 시뮬레이터 (Max-Plus 병목 · 3BIN · OEE 반영)</div>
+          <div class="icm-sim-title">⚡ 실효 UPEH · PARA 확장 시뮬레이터 (Max-Plus · 3BIN · OEE)</div>
           <div class="icm-sim-controls">
             <label class="icm-slider-wrap">
               <span>Test Time</span>
               <input type="range" class="icm-slider" min="5" max="120" step="1" value="${this._calcTestTime}" data-calc-test-time />
               <span class="icm-slider-val" data-calc-tt-label>${this._calcTestTime}s</span>
             </label>
-            <div class="icm-para-seg" role="group" aria-label="HYPER-H1 병렬도 및 ATE 구성 선택">
-              <button type="button" class="icm-para-btn ${this._calcHyperPara === 512 ? 'is-active' : ''}" data-hyper-para="512">512P (1× ATE)</button>
-              <button type="button" class="icm-para-btn ${this._calcHyperPara === 1024 ? 'is-active' : ''}" data-hyper-para="1024">1024P (2× ATE)</button>
+            <div class="icm-para-seg" role="group" aria-label="HYPER-H1 미래 PARA 확장 선택">
+              <button type="button" class="icm-para-btn ${this._calcHyperPara === 512 ? 'is-active' : ''}" data-hyper-para="512" title="동일 1× ATE 비교">512P</button>
+              <button type="button" class="icm-para-btn ${this._calcHyperPara === 768 ? 'is-active' : ''}" data-hyper-para="768" title="256P×3 분할 확장 (M6242 SEC 20-F급)">768P</button>
+              <button type="button" class="icm-para-btn ${this._calcHyperPara === 1024 ? 'is-active' : ''}" data-hyper-para="1024" title="512P×2 / 256P×4 모듈러 (2× ATE)">1024P</button>
+              <button type="button" class="icm-para-btn ${this._calcHyperPara === 2048 ? 'is-active' : ''}" data-hyper-para="2048" title="Strip/KGD + MBIST/DFT 저핀수 병렬">2048P</button>
             </div>
           </div>
         </div>
 
         <div class="icm-bars">
           <div class="icm-bar-row">
-            <span class="icm-bar-name">M6242P (1× ATE)</span>
+            <span class="icm-bar-name">M6242P (512P · 1×)</span>
             <div class="icm-bar-track"><div class="icm-bar-fill is-m62" data-bar="m62" style="width:${((m62Uph / maxVal) * 100).toFixed(1)}%"></div></div>
             <span class="icm-bar-val" data-val="m62">${fmtK(m62Uph)} UPEH</span>
           </div>
           <div class="icm-bar-row">
-            <span class="icm-bar-name">STH-5800 (1× ATE)</span>
+            <span class="icm-bar-name">STH-5800 (512P · 1×)</span>
             <div class="icm-bar-track"><div class="icm-bar-fill is-sth" data-bar="sth" style="width:${((sthUph / maxVal) * 100).toFixed(1)}%"></div></div>
             <span class="icm-bar-val" data-val="sth">${fmtK(sthUph)} UPEH</span>
           </div>
           <div class="icm-bar-row">
-            <span class="icm-bar-name">🚀 HYPER-H1</span>
+            <span class="icm-bar-name" data-hyper-name>🚀 ${escapeHtml(hyperLabel)}</span>
             <div class="icm-bar-track"><div class="icm-bar-fill is-hyper" data-bar="hyper" style="width:${((hyperUph / maxVal) * 100).toFixed(1)}%"></div></div>
             <span class="icm-bar-val is-hyper" data-val="hyper">${fmtK(hyperUph)} (${multVsM62}×)</span>
           </div>
@@ -1912,7 +1940,7 @@ export class InnovationConceptModal {
 
   _updateRoadmapCalculatorDOM() {
     if (!this._contentPane) return;
-    const { m62Uph, sthUph, hyperUph, maxVal, multVsM62, capexNote } = this._computeUpeh(
+    const { m62Uph, sthUph, hyperUph, maxVal, multVsM62, capexNote, hyperLabel } = this._computeUpeh(
       this._calcTestTime,
       this._calcHyperPara
     );
@@ -1922,6 +1950,9 @@ export class InnovationConceptModal {
 
     const capexEl = this._contentPane.querySelector('[data-calc-capex-note]');
     if (capexEl) capexEl.textContent = capexNote;
+
+    const hyperNameEl = this._contentPane.querySelector('[data-hyper-name]');
+    if (hyperNameEl) hyperNameEl.textContent = `🚀 ${hyperLabel}`;
 
     this._contentPane.querySelectorAll('[data-hyper-para]').forEach((btn) => {
       btn.classList.toggle('is-active', Number(btn.dataset.hyperPara) === this._calcHyperPara);
