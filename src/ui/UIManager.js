@@ -77,7 +77,7 @@ const SHORT_LABEL_OVERRIDES = {
   'm6242p-loader-stocker': '스토커 ST1–ST3 (Load/Emp)',
   'm6242p-load-complex-arm': '로딩 복합 암 P&P',
   'm6242p-test-tray-shuttle': '512P 테스트 트레이',
-  'm6242p-align-vision-unit': 'Set Plate · 비전 정렬',
+  'm6242p-align-vision-unit': 'Set Plate · Replace (기계정렬)',
   'm6242p-soak-chamber': '소크 항온 챔버',
   'm6242p-test-site-contact': '512P 컨택 · Hi-Fix',
   'm6242p-pusher-match-kit': '푸셔 · Match Plate',
@@ -91,7 +91,7 @@ const SHORT_LABEL_OVERRIDES = {
   'sth5800-input-loader': '스토커 STK1–STK3 (Load/Emp)',
   'sth5800-input-picker': '로딩 P&P 갠트리',
   'sth5800-test-tray-loop': '512P 테스트 트레이',
-  'sth5800-vision-autoteach': '비전 오토티칭',
+  'sth5800-vision-autoteach': '오토티칭 카메라 (셋업용)',
   'sth5800-soak-chamber': '소크 챔버 (-60~160°C)',
   'sth5800-test-site-chamber': '512P 수직 테스트 사이트',
   'sth5800-pusher-matchplate': '수평 푸셔 · 매치플레이트',
@@ -105,9 +105,11 @@ const SHORT_LABEL_OVERRIDES = {
 
 const COMPARE_LABEL_OVERRIDES = {
   'm6242p-loader-stocker': '스토커 ST1–3',
+  'm6242p-align-vision-unit': '기계식 정렬 (Set Plate)',
   'm6242p-unload-complex-arm': '듀얼 언로더 UL-1/2',
   'm6242p-unloader-bin-stocker': '스토커 ST4–9 (BIN)',
   'sth5800-input-loader': '스토커 STK1–3',
+  'sth5800-vision-autoteach': '오토티칭 (셋업용)',
   'sth5800-output-unloader': '스토커 STK4–7 (3BIN)',
 };
 

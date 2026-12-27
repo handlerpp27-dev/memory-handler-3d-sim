@@ -47,11 +47,11 @@ const DETAILED_COMPARISON_ROWS = [
   },
   {
     category: '정렬 · 비전 오토티칭',
-    m6242p: 'Set Plates · Latch Openers 정밀 정렬 + 광학 비전 검사',
+    m6242p: '기계식 Set Plate · Replace Unit (N Pitch) · Latch Openers (표준 M6242 로딩 비전 미탑재 · 0.3mm 비전은 후속 M6245 옵션)',
     m6242pTag: '공식 확인',
-    sth5800: 'Vision Auto-Teaching 시스템 (ΔX/ΔY/Δθ 및 픽업·소켓 좌표 자동 학습)',
+    sth5800: 'COK 교체·셋업 좌표 자동 학습용 소형 Vision Auto-Teaching 카메라 (양산 로딩은 기계식 포켓/버퍼 정렬 · 상시 칩 비전 아님)',
     sth5800Tag: '공식 확인',
-    baseline: 'Top/Bottom 머신비전 정렬 + COK 교체 후 자동 티칭(Changeover 단축)',
+    baseline: '기계식 포켓/Set Plate 정렬 + 셋업용 오토티칭 (인라인 상시 칩 비전은 고속 옵션/차세대 사양)',
   },
   {
     category: '테스터 도킹 시스템',

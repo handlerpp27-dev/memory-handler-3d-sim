@@ -892,7 +892,8 @@ export function buildTestTrayShuttle(sharedMaterials) {
 }
 
 // =============================================================================
-// 04. SET PLATE, LATCH OPENER & PRECISION VISION ALIGNMENT BRIDGE
+// 04. MECHANICAL ALIGNMENT UNIT: SET PLATE, LATCH OPENER, REPLACE UNIT (N-PITCH)
+//     & OPTIONAL UPGRADE VISION BRIDGE (M6242/M6243 Baseline = NO Vision Camera!)
 // =============================================================================
 export function buildAlignVisionUnit(sharedMaterials) {
   const { helpers } = sharedMaterials;
@@ -905,36 +906,75 @@ export function buildAlignVisionUnit(sharedMaterials) {
   // Centered over test-tray shuttle path (Z = 0.26) cleanly clear of Window Set Stages (Z = 0.542) & stockers!
   const midZ = 0.26;
 
+  // Low-profile mechanical support brackets for Set Plate & Latch Opener (always present, NO tall camera bridge!)
   for (const sz of [0.09, 0.43]) {
-    const col = helpers.makeRoundedBox(0.052, 0.46, 0.052, 0.008, 2, sharedMaterials.structuralCharcoal);
-    col.position.set(0, 1.36, sz);
-    group.add(col);
+    const lowPost = helpers.makeRoundedBox(0.044, 0.24, 0.044, 0.006, 2, sharedMaterials.structuralCharcoal);
+    lowPost.position.set(0, 1.16, sz);
+    group.add(lowPost);
   }
 
-  const topBar = helpers.makeRoundedBox(0.54, 0.065, 0.38, 0.01, 2, sharedMaterials.advantestPanelSilver);
-  topBar.position.set(0, 1.56, midZ);
-  group.add(topBar);
-
-  for (const sx of [-0.272, 0.272]) {
-    const badge = helpers.makeBox(0.012, 0.03, 0.32, sharedMaterials.advantestCrimson);
-    badge.position.set(sx, 1.56, midZ);
-    group.add(badge);
+  // Compact Optical Fiber Presence Sensors (`DCB-ES16431X01`) on Set Plate front edge (NOT vision cameras!)
+  const fiberSensorLeds = [];
+  for (const fx of [-0.19, 0.19]) {
+    const fiberHead = helpers.makeBox(0.018, 0.020, 0.022, sharedMaterials.darkMatte);
+    fiberHead.position.set(fx, 1.175, 0.425);
+    group.add(fiberHead);
+    const fLedMat = helpers.createLedMaterial(0x22c55e, 1.0);
+    ownedMaterials.push(fLedMat);
+    const fLed = helpers.makeBox(0.007, 0.007, 0.006, fLedMat);
+    fLed.position.set(fx, 1.178, 0.438);
+    group.add(fLed);
+    fiberSensorLeds.push(fLed);
   }
 
   // ---------------------------------------------------------------------------
-  // `preciser_align` 4-Tier Set Plate Sub-Groups:
+  // `preciser_align` 4-Tier Set Plate & Mechanical Replace Unit (`SH4-913993`) Sub-Groups:
   // ---------------------------------------------------------------------------
-  // 1. Baseline Mechanical Aluminum Set Plate
+  // 1. Baseline Mechanical Aluminum Set Plate (Tapered-Pocket Preciser) + N-Pitch Scissor Linkage
   const mechSetPlateGroup = new THREE.Group();
   const setPlate = helpers.makeRoundedBox(0.46, 0.022, 0.34, 0.004, 2, sharedMaterials.brushedAluminum);
   setPlate.position.set(0, 1.15, midZ);
   mechSetPlateGroup.add(setPlate);
 
-  for (const dx of [-0.19, 0.19]) {
-    for (const dz of [-0.13, 0.13]) {
+  // Tapered-pocket preciser wells machined across the Set Plate surface
+  for (let px = -0.15; px <= 0.151; px += 0.10) {
+    for (const pz of [-0.068, 0.068]) {
+      const pocketRim = helpers.makeBox(0.076, 0.008, 0.092, sharedMaterials.machinedStainless);
+      pocketRim.position.set(px, 1.164, midZ + pz);
+      mechSetPlateGroup.add(pocketRim);
+      const pocketWell = helpers.makeBox(0.062, 0.006, 0.078, sharedMaterials.darkMatte);
+      pocketWell.position.set(px, 1.166, midZ + pz);
+      mechSetPlateGroup.add(pocketWell);
+    }
+  }
+
+  // 4 Gold Precision Datum Alignment Pins + Crimson Side Guide Clamps
+  for (const dx of [-0.195, 0.195]) {
+    for (const dz of [-0.135, 0.135]) {
       const pin = helpers.makeCyl(0.007, 0.007, 0.028, 12, sharedMaterials.gold);
       pin.position.set(dx, 1.168, midZ + dz);
       mechSetPlateGroup.add(pin);
+    }
+    const sideClamp = helpers.makeBox(0.016, 0.018, 0.28, sharedMaterials.advantestCrimson);
+    sideClamp.position.set(dx * 1.14, 1.164, midZ);
+    mechSetPlateGroup.add(sideClamp);
+  }
+
+  // Verified OEM `Replace Unit (N Pitch, SH4-913993)` Scissor-Linkage Pitch-Conversion Bars
+  const replaceLinks = [];
+  for (const rz of [-0.152, 0.152]) {
+    const railRod = helpers.makeCyl(0.0055, 0.0055, 0.42, 10, sharedMaterials.polishedChrome);
+    railRod.rotation.z = Math.PI / 2;
+    railRod.position.set(0, 1.174, midZ + rz);
+    mechSetPlateGroup.add(railRod);
+
+    for (let li = -1; li <= 1; li += 2) {
+      const linkPivot = new THREE.Group();
+      linkPivot.position.set(li * 0.09, 1.176, midZ + rz);
+      const linkBar = helpers.makeBox(0.11, 0.008, 0.014, sharedMaterials.brass);
+      linkPivot.add(linkBar);
+      mechSetPlateGroup.add(linkPivot);
+      replaceLinks.push({ pivot: linkPivot, sign: li });
     }
   }
   group.add(mechSetPlateGroup);
@@ -1001,27 +1041,49 @@ export function buildAlignVisionUnit(sharedMaterials) {
   }
 
   // ---------------------------------------------------------------------------
-  // `vision_autoteach` 4-Tier Optical Hardware Sub-Groups:
+  // `vision_autoteach` UPGRADE-ONLY Optical Bridge & Camera Hardware
+  // REAL OEM BASELINE: Advantest M6242/M6243 has NO loading vision camera!
+  //   - `baseline` & `removed`: COMPLETELY HIDDEN (mechanical Set Plate + Replace Unit only)
+  //   - `available` (M6245급 / 200fps CoaXPress OTF): Reveals overhead bridge + CoaXPress pods + emerald scan
+  //   - `future` (AI Edge 3D Volumetric): Reveals overhead bridge + volumetric violet-cyan planes + Edge NPU
   // ---------------------------------------------------------------------------
-  const visionCamerasGroup = new THREE.Group();
+  const visionBridgeGroup = new THREE.Group();
+  visionBridgeGroup.visible = false;
+
+  for (const sz of [0.09, 0.43]) {
+    const col = helpers.makeRoundedBox(0.048, 0.34, 0.048, 0.008, 2, sharedMaterials.structuralCharcoal);
+    col.position.set(0, 1.42, sz);
+    visionBridgeGroup.add(col);
+  }
+
+  const topBar = helpers.makeRoundedBox(0.54, 0.065, 0.38, 0.01, 2, sharedMaterials.advantestPanelSilver);
+  topBar.position.set(0, 1.56, midZ);
+  visionBridgeGroup.add(topBar);
+
+  for (const sx of [-0.272, 0.272]) {
+    const badge = helpers.makeBox(0.012, 0.03, 0.32, sharedMaterials.advantestCrimson);
+    badge.position.set(sx, 1.56, midZ);
+    visionBridgeGroup.add(badge);
+  }
+
   const ringLedMeshes = [];
   for (const cx of [-0.13, 0.13]) {
     const camBody = helpers.makeRoundedBox(0.085, 0.095, 0.085, 0.008, 2, sharedMaterials.darkMatte);
     camBody.position.set(cx, 1.48, midZ);
-    visionCamerasGroup.add(camBody);
+    visionBridgeGroup.add(camBody);
 
     const lensBarrel = helpers.makeCyl(0.026, 0.022, 0.045, 18, sharedMaterials.structuralCharcoal);
     lensBarrel.position.set(cx, 1.415, midZ);
-    visionCamerasGroup.add(lensBarrel);
+    visionBridgeGroup.add(lensBarrel);
 
     const lensGlass = helpers.makeCyl(0.019, 0.019, 0.008, 18, sharedMaterials.siliconDie);
     lensGlass.position.set(cx, 1.392, midZ);
-    visionCamerasGroup.add(lensGlass);
+    visionBridgeGroup.add(lensGlass);
 
     const ringMat = new THREE.MeshStandardMaterial({
-      color: 0x38bdf8,
-      emissive: new THREE.Color(0x38bdf8),
-      emissiveIntensity: 1.4,
+      color: 0x10b981,
+      emissive: new THREE.Color(0x10b981),
+      emissiveIntensity: 1.5,
       roughness: 0.2,
       metalness: 0.1,
     });
@@ -1030,25 +1092,12 @@ export function buildAlignVisionUnit(sharedMaterials) {
     ringGeo.rotateX(Math.PI / 2);
     const ringMesh = new THREE.Mesh(ringGeo, ringMat);
     ringMesh.position.set(cx, 1.398, midZ);
-    visionCamerasGroup.add(ringMesh);
+    visionBridgeGroup.add(ringMesh);
     ringLedMeshes.push(ringMesh);
   }
-  group.add(visionCamerasGroup);
+  group.add(visionBridgeGroup);
 
-  // Removed: Bare Steel Cover Plate + Red/Amber Manual-Jig Tag
-  const removedVisionGroup = new THREE.Group();
-  removedVisionGroup.visible = false;
-  const bareCover = helpers.makeBox(0.46, 0.024, 0.32, up.removedSteel);
-  bareCover.position.set(0, 1.51, midZ);
-  removedVisionGroup.add(bareCover);
-  const manualTagMat = helpers.createLedMaterial(0xf59e0b, 1.4);
-  ownedMaterials.push(manualTagMat);
-  const manualTag = helpers.makeBox(0.16, 0.026, 0.016, manualTagMat);
-  manualTag.position.set(0, 1.56, midZ + 0.236);
-  removedVisionGroup.add(manualTag);
-  group.add(removedVisionGroup);
-
-  // Available (TRL 9): 200fps CoaXPress Multi-Angle Emerald Strobe Rings
+  // Available (TRL 9): M6245-class 200fps CoaXPress Multi-Angle Emerald Strobe Rings
   const availableVisionGroup = new THREE.Group();
   availableVisionGroup.visible = false;
   const availStrobeRings = [];
@@ -1096,7 +1145,7 @@ export function buildAlignVisionUnit(sharedMaterials) {
   group.add(futureVisionGroup);
 
   const scanMat = new THREE.MeshBasicMaterial({
-    color: 0x38bdf8,
+    color: 0x10b981,
     transparent: true,
     opacity: 0.28,
     side: THREE.DoubleSide,
@@ -1107,10 +1156,11 @@ export function buildAlignVisionUnit(sharedMaterials) {
 
   const scanBeam = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.23), scanMat);
   scanBeam.position.set(0, 1.275, midZ);
+  scanBeam.visible = false;
   group.add(scanBeam);
 
   const reticleMat = new THREE.MeshBasicMaterial({
-    color: 0x22d3ee,
+    color: 0x10b981,
     transparent: true,
     opacity: 0.55,
     side: THREE.DoubleSide,
@@ -1121,6 +1171,7 @@ export function buildAlignVisionUnit(sharedMaterials) {
   const reticleRing = new THREE.Mesh(new THREE.RingGeometry(0.06, 0.072, 32), reticleMat);
   reticleRing.rotation.x = -Math.PI / 2;
   reticleRing.position.set(0, 1.164, midZ);
+  reticleRing.visible = false;
   group.add(reticleRing);
 
   return {
@@ -1135,15 +1186,35 @@ export function buildAlignVisionUnit(sharedMaterials) {
       const visionTier = getTier(tiers, 'vision_autoteach');
 
       const stage3 = stageProgress(phase, 0.22, 0.34);
-      const isVisionStage = (stage3 > 0 && stage3 < 1) || autoTeach;
+      const pitchPulse = pingPongSmooth(stage3);
 
-      // 1. `preciser_align` 4-tier Set Plate transformations
+      // 1. `preciser_align` 4-tier Set Plate & Replace Unit (N-Pitch) transformations
       mechSetPlateGroup.visible = preciserTier === 'baseline';
       ceramicSetPlateGroup.visible = preciserTier === 'available';
       const showDirectBypass =
         preciserTier === 'removed' && (visionTier === 'available' || visionTier === 'future');
       bypassChevronGroup.visible = showDirectBypass;
       futureHoloAlignGroup.visible = preciserTier === 'future';
+
+      // Animate mechanical `Replace Unit (N Pitch, SH4-913993)` scissor linkage during alignment stage
+      if (mechSetPlateGroup.visible) {
+        for (const item of replaceLinks) {
+          item.pivot.rotation.y = item.sign * (0.28 + pitchPulse * 0.36);
+        }
+      }
+
+      // Subtle optical fiber presence sensor micro-LEDs (`DCB-ES16431X01`)
+      for (let i = 0; i < fiberSensorLeds.length; i++) {
+        const fm = fiberSensorLeds[i].material;
+        if (!fm) continue;
+        if (emo) {
+          fm.emissive.setHex(0xef4444);
+          fm.emissiveIntensity = 0.4;
+        } else {
+          fm.emissive.setHex(pitchPulse > 0.2 ? 0x38bdf8 : 0x22c55e);
+          fm.emissiveIntensity = 0.75 + 0.35 * Math.sin(elapsed * 5 + i);
+        }
+      }
 
       if (showDirectBypass) {
         for (let i = 0; i < bypassChevrons.length; i++) {
@@ -1156,13 +1227,14 @@ export function buildAlignVisionUnit(sharedMaterials) {
         holoPlane.position.y = 1.175 + Math.sin(elapsed * 4.0) * 0.008;
       }
 
-      const latchDrop = pingPongSmooth(stage3) * 0.048;
+      const latchDrop = pitchPulse * 0.048;
       latchActuator.position.y = 1.24 - latchDrop;
 
-      // 2. `vision_autoteach` 4-tier Optical Hardware transformations
-      const isVisionRemoved = visionTier === 'removed';
-      visionCamerasGroup.visible = !isVisionRemoved;
-      removedVisionGroup.visible = isVisionRemoved;
+      // 2. `vision_autoteach` 4-tier Optical Hardware:
+      //    Advantest M6242/M6243 `baseline` & `removed` have ZERO vision cameras or FOV cones!
+      //    Vision bridge, cameras & scan planes ONLY appear on `available` (M6245급 CoaXPress) or `future` (AI 3D)!
+      const hasUpgradedVision = visionTier === 'available' || visionTier === 'future';
+      visionBridgeGroup.visible = hasUpgradedVision;
       availableVisionGroup.visible = visionTier === 'available';
       futureVisionGroup.visible = !emo && visionTier === 'future';
 
@@ -1178,22 +1250,20 @@ export function buildAlignVisionUnit(sharedMaterials) {
         aiHoloBox.position.y = 1.245 + Math.sin(elapsed * 4.5) * 0.012;
       }
 
-      const activeScan = !emo && !isVisionRemoved && (isVisionStage || visionTier === 'available' || visionTier === 'future');
-      const sweepSpeed = visionTier === 'available' ? 11.0 : autoTeach ? 9.5 : 5.5;
+      const activeScan = !emo && hasUpgradedVision;
+      const sweepSpeed = visionTier === 'available' ? 11.0 : 8.5;
       const sweepZ = activeScan ? Math.sin(elapsed * sweepSpeed) * 0.13 : 0;
       scanBeam.position.z = midZ + sweepZ;
       scanBeam.visible = activeScan;
 
       const curScanMat = scanBeam.material;
       if (curScanMat) {
-        curScanMat.color.setHex(
-          visionTier === 'future' ? 0xa855f7 : visionTier === 'available' ? 0x10b981 : autoTeach ? 0xc084fc : 0x38bdf8
-        );
+        curScanMat.color.setHex(visionTier === 'future' ? 0xa855f7 : 0x10b981);
         curScanMat.opacity = activeScan ? 0.24 + 0.18 * Math.abs(Math.sin(elapsed * 8)) : 0;
       }
 
       reticleRing.visible = activeScan;
-      if (autoTeach) {
+      if (activeScan && autoTeach) {
         const off = simState?.autoTeachOffset || { dx: 0, dy: 0, dTheta: 0 };
         reticleRing.position.x = off.dx * 0.5;
         reticleRing.position.z = midZ + off.dy * 0.5;
@@ -1204,9 +1274,7 @@ export function buildAlignVisionUnit(sharedMaterials) {
       }
       const curRetMat = reticleRing.material;
       if (curRetMat) {
-        curRetMat.color.setHex(
-          visionTier === 'future' ? 0xa855f7 : visionTier === 'available' ? 0x10b981 : autoTeach ? 0xe879f9 : 0x22d3ee
-        );
+        curRetMat.color.setHex(visionTier === 'future' ? 0xa855f7 : 0x10b981);
       }
 
       for (const rm of ringLedMeshes) {
@@ -1221,12 +1289,6 @@ export function buildAlignVisionUnit(sharedMaterials) {
         } else if (visionTier === 'available') {
           m.emissive.setHex(0x10b981);
           m.emissiveIntensity = 1.8 + 0.5 * Math.sin(elapsed * 14);
-        } else if (autoTeach) {
-          m.emissive.setHex(0xc084fc);
-          m.emissiveIntensity = 1.6 + 0.6 * Math.sin(elapsed * 12);
-        } else {
-          m.emissive.setHex(0x38bdf8);
-          m.emissiveIntensity = isVisionStage ? 1.8 : 0.45;
         }
       }
     },

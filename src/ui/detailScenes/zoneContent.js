@@ -39,30 +39,30 @@ export const ZONE_CONTENT = Object.freeze({
   loading: {
     key: 'loading',
     badge: 'SUBSYSTEM 02 · LOADING PICK & PLACE',
-    titleKo: '로딩부 (Loading Gang P&P & Vision)',
-    titleEn: 'Multi-Plunger Variable-Pitch Gang Head · Dual Vision · Latch Opener',
+    titleKo: '로딩부 (Loading Gang P&P & Align)',
+    titleEn: 'Multi-Plunger Variable-Pitch Gang Head · Mechanical Align · Latch Opener',
     summaryKo:
-      '전용 작업 스테이지(윈도우 306 / 로드 플레이트 70)에 고정된 JEDEC 고객 트레이에서 다중 가변 피치 갱 피커(확대 뷰 2×4는 실제 16/32-노즐 갱 헤드의 매크로 단면)가 BGA 패키지를 흡착해 비전 정렬과 래치 오프너를 거쳐 512P 테스트 트레이에 안착시킵니다.',
+      '전용 작업 스테이지(윈도우 306 / 로드 플레이트 70)에 고정된 JEDEC 고객 트레이에서 다중 가변 피치 갱 피커(확대 뷰 2×4는 실제 16/32-노즐 헤드의 매크로 단면)가 BGA 패키지를 흡착해 기계식 정렬(Set Plate/버퍼)과 래치 오프너를 거쳐 512P 테스트 트레이에 안착시킵니다. M6242 기본형은 로딩 비전이 없으며, STH-5800 기본형은 COK 셋업용 소형 Vision Auto-Teaching 카메라를 탑재합니다.',
     specChips: {
-      m6242p: ['Advantest 복합 암 · 16-플런저 갱 헤드 [추정]', 'Replace Unit (N Pitch, SH4-913993) + Buffer Unit', 'Set Plate + Latch Opener · Ionizer Kit (SH4-913885)'],
-      sth5800: ['SEMES 리니어 포털 · 32/64-피커 계보 (STH-5600)', '공식 Vision Auto-Teaching (하부+헤드 듀얼 비전)', '공압 캠 가변피치 (KR20160001004A) · 로드 플레이트(70)'],
+      m6242p: ['표준 비전 없음 · 기계식 Set Plate 정렬', 'Replace Unit (N Pitch, SH4-913993) + Buffer Unit', 'Ionizer Kit (SH4-913885) · 0.3mm 비전은 M6245'],
+      sth5800: ['SEMES 리니어 포털 · 32/64-피커 계보 (STH-5600)', '소형 Vision Auto-Teaching (COK·좌표 셋업 전용)', '공압 캠 가변피치 (KR20160001004A) · 로드 플레이트(70)'],
     },
     legend: [
       { color: '#38bdf8', name: '멀티 가변 피치 갱 헤드 & SMC 밸브', desc: '확대 2×4(실제 16/32노즐) · JEDEC→테스트 트레이 피치 실시간 확장' },
-      { color: '#22d3ee', name: '하부 텔레센트릭 비전 & 헤드 오토티칭', desc: '하부 솔더볼 ΔX·ΔY·Δθ 검사 + 헤드 카메라/그린 레이저 자동 티칭' },
-      { color: '#d8e1ec', name: '512P 테스트 트레이 프레임', desc: '고내열 알루미늄 캐리어 + 플로팅 PEEK 인서트' },
-      { color: '#f59e0b', name: '래치 오프너 (Latch Opener)', desc: '하부 핀 상승으로 인서트 이탈방지 래치를 자동 개방' },
+      { color: '#cbd5e1', name: '기계식 Set Plate / 정렬 버퍼 (표준)', desc: 'M6242 표준 기계식 테이퍼 포켓 정렬 · STH-5800 고속 생산 버퍼 (인라인 비전은 업그레이드 시 표시)' },
+      { color: '#22c55e', name: '소형 오토티칭 카메라 (STH-5800 셋업용)', desc: 'COK 품종 교체 시 좌표 자동 학습 전용(양산 중 대기 상태 · M6242 기본형 미탑재)' },
+      { color: '#d8e1ec', name: '512P 테스트 트레이 & 래치 오프너', desc: '하부 핀 상승으로 PEEK 인서트 이탈방지 래치를 자동 개방' },
       { color: '#f0c954', name: 'BGA 패키지 & 골드 솔더볼', desc: '소프트랜딩(Soft-Landing)으로 초박형 패키지·볼 손상 방지' },
     ],
     steps: [
       { title: '전용 작업 스테이지 다중 진공 흡착', desc: '스토커가 아닌 로더 윈도우(306)/로드 플레이트(70) 위의 JEDEC 트레이에서 좁은 피치 갱 노즐이 BGA 패키지를 동시 흡착합니다.' },
-      { title: '이동 중 가변 피치 확장 & 비전 검사', desc: 'Replace Unit(M6242) 또는 공압 캠 레일(STH-5800)로 피치를 확장하며, 하부 텔레센트릭 비전·동축 링 LED가 솔더볼 오차(ΔX·ΔY·Δθ)를 보정합니다.' },
-      { title: '헤드 오토티칭 확인 & 래치 오프너 개방', desc: '안착 직전 헤드 카메라/레이저가 인서트 기준점을 확인하고, 하부 Latch Opener 핀이 상승해 PEEK 인서트 래치를 열어줍니다.' },
-      { title: '512P 인서트 정밀 안착 & 래치 잠금', desc: '보정된 좌표로 패키지를 안착 후 SMC 밸브로 진공을 해제하고, 래치 오프너가 하강하면 스프링 래치가 패키지를 견고히 고정합니다.' },
+      { title: '기계식 정렬(Set Plate) & 가변 피치 확장', desc: '표준 양산 시 기계식 Set Plate·버퍼와 Replace Unit(M6242) / 공압 캠 레일(STH-5800)로 피치를 확장합니다. (인라인 비전 검사는 업그레이드 탭에서 CoaXPress OTF / AI 3D로 전환 시 활성)' },
+      { title: '래치 오프너 개방 (STH-5800 오토티칭 대기)', desc: '하부 Latch Opener 핀이 상승해 PEEK 인서트 래치를 열어줍니다. STH-5800의 소형 오토티칭 카메라는 COK 교체·셋업 시에만 작동하고 양산 중에는 대기합니다.' },
+      { title: '512P 인서트 정밀 안착 & 래치 잠금', desc: '정렬된 좌표로 패키지를 안착 후 SMC 밸브로 진공을 해제하고, 래치 오프너가 하강하면 스프링 래치가 패키지를 견고히 고정합니다.' },
     ],
     diff: {
-      m6242p: '복합 암(Complex Arm) + Replace Unit(SH4-913993) + Buffer Unit + Ionizer Kit(SH4-913885)로 최대 42,200 UPH 고속 DRAM 로딩에 특화. (참고: 0.3mm 미세피치 비전 정렬은 후속 M6245(2014) 공식 사양)',
-      sth5800: '리니어 모터 포털 32/64-피커 계보 + 공식 Vision Auto-Teaching(하부 텔레센트릭 + 헤드 탑재 카메라/레이저)으로 COK 교체 시 픽업·소켓 좌표를 자동 학습합니다.',
+      m6242p: 'M6242/M6243 기본형에는 로딩 비전 카메라가 없으며, 순수 기계식 Set Plate + Replace Unit(SH4-913993) + Buffer Unit + Ionizer(SH4-913885)로 최대 42,200 UPH를 달성합니다. (0.3mm 비전 정렬은 후속 M6245(2014) 도입)',
+      sth5800: '고속 양산 중에는 기계식 버퍼·가변피치 32/64-피커로 로딩하고, 공식 Vision Auto-Teaching은 COK 교체 시 픽업·소켓 좌표를 자동 티칭하는 소형 셋업 카메라로 운용됩니다. (상시 인라인 고속 비전은 업그레이드 탭에서 비교 가능)',
     },
   },
 

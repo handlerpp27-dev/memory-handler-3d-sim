@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project SMART-512X — 512P 메모리 테스트 핸들러 혁신 과제 (1-Page Executive PPT)</title>
+  <style>
+    :root {
+      --navy-950: #081733;
+      --navy-900: #0b1f44;
+      --navy-800: #123066;
+      --cobalt-600: #0b4da2;
+      --cobalt-500: #1d63c4;
+      --cyan-500: #0284c7;
+      --cyan-400: #38bdf8;
+      --emerald-700: #047857;
+      --emerald-600: #059669;
+      --emerald-50: #ecfdf5;
+      --indigo-700: #4338ca;
+      --crimson-700: #be123c;
+      --crimson-50: #fff1f2;
+      --amber-700: #b45309;
+      --amber-50: #fffbeb;
+      --slate-900: #0f172a;
+      --slate-800: #1e293b;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-300: #cbd5e1;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50: #f8fafc;
+      --font-sans: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
+    }
+
+    @page {
+      size: 1280px 720px;
+      margin: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #cbd5e1;
+      font-family: var(--font-sans);
+      color: var(--slate-900);
+      -webkit-font-smoothing: antialiased;
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* Exact 16:9 1280x720 Executive Slide Canvas */
+    .slide-stage {
+      width: 1280px;
+      height: 720px;
+      background: #ffffff;
+      position: relative;
+      display: grid;
+      grid-template-rows: 80px 478px 134px 28px;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28);
+      transform-origin: center center;
+      word-break: keep-all;
+    }
+
+    /* Print button (hidden in print & at exact 1280x720 capture via query/print) */
+    .print-toolbar {
+      position: fixed;
+      top: 10px;
+      right: 14px;
+      z-index: 999;
+      display: flex;
+      gap: 8px;
+    }
+
+    .print-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(15, 23, 42, 0.2);
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--navy-900);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+    }
+
+    .print-btn:hover {
+      background: #f8fafc;
+      border-color: var(--cobalt-600);
+    }
+
+    @media print {
+      html, body {
+        width: 1280px;
+        height: 720px;
+        background: #ffffff;
+      }
+      .slide-stage {
+        box-shadow: none;
+        transform: none !important;
+      }
+      .print-toolbar {
+        display: none !important;
+      }
+    }
+
+    /* =====================================================================
+       ZONE 0: EXECUTIVE TOP HEADER (80px)
+       ===================================================================== */
+    .slide-header {
+      background: linear-gradient(95deg, var(--navy-950) 0%, var(--navy-900) 56%, var(--navy-800) 100%);
+      border-bottom: 3px solid var(--cyan-400);
+      padding: 10px 20px 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      color: #ffffff;
+    }
+
+    .hdr-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .hdr-eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #7dd3fc;
+      text-transform: uppercase;
+    }
+
+    .hdr-project-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1.5px 7px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.2);
+      border: 1px solid rgba(125, 211, 252, 0.55);
+      color: #e0f2fe;
+      font-size: 9.5px;
+      font-weight: 800;
+    }
+
+    .hdr-title {
+      font-size: 19.5px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .hdr-title .accent {
+      color: #38bdf8;
+    }
+
+    .hdr-sub {
+      font-size: 11.4px;
+      font-weight: 500;
+      color: #dbeafe;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    .hdr-sub strong {
+      color: #ffffff;
+      font-weight: 800;
+    }
+
+    .hdr-sub .hl {
+      color: #6ee7b7;
+      font-weight: 800;
+    }
+
+    .hdr-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .hdr-stat-box {
+      padding: 6px 11px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      text-align: right;
+    }
+
+    .hdr-stat-k {
+      font-size: 9px;
+      font-weight: 700;
+      color: #93c5fd;
+      letter-spacing: 0.03em;
+    }
+
+    .hdr-stat-v {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 800;
+      color: #4ade80;
+      line-height: 1.15;
+    }
+
+    .hdr-stat-v.cyan {
+      color: #38bdf8;
+    }
+
+    /* =====================================================================
+       MAIN 3-COLUMN EXECUTIVE BODY (478px)
+       ===================================================================== */
+    .slide-body {
+      padding: 10px 18px 8px;
+      display: grid;
+      grid-template-columns: 316px 548px 356px;
+      gap: 12px;
+      background: #f8fafc;
+      min-height: 0;
+    }
+
+    .col-panel {
+      background: #ffffff;
+      border: 1px solid var(--slate-200);
+      border-radius: 9px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+
+    .col-head {
+      padding: 6px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .col-head.is-asis { background: #1e293b; border-bottom: 2px solid #e11d48; }
+    .col-head.is-tobe { background: var(--cobalt-600); border-bottom: 2px solid #38bdf8; }
+    .col-head.is-roi  { background: #0f3d3e; border-bottom: 2px solid #10b981; }
+
+    .col-head-title {
+      font-size: 12.2px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+
+    .col-head-tag {
+      font-family: var(--font-mono);
+      font-size: 8.8px;
+      font-weight: 700;
+      padding: 1.5px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      letter-spacing: 0.04em;
+    }
+
+    .col-content {
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* --- Column 1: As-Is Bottleneck Cards --- */
+    .pain-card {
+      padding: 8px 9px;
+      border-radius: 7px;
+      background: #ffffff;
+      border: 1px solid var(--slate-200);
+      border-left: 3.5px solid var(--crimson-700);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .pain-card.is-amber {
+      border-left-color: var(--amber-700);
+    }
+
+    .pain-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .pain-title {
+      font-size: 11.8px;
+      font-weight: 800;
+      color: var(--slate-900);
+    }
+
+    .pain-metric {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 1.5px 6px;
+      border-radius: 4px;
+      background: var(--crimson-50);
+      color: var(--crimson-700);
+      border: 1px solid #fecdd3;
+      white-space: nowrap;
+    }
+
+    .pain-metric.is-amber {
+      background: var(--amber-50);
+      color: var(--amber-700);
+      border-color: #fde68a;
+    }
+
+    .pain-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .pain-list li {
+      font-size: 10.4px;
+      line-height: 1.38;
+      color: var(--slate-700);
+      padding-left: 9px;
+      position: relative;
+    }
+
+    .pain-list li::before {
+      content: '▪';
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: var(--crimson-700);
+      font-size: 9px;
+    }
+
+    .pain-card.is-amber .pain-list li::before {
+      color: var(--amber-700);
+    }
+
+    .pain-list strong {
+      color: var(--slate-900);
+      font-weight: 700;
+    }
+
+    .math-pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 9.8px;
+      font-weight: 700;
+      color: #9f1239;
+      background: #fff1f2;
+      padding: 0 4px;
+      border-radius: 3px;
+    }
+
+    .evidence-box {
+      margin-top: auto;
+      padding: 7px 9px;
+      border-radius: 6px;
+      background: var(--slate-100);
+      border: 1px solid var(--slate-200);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .evidence-label {
+      font-size: 9.4px;
+      font-weight: 800;
+      color: var(--navy-800);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .evidence-text {
+      font-size: 9.6px;
+      line-height: 1.35;
+      color: var(--slate-600);
+    }
+
+    /* --- Column 2: 3-Axis Solutions + Inline SVG Schematic --- */
+    .sol-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sol-item {
+      padding: 6.5px 9px;
+      border-radius: 7px;
+      background: #f8fbff;
+      border: 1px solid #dbeafe;
+      display: grid;
+      grid-template-columns: 22px 1fr;
+      gap: 8px;
+      align-items: start;
+    }
+
+    .sol-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--cobalt-600);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+
+    .sol-item.is-teal .sol-num { background: #0e7490; }
+    .sol-item.is-indigo .sol-num { background: var(--indigo-700); }
+
+    .sol-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+
+    .sol-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--navy-900);
+    }
+
+    .sol-chip {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+      white-space: nowrap;
+    }
+
+    .sol-item.is-teal .sol-chip {
+      background: #ecfdf5;
+      color: #047857;
+      border-color: #a7f3d0;
+    }
+
+    .sol-item.is-indigo .sol-chip {
+      background: #eef2ff;
+      color: #3730a3;
+      border-color: #c7d2fe;
+    }
+
+    .sol-desc {
+      font-size: 10.3px;
+      line-height: 1.37;
+      color: var(--slate-700);
+    }
+
+    .sol-desc strong {
+      color: var(--slate-900);
+      font-weight: 700;
+    }
+
+    .svg-box {
+      margin-top: auto;
+      border-radius: 7px;
+      border: 1px solid var(--slate-300);
+      background: #ffffff;
+      padding: 5px 6px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .svg-caption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: var(--navy-800);
+      padding: 0 2px;
+      white-space: nowrap;
+    }
+
+    .svg-caption span.sub {
+      font-family: var(--font-mono);
+      font-size: 8.8px;
+      font-weight: 600;
+      color: var(--slate-500);
+    }
+
+    .svg-box svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* --- Column 3: KPI Cards + Executive Q&A Risk Table --- */
+    .kpi-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6.5px;
+    }
+
+    .kpi-card {
+      padding: 7px 10px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+      border: 1px solid #bbf7d0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kpi-card.is-blue {
+      background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
+      border-color: #bfdbfe;
+    }
+
+    .kpi-card.is-indigo {
+      background: linear-gradient(135deg, #ffffff 0%, #eef2ff 100%);
+      border-color: #c7d2fe;
+    }
+
+    .kpi-left {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5px;
+      min-width: 0;
+    }
+
+    .kpi-label {
+      font-size: 10.6px;
+      font-weight: 800;
+      color: var(--slate-800);
+    }
+
+    .kpi-sub {
+      font-size: 9.6px;
+      color: var(--slate-600);
+      line-height: 1.3;
+    }
+
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 16.5px;
+      font-weight: 900;
+      color: var(--emerald-700);
+      white-space: nowrap;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-card.is-blue .kpi-val { color: var(--cobalt-600); }
+    .kpi-card.is-indigo .kpi-val { color: var(--indigo-700); }
+
+    .mini-chart-box {
+      padding: 6px 9px;
+      border-radius: 7px;
+      background: #f8fafc;
+      border: 1px solid var(--slate-200);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .mini-chart-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 9.4px;
+      font-weight: 800;
+      color: var(--navy-900);
+    }
+
+    .mini-chart-title span.sub {
+      font-family: var(--font-mono);
+      font-size: 8.4px;
+      font-weight: 700;
+      color: var(--slate-500);
+    }
+
+    .mc-row {
+      display: grid;
+      grid-template-columns: 98px 1fr 64px;
+      align-items: center;
+      gap: 6px;
+      font-size: 9.2px;
+      font-weight: 700;
+      color: var(--slate-700);
+    }
+
+    .mc-row.is-hero {
+      color: var(--cobalt-600);
+      font-weight: 800;
+    }
+
+    .mc-track {
+      height: 8px;
+      border-radius: 99px;
+      background: var(--slate-200);
+      overflow: hidden;
+    }
+
+    .mc-fill {
+      height: 100%;
+      border-radius: 99px;
+    }
+
+    .mc-fill.is-sth { background: #64748b; width: 64.4%; }
+    .mc-fill.is-m62 { background: #94a3b8; width: 93.8%; }
+    .mc-fill.is-smart { background: linear-gradient(90deg, #0b4da2, #059669); width: 100%; }
+
+    .mc-val {
+      font-family: var(--font-mono);
+      font-size: 9.2px;
+      font-weight: 800;
+      text-align: right;
+    }
+
+    .qa-wrap {
+      margin-top: auto;
+      border: 1px solid var(--slate-300);
+      border-radius: 7px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .qa-head {
+      background: var(--navy-900);
+      color: #ffffff;
+      padding: 5px 9px;
+      font-size: 10.3px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .qa-head span.badge {
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      color: #fde68a;
+    }
+
+    .qa-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 9.6px;
+      background: #ffffff;
+    }
+
+    .qa-table th {
+      background: var(--slate-100);
+      color: var(--slate-700);
+      font-weight: 800;
+      text-align: left;
+      padding: 4.5px 7px;
+      border-bottom: 1px solid var(--slate-200);
+    }
+
+    .qa-table td {
+      padding: 5.5px 7px;
+      border-bottom: 1px solid var(--slate-200);
+      vertical-align: top;
+      line-height: 1.34;
+    }
+
+    .qa-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .qa-table td.risk-col {
+      width: 39%;
+      font-weight: 700;
+      color: #9f1239;
+      background: #fff8f9;
+      border-right: 1px solid var(--slate-200);
+    }
+
+    .qa-table td.fix-col {
+      color: var(--slate-800);
+    }
+
+    .qa-table td.fix-col strong {
+      color: var(--navy-900);
+      font-weight: 800;
+    }
+
+    /* =====================================================================
+       ZONE 4: BOTTOM 3-PHASE ROADMAP STRIP (134px)
+       ===================================================================== */
+    .slide-roadmap {
+      padding: 4px 18px 8px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .rm-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .rm-title {
+      font-size: 11.4px;
+      font-weight: 800;
+      color: var(--navy-900);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .rm-title-bar {
+      display: inline-block;
+      width: 4px;
+      height: 13px;
+      border-radius: 2px;
+      background: var(--cobalt-600);
+    }
+
+    .rm-note {
+      font-size: 9.8px;
+      font-weight: 600;
+      color: var(--slate-600);
+    }
+
+    .rm-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 22px 1fr 22px 1fr;
+      align-items: stretch;
+      gap: 4px;
+    }
+
+    .rm-card {
+      background: #ffffff;
+      border: 1px solid var(--slate-200);
+      border-top: 3px solid var(--emerald-600);
+      border-radius: 7px;
+      padding: 7px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 3px;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.04);
+    }
+
+    .rm-card.is-p2 { border-top-color: var(--cobalt-600); }
+    .rm-card.is-p3 { border-top-color: var(--indigo-700); }
+
+    .rm-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .rm-phase {
+      font-size: 11.2px;
+      font-weight: 800;
+      color: var(--navy-900);
+    }
+
+    .rm-trl {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1.5px 6px;
+      border-radius: 4px;
+      background: var(--emerald-50);
+      color: var(--emerald-700);
+      border: 1px solid #a7f3d0;
+    }
+
+    .rm-card.is-p2 .rm-trl {
+      background: #eff6ff;
+      color: var(--cobalt-600);
+      border-color: #bfdbfe;
+    }
+
+    .rm-card.is-p3 .rm-trl {
+      background: #eef2ff;
+      color: var(--indigo-700);
+      border-color: #c7d2fe;
+    }
+
+    .rm-scope {
+      font-size: 10.2px;
+      line-height: 1.34;
+      color: var(--slate-700);
+    }
+
+    .rm-kpi {
+      font-size: 10.2px;
+      font-weight: 800;
+      color: var(--emerald-700);
+      background: #f0fdf4;
+      border: 1px solid #dcfce7;
+      border-radius: 4px;
+      padding: 2.5px 7px;
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+    }
+
+    .rm-card.is-p2 .rm-kpi {
+      color: var(--cobalt-600);
+      background: #eff6ff;
+      border-color: #dbeafe;
+    }
+
+    .rm-card.is-p3 .rm-kpi {
+      color: var(--indigo-700);
+      background: #eef2ff;
+      border-color: #e0e7ff;
+    }
+
+    .rm-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--cobalt-500);
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    /* =====================================================================
+       FOOTER BAR (28px)
+       ===================================================================== */
+    .slide-footer {
+      background: #ffffff;
+      border-top: 1px solid var(--slate-200);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 9.2px;
+      font-weight: 600;
+      color: var(--slate-500);
+    }
+
+    .slide-footer .mono {
+      font-family: var(--font-mono);
+      color: var(--slate-600);
+    }
+  </style>
+</head>
+<body>
+  <div class="print-toolbar" aria-label="슬라이드 인쇄 도구">
+    <button type="button" class="print-btn" onclick="window.print()">🖨️ 16:9 PDF / PPT 저장</button>
+  </div>
+
+  <main class="slide-stage" id="slide-stage" aria-label="Project SMART-512X 1-Page Executive Proposal">
+    <!-- TOP EXECUTIVE HEADER -->
+    <header class="slide-header">
+      <div class="hdr-left">
+        <div class="hdr-eyebrow">
+          <span>NEXT-GEN MEMORY TEST HANDLER INNOVATION PROPOSAL</span>
+          <span class="hdr-project-pill">PROJECT SMART-512X</span>
+        </div>
+        <h1 class="hdr-title">
+          512P 메모리 테스트 핸들러 혁신 과제: <span class="accent">"Zero-Loss 3BIN · Active-Contact"</span> 하이브리드 플랫폼
+        </h1>
+        <p class="hdr-sub">
+          기존 512P 핸들러(M6242 · STH-5800)의 <strong>3BIN 소팅 UPH 절벽(-27.5%)</strong>과 <strong>512P 컨택 오불량</strong>을 검증된 3대 모듈 혁신으로 동시 돌파
+          &nbsp;|&nbsp; 동일 1× ATE 실효 UPEH <span class="hl">+21~38%</span> · 오불량 <span class="hl">-70%</span>
+        </p>
+      </div>
+      <div class="hdr-right">
+        <div class="hdr-stat-box">
+          <div class="hdr-stat-k">1× ATE 실효 UPEH</div>
+          <div class="hdr-stat-v">+21~38%</div>
+        </div>
+        <div class="hdr-stat-box">
+          <div class="hdr-stat-k">오불량(False-Fail)</div>
+          <div class="hdr-stat-v cyan">-70%</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN 3-COLUMN BODY -->
+    <section class="slide-body">
+      <!-- COLUMN 1: AS-IS BOTTLENECKS -->
+      <article class="col-panel">
+        <div class="col-head is-asis">
+          <span class="col-head-title">1. 현행 설비 3대 핵심 병목 (As-Is)</span>
+          <span class="col-head-tag">실측 · 논문 근거</span>
+        </div>
+        <div class="col-content">
+          <div class="pain-card">
+            <div class="pain-top">
+              <span class="pain-title">① 3BIN 소팅 UPH 절벽</span>
+              <span class="pain-metric">-27.5% 급락</span>
+            </div>
+            <ul class="pain-list">
+              <li><strong>40k (1BIN) → 29k UPH (3BIN)</strong> (STH-5700F vs STH-5800 실사양 격차)</li>
+              <li>32-피커 1회 흡착 블록에 비양품 혼재 확률 <span class="math-pill">1-0.95³²=80.6%</span> → 다중 스토커 정차 <strong>+17.5s/tray</strong> 손실</li>
+            </ul>
+          </div>
+
+          <div class="pain-card">
+            <div class="pain-top">
+              <span class="pain-title">② 512P 컨택 편심 · 세정 정지</span>
+              <span class="pain-metric">재검 1.5~1.8%</span>
+            </div>
+            <ul class="pain-list">
+              <li><strong>6~55 kN</strong> 동시 가압(DDR5~LPDDR5X 315B) + JEDEC 워페이지(<strong>&gt;0.08mm</strong>) → 강체 푸셔 편심·False-Fail</li>
+              <li>소켓 핀 산화·플럭스 잔사 → 수동 연마 시트 교체 정지(<strong>15~30분/교대</strong>)</li>
+            </ul>
+          </div>
+
+          <div class="pain-card is-amber">
+            <div class="pain-top">
+              <span class="pain-title">③ 열전환 · COK 셋업 로스</span>
+              <span class="pain-metric is-amber">전환 25~45분</span>
+            </div>
+            <ul class="pain-list">
+              <li>강제대류 챔버 온도 전환 <strong>25~45분</strong>, LN₂ <strong>20~50 L/hr</strong> 상시 소모 및 풋프린트 <strong>6.8~7.5 m²</strong> 점유</li>
+              <li>COK 교체·수동 티칭 정지 <strong>28~45분</strong>, 다품종 소로트 대응력 저하</li>
+            </ul>
+          </div>
+
+          <div class="evidence-box">
+            <div class="evidence-label">물리 · 문헌 검증 기준선 (Peer-Review Basis)</div>
+            <div class="evidence-text">
+              Advantest M6242 / SEMES STH-5800 실사양 · IEEE T-CPMT(열소크) · JEDEC JESD22-B112(워페이지) · BiTS 2015(레이저 세정) · SEMI E79 OEE 보정
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- COLUMN 2: 3-AXIS SOLUTIONS + INLINE SVG ARCHITECTURE -->
+      <article class="col-panel">
+        <div class="col-head is-tobe">
+          <span class="col-head-title">2. 핵심 혁신 솔루션 3축 &amp; 아키텍처 (To-Be)</span>
+          <span class="col-head-tag">SMART-512X CORE</span>
+        </div>
+        <div class="col-content">
+          <div class="sol-grid">
+            <div class="sol-item">
+              <div class="sol-num">1</div>
+              <div>
+                <div class="sol-head-row">
+                  <span class="sol-title">3BIN 손실 0% 병렬 소팅 (MagLev + 피에조 진공)</span>
+                  <span class="sol-chip">3BIN 손실 0%</span>
+                </div>
+                <p class="sol-desc">
+                  <strong>64ch 0.4ms 피에조 마이크로밸브 가변피치 진공 어레이</strong> + <strong>6-DOF MagLev 미니 캐리어 자동 분기</strong>로 테스트 직후 주행 중 BIN1/2/3 자율 분기 (갱피커 다중 정차 완전 제거).
+                </p>
+              </div>
+            </div>
+
+            <div class="sol-item is-teal">
+              <div class="sol-num">2</div>
+              <div>
+                <div class="sol-head-row">
+                  <span class="sol-title">512P 능동 균압 컨택 + CRES 선별 레이저 세정</span>
+                  <span class="sol-chip">균일도 ±0.5%</span>
+                </div>
+                <p class="sol-desc">
+                  <strong>30~60kN 매크로 서보프레스</strong> + <strong>16~32구역 피에조 액티브 레벨링(±0.5%)</strong> + <strong>키네마틱 하드스톱 착지</strong>로 55kN 하중 완벽 지지, <strong>CRES AI 이상 핀 0.5~2s 선택 UV 레이저 세정</strong>.
+                </p>
+              </div>
+            </div>
+
+            <div class="sol-item is-indigo">
+              <div class="sol-num">3</div>
+              <div>
+                <div class="sol-head-row">
+                  <span class="sol-title">직결 ATC 열제어 &amp; COK-Free 오토셋업</span>
+                  <span class="sol-chip">전환 3~8분</span>
+                </div>
+                <p class="sol-desc">
+                  EMC 몰드칩용 <strong>프리칠드 유체+TEC / 2상 마이크로채널 직결 ATC</strong>(Bare-Die HBM은 808–980nm 레이저 보조) + <strong>200fps On-the-Fly 비전·원터치 오토티칭</strong>으로 셋업 75% 단축.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- CRISP INLINE SVG ARCHITECTURE COMPARISON -->
+          <div class="svg-box">
+            <div class="svg-caption">
+              <span>공정 흐름 비교 — As-Is (직렬 병목) vs. To-Be (SMART-512X 병렬 무손실)</span>
+              <span class="sub">512P 3BIN FLOW</span>
+            </div>
+            <svg viewBox="0 0 518 178" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="As-Is vs To-Be 512P 핸들러 아키텍처 비교 도식">
+              <defs>
+                <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+                </marker>
+                <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0b4da2"/>
+                </marker>
+                <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+                </marker>
+                <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+                </marker>
+                <marker id="arr-crimson" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
+                </marker>
+              </defs>
+
+              <!-- TOP BAND: AS-IS -->
+              <rect x="2" y="2" width="514" height="68" rx="6" fill="#fff5f5" stroke="#fecdd3" stroke-width="1"/>
+              <rect x="8" y="8" width="56" height="17" rx="3" fill="#be123c"/>
+              <text x="36" y="20" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800" font-family="sans-serif">AS-IS 현행</text>
+              <text x="71" y="19.5" fill="#9f1239" font-size="8.6" font-weight="700" font-family="sans-serif">직렬 테스트 트레이 + 강체 푸셔 + 32-피커 다중 정차 병목</text>
+
+              <!-- As-Is Box 1 -->
+              <rect x="10" y="30" width="128" height="34" rx="4" fill="#ffffff" stroke="#fda4af" stroke-width="1.1"/>
+              <text x="74" y="44" text-anchor="middle" fill="#0f172a" font-size="9.4" font-weight="800" font-family="sans-serif">대형 강제대류 챔버</text>
+              <text x="74" y="57" text-anchor="middle" fill="#be123c" font-size="8.3" font-weight="700" font-family="sans-serif">전환 25~45분 · LN₂ 과소비</text>
+
+              <line x1="138" y1="47" x2="156" y2="47" stroke="#dc2626" stroke-width="1.6" marker-end="url(#arr-red)"/>
+
+              <!-- As-Is Box 2 -->
+              <rect x="160" y="30" width="144" height="34" rx="4" fill="#ffffff" stroke="#fda4af" stroke-width="1.1"/>
+              <text x="232" y="44" text-anchor="middle" fill="#0f172a" font-size="9.4" font-weight="800" font-family="sans-serif">512P 강체 일괄 푸셔</text>
+              <text x="232" y="57" text-anchor="middle" fill="#be123c" font-size="8.3" font-weight="700" font-family="sans-serif">6~55kN 편심 · 수동 세정 정지</text>
+
+              <line x1="304" y1="47" x2="322" y2="47" stroke="#dc2626" stroke-width="1.6" marker-end="url(#arr-red)"/>
+
+              <!-- As-Is Box 3 -->
+              <rect x="326" y="30" width="182" height="34" rx="4" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.2"/>
+              <text x="417" y="44" text-anchor="middle" fill="#881337" font-size="9.4" font-weight="800" font-family="sans-serif">32-피커 3BIN 다중 정차 (+17.5s)</text>
+              <text x="417" y="57" text-anchor="middle" fill="#be123c" font-size="8.3" font-weight="800" font-family="sans-serif">혼재 80.6% → UPH -27.5% 절벽</text>
+
+              <!-- BOTTOM BAND: TO-BE SMART-512X -->
+              <rect x="2" y="78" width="514" height="98" rx="6" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1.2"/>
+              <rect x="8" y="84" width="84" height="17" rx="3" fill="#0b4da2"/>
+              <text x="50" y="96" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800" font-family="sans-serif">TO-BE SMART-512X</text>
+              <text x="99" y="95.5" fill="#0c4a6e" font-size="8.6" font-weight="800" font-family="sans-serif">직결 ATC + 32구역 능동 균압·하드스톱 + MagLev 자율 3BIN 분기 (손실 0%)</text>
+
+              <!-- To-Be Box 1: Direct ATC + 64ch Vac -->
+              <rect x="10" y="108" width="114" height="58" rx="5" fill="#ffffff" stroke="#0284c7" stroke-width="1.2"/>
+              <rect x="10" y="108" width="114" height="14" rx="4" fill="#0284c7"/>
+              <text x="67" y="118.2" text-anchor="middle" fill="#ffffff" font-size="8.2" font-weight="800" font-family="sans-serif">③ 직결 ATC · OTF 비전</text>
+              <text x="67" y="134" text-anchor="middle" fill="#0f172a" font-size="9" font-weight="800" font-family="sans-serif">프리칠드+TEC / 2상</text>
+              <text x="67" y="146" text-anchor="middle" fill="#0369a1" font-size="8.1" font-weight="700" font-family="sans-serif">64ch 0.4ms 진공 · 200fps</text>
+              <text x="67" y="158" text-anchor="middle" fill="#047857" font-size="8" font-weight="800" font-family="sans-serif">전환 3~8분 · COK 10분</text>
+
+              <line x1="124" y1="137" x2="140" y2="137" stroke="#0b4da2" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+
+              <!-- To-Be Box 2: Active Contact + Hard-Stop + Laser Clean -->
+              <rect x="144" y="108" width="146" height="58" rx="5" fill="#ffffff" stroke="#0f766e" stroke-width="1.2"/>
+              <rect x="144" y="108" width="146" height="14" rx="4" fill="#0f766e"/>
+              <text x="217" y="118.2" text-anchor="middle" fill="#ffffff" font-size="8.2" font-weight="800" font-family="sans-serif">② 능동 균압 + 선별 레이저</text>
+              <text x="217" y="134" text-anchor="middle" fill="#0f172a" font-size="9" font-weight="800" font-family="sans-serif">30~60kN + 32구역 피에조</text>
+              <text x="217" y="146" text-anchor="middle" fill="#0f766e" font-size="8.1" font-weight="700" font-family="sans-serif">키네마틱 하드스톱 착지 (±0.5%)</text>
+              <text x="217" y="158" text-anchor="middle" fill="#0369a1" font-size="8" font-weight="800" font-family="sans-serif">CRES AI 0.5~2s UV 레이저 세정</text>
+
+              <line x1="290" y1="137" x2="306" y2="137" stroke="#0b4da2" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+
+              <!-- To-Be Box 3: 6-DOF MagLev Splitter -->
+              <rect x="310" y="114" width="90" height="46" rx="5" fill="#e0e7ff" stroke="#4338ca" stroke-width="1.3"/>
+              <text x="355" y="131" text-anchor="middle" fill="#312e81" font-size="9.2" font-weight="800" font-family="sans-serif">① 6-DOF MagLev</text>
+              <text x="355" y="143" text-anchor="middle" fill="#4338ca" font-size="8.2" font-weight="800" font-family="sans-serif">자율 BIN 분기</text>
+              <text x="355" y="154" text-anchor="middle" fill="#047857" font-size="7.9" font-weight="800" font-family="sans-serif">3BIN 손실 0%</text>
+
+              <!-- 3-Way Auto-Split Branches -->
+              <path d="M 400 124 C 414 124, 414 114, 428 114" fill="none" stroke="#059669" stroke-width="1.8" marker-end="url(#arr-green)"/>
+              <line x1="400" y1="137" x2="428" y2="137" stroke="#d97706" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+              <path d="M 400 150 C 414 150, 414 160, 428 160" fill="none" stroke="#e11d48" stroke-width="1.8" marker-end="url(#arr-crimson)"/>
+
+              <!-- BIN Output Pills -->
+              <rect x="432" y="105" width="76" height="17" rx="3.5" fill="#dcfce7" stroke="#10b981" stroke-width="1"/>
+              <text x="470" y="116.8" text-anchor="middle" fill="#065f46" font-size="8.2" font-weight="800" font-family="sans-serif">BIN1 PASS 직송</text>
+
+              <rect x="432" y="128" width="76" height="17" rx="3.5" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+              <text x="470" y="139.8" text-anchor="middle" fill="#92400e" font-size="8.2" font-weight="800" font-family="sans-serif">BIN2 RT 루프백</text>
+
+              <rect x="432" y="151" width="76" height="17" rx="3.5" fill="#ffe4e6" stroke="#f43f5e" stroke-width="1"/>
+              <text x="470" y="162.8" text-anchor="middle" fill="#9f1239" font-size="8.2" font-weight="800" font-family="sans-serif">BIN3 FAIL 배출</text>
+            </svg>
+          </div>
+        </div>
+      </article>
+
+      <!-- COLUMN 3: QUANTITATIVE IMPACT & EXECUTIVE Q&A RISK MITIGATION -->
+      <article class="col-panel">
+        <div class="col-head is-roi">
+          <span class="col-head-title">3. 정량 기대효과 &amp; 핵심 리스크 대응</span>
+          <span class="col-head-tag">IEEE/ASME 보정</span>
+        </div>
+        <div class="col-content">
+          <div class="kpi-stack">
+            <div class="kpi-card">
+              <div class="kpi-left">
+                <span class="kpi-label">3BIN 실효 UPEH (동일 1× ATE)</span>
+                <span class="kpi-sub">26.1k → <strong>36.0k~40.5k UPEH</strong> (OEE 94%)</span>
+              </div>
+              <span class="kpi-val">+21~38%</span>
+            </div>
+
+            <div class="kpi-card is-blue">
+              <div class="kpi-left">
+                <span class="kpi-label">오불량(False-Fail) 회복 수율</span>
+                <span class="kpi-sub">재검률 <strong>1.8% → ≤0.3%</strong> (True Yield 비왜곡)</span>
+              </div>
+              <span class="kpi-val">+0.6~0.85%p</span>
+            </div>
+
+            <div class="kpi-card is-indigo">
+              <div class="kpi-left">
+                <span class="kpi-label">설비 신뢰성 · 비가동 절감</span>
+                <span class="kpi-sub">세정 정지 <strong>-85%</strong> · COK <strong>45분 → 10분</strong></span>
+              </div>
+              <span class="kpi-val">Jam 1/50k+</span>
+            </div>
+          </div>
+
+          <div class="mini-chart-box" aria-label="동일 1x ATE 기준 3BIN 실효 UPEH 비교">
+            <div class="mini-chart-title">
+              <span>3BIN 실효 UPEH 비교 (40s TT · 1× ATE)</span>
+              <span class="sub">SEMI E79 OEE 보정</span>
+            </div>
+            <div class="mc-row">
+              <span>STH-5800 (3BIN)</span>
+              <div class="mc-track"><div class="mc-fill is-sth"></div></div>
+              <span class="mc-val">26.1k UPEH</span>
+            </div>
+            <div class="mc-row">
+              <span>M6242P (3BIN)</span>
+              <div class="mc-track"><div class="mc-fill is-m62"></div></div>
+              <span class="mc-val">38.0k UPEH</span>
+            </div>
+            <div class="mc-row is-hero">
+              <span>SMART-512X</span>
+              <div class="mc-track"><div class="mc-fill is-smart"></div></div>
+              <span class="mc-val">40.5k UPEH</span>
+            </div>
+          </div>
+
+          <div class="qa-wrap">
+            <div class="qa-head">
+              <span>임원 Q&amp;A 대비 — 핵심 리스크 &amp; 공학적 해법</span>
+              <span class="badge">PHYSICS VERIFIED</span>
+            </div>
+            <table class="qa-table">
+              <thead>
+                <tr>
+                  <th>핵심 리스크 (현장/물리)</th>
+                  <th>검증된 공학적 해법</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="risk-col">MagLev 하중 한계<br/>(14kg vs 55kN)</td>
+                  <td class="fix-col">압착 직전 <strong>키네마틱 하드스톱 착지</strong>로 하중 프레임 바이패스 + SmCo 내열 자석 적용</td>
+                </tr>
+                <tr>
+                  <td class="risk-col">카본블랙 EMC<br/>NIR 비투과 (≈0%)</td>
+                  <td class="fix-col">몰드칩은 <strong>전도형 2상·프리칠드 ATC</strong> 적용, 808–980nm 레이저는 <strong>Bare-Die HBM 전용</strong></td>
+                </tr>
+                <tr>
+                  <td class="risk-col">Dual 1024P 시<br/>ATE 2× CapEx 부담</td>
+                  <td class="fix-col">Phase 1~2는 <strong>기존 1× ATE 호환 개조형</strong>으로 단기 ROI 선확보 후 차세대 셀 단계 확장</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- BOTTOM 3-PHASE ROADMAP STRIP -->
+    <section class="slide-roadmap">
+      <div class="rm-header">
+        <div class="rm-title">
+          <span class="rm-title-bar"></span>
+          <span>4. 3단계 단계별 추진 로드맵 (Phase 1 → 2 → 3)</span>
+        </div>
+        <div class="rm-note">기존 1× ATE 자산 보호 및 단기 양산 ROI 회수 → 차세대 무챔버 Lights-Out 플랫폼 단계적 완성</div>
+      </div>
+
+      <div class="rm-grid">
+        <article class="rm-card is-p1">
+          <div class="rm-top">
+            <span class="rm-phase">Phase 1 · 0~9개월 (기존기 개조 PoC)</span>
+            <span class="rm-trl">TRL 8–9</span>
+          </div>
+          <p class="rm-scope">16구역 피에조 레벨링 + 0.4ms 피에조 밸브 + 200fps OTF 비전 기존기 드롭인 적용</p>
+          <div class="rm-kpi">즉시 UPEH +15~21% · False-Fail -60% (1× ATE 호환)</div>
+        </article>
+
+        <div class="rm-arrow" aria-hidden="true">▶</div>
+
+        <article class="rm-card is-p2">
+          <div class="rm-top">
+            <span class="rm-phase">Phase 2 · 9~24개월 (파일럿 라인)</span>
+            <span class="rm-trl">TRL 6–7</span>
+          </div>
+          <p class="rm-scope">언로드부 6-DOF MagLev 3BIN 자동분기 + 하드스톱 + CRES AI 선별 레이저 세정 통합</p>
+          <div class="rm-kpi">3BIN 40k+ UPH 돌파 · 소켓 세정 정지 0분</div>
+        </article>
+
+        <div class="rm-arrow" aria-hidden="true">▶</div>
+
+        <article class="rm-card is-p3">
+          <div class="rm-top">
+            <span class="rm-phase">Phase 3 · 24~36개월 (차세대 플랫폼)</span>
+            <span class="rm-trl">TRL 5–6</span>
+          </div>
+          <p class="rm-scope">2상 마이크로채널 직결 ATC + Dual-Zone 1.2s 스왑 통합 셀 및 AI 자율 제어 완성</p>
+          <div class="rm-kpi">풋프린트 -45% · Lights-Out 무인 팹 완성</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- FOOTER BAR -->
+    <footer class="slide-footer">
+      <span>PROJECT SMART-512X · 512P Memory Test Handler Next-Gen Innovation Proposal (M6242P &amp; STH-5800 Physical Baseline)</span>
+      <span class="mono">Physics Basis: IEEE T-CPMT · BiTS 2015 · JEDEC JESD22-B112 · SEMI E79 &nbsp;|&nbsp; Slide 1 / 1</span>
+    </footer>
+  </main>
+
+  <script>
+    // Crisp responsive viewport scaling while keeping exact 1280x720 16:9 ratio
+    (function fitSlide() {
+      const stage = document.getElementById('slide-stage');
+      const toolbar = document.querySelector('.print-toolbar');
+      function updateScale() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const scale = Math.min(vw / 1280, vh / 720);
+        if (Math.abs(vw - 1280) <= 2 && Math.abs(vh - 720) <= 2) {
+          stage.style.transform = 'none';
+          if (toolbar) toolbar.style.display = 'none';
+        } else {
+          stage.style.transform = `scale(${scale.toFixed(4)})`;
+          if (toolbar) toolbar.style.display = 'flex';
+        }
+      }
+      window.addEventListener('resize', updateScale);
+      updateScale();
+    })();
+  </script>
+</body>
+</html>

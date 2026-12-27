@@ -2,19 +2,20 @@ import * as THREE from 'three';
 import { getTier, resolveUpgradeMaterials } from './upgradeHelper.js';
 
 /**
- * Builds the Central Carrier & REAL Dual Vision Auto-Teaching Subsystems of SEMES STH-5800:
+ * Builds the Central Carrier & Vision Auto-Teaching Subsystems of SEMES STH-5800:
  *  3. `test-tray-loop`   (X: -1.32..+1.32, Y: 0.98..1.48, Z: -0.78..+0.62)
- *  4. `vision-autoteach` (Central Top-Down Auto-Teach Bridge + L/R Deck-Mounted Bottom-Up Alignment Vision Stations)
+ *  4. `vision-autoteach` (4-Tier OEM Vision Architecture)
  *
- * Dual Vision Auto-Teaching Hardware:
- *  - Deck-Mounted Bottom-Up Alignment Vision Station L (X = -0.52, Y = 0.99..1.10, Z = +0.56..+0.72)
- *  - Deck-Mounted Bottom-Up Alignment Vision Station R (X = +0.86, Y = 0.99..1.10, Z = +0.56..+0.72)
- *    -> Each features dark-anodized optical housing, recessed AR optical glass, upward Telecentric Lens,
- *       ALWAYS-ON coaxial blue/red ring LEDs, and flashing upward FOV optical projection cones when
- *       the 32-picker gang heads fly over!
- *  - Upgraded Central Top-Down Verification Bridge (Y = 1.48..1.72, Z = +0.42) with crisp
- *    `VISION AUTO-TEACH` nameplate, stainless micrometer alignment stages, always-lit coaxial ring LEDs,
- *    and sweeping emerald/cyan calibration laser curtain + reticle.
+ * Authentic OEM Vision Auto-Teaching Architecture (`vision_autoteach` 4-tier):
+ *  - `baseline` (OEM STH-5800): Compact matte-dark COK setup / coordinate `Vision Auto-Teaching`
+ *    datum camera + recessed fiducial pad in quiet standby (tiny dim green ready LED during normal
+ *    high-speed cyclic production; illuminates calibration crosshair/laser ONLY on `simState.autoTeaching`).
+ *    NO oversized always-on bottom-up alignment boxes or glowing scan curtains in production!
+ *  - `removed`: Manual jig teaching only (blank cover + subtle amber manual-jig tag).
+ *  - `available`: Upgraded 200fps CoaXPress On-the-Fly inline chip vision (Dual-Telecentric bridge +
+ *    Deck-Mounted Bottom-Up Vision L/R at Z = +0.54 with emerald strobe & rapid scan sheets).
+ *  - `future`: AI Edge Deep-Learning 3D Volumetric Vision (violet Edge NPU pod + dual-spectrum
+ *    violet-cyan volumetric scan planes + floating holographic AI defect-map wireframe).
  */
 
 const _dummy = new THREE.Object3D();
@@ -633,36 +634,100 @@ function buildBottomUpVisionStation({
 }
 
 /**
- * 04. `vision-autoteach` — REAL Dual Vision Auto-Teaching System:
- *  - Central Top-Down Verification Bridge (lowered into prime front window Y=1.48..1.72 with `VISION AUTO-TEACH` badge)
- *  - Deck-Mounted Bottom-Up Alignment Vision Station L (X = -0.52, Z = +0.64)
- *  - Deck-Mounted Bottom-Up Alignment Vision Station R (X = +0.86, Z = +0.64)
+ * 04. `vision-autoteach` — Authentic 4-Tier SEMES STH-5800 Vision Architecture:
+ *  - `baseline` : Compact OEM Setup / COK Changeover Auto-Teaching Camera + Recessed Datum Pad
+ *                 (quiet standby with dim green ready LED in production; active laser/reticle ONLY on `autoTeaching`)
+ *  - `removed`  : Manual jig teaching only (compact cover + subtle amber manual-jig tag)
+ *  - `available`: 200fps CoaXPress On-the-Fly inline bridge + L/R Deck Bottom-Up Vision (`Z = +0.54`)
+ *  - `future`   : AI Edge 3D Volumetric Vision (Edge NPU + dual-spectrum scan planes + holographic wireframe)
  */
 export function buildVisionAutoTeachModule(sharedMaterials, disposables) {
   const { helpers } = sharedMaterials;
   const group = new THREE.Group();
   group.name = 'sth5800-vision-autoteach';
 
-  // --- A. Upgraded Central Top-Down Verification & Auto-Teaching Bridge (Y: 1.48..1.72, Z = +0.42) ---
+  // --- A0. OEM `baseline` Compact Setup / COK Auto-Teaching Camera Pod (quiet standby in normal production!) ---
+  const compactTeachGroup = new THREE.Group();
+  compactTeachGroup.name = 'vision-oem-compact-autoteach';
+
+  // Slim matte-dark overhead support rail & compact camera mount (`Y = 1.62, Z = 0.42`)
+  const compactMountBar = helpers.makeRoundedBox(0.32, 0.026, 0.056, 0.005, 2, sharedMaterials.structuralCharcoal);
+  compactMountBar.position.set(0, 1.655, 0.42);
+  compactTeachGroup.add(compactMountBar);
+
+  for (const sx of [-0.145, 0.145]) {
+    const slimStrut = helpers.makeBox(0.018, 0.085, 0.044, sharedMaterials.brushedAluminum);
+    slimStrut.position.set(sx, 1.695, 0.42);
+    compactTeachGroup.add(slimStrut);
+  }
+
+  // Compact matte-dark OEM Vision Auto-Teaching CMOS datum camera body
+  const compactCamHead = new THREE.Group();
+  compactCamHead.name = 'vision-compact-camera-head';
+  compactCamHead.position.set(0, 1.605, 0.42);
+
+  const cBody = helpers.makeRoundedBox(0.060, 0.064, 0.058, 0.006, 2, sharedMaterials.darkMatte);
+  compactCamHead.add(cBody);
+
+  const cCollar = helpers.makeBox(0.063, 0.012, 0.061, sharedMaterials.semesBlue);
+  cCollar.position.set(0, 0.020, 0);
+  compactCamHead.add(cCollar);
+
+  const cLens = helpers.makeCyl(0.016, 0.019, 0.036, 16, sharedMaterials.brushedAluminum);
+  cLens.position.set(0, -0.046, 0);
+  compactCamHead.add(cLens);
+
+  // Tiny dim green Ready LED dot on front face (quiet standby indicator during normal production)
+  const readyLedMat = helpers.createLedMaterial(0x22c55e, 0.45);
+  disposables.materials.push(readyLedMat);
+  const compactReadyLed = helpers.makeBox(0.010, 0.006, 0.004, readyLedMat, 'vision-compact-ready-led');
+  compactReadyLed.position.set(0.016, 0.006, 0.030);
+  compactCamHead.add(compactReadyLed);
+
+  // Compact coaxial teaching ring LED (dark in standby; illuminates ONLY during `simState.autoTeaching`)
+  const compactRingMat = helpers.createLedMaterial(0x10b981, 0.05);
+  disposables.materials.push(compactRingMat);
+  const compactRing = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0045, 10, 24), compactRingMat);
+  compactRing.rotation.x = Math.PI / 2;
+  compactRing.position.set(0, -0.064, 0);
+  compactRing.name = 'vision-compact-ring-led';
+  compactCamHead.add(compactRing);
+
+  compactTeachGroup.add(compactCamHead);
+
+  // Subtle compact recessed optical datum fiducial pad on the deck (`Y = 1.095, Z = 0.42`)
+  const datumPad = helpers.makeRoundedBox(0.11, 0.010, 0.088, 0.003, 2, sharedMaterials.structuralCharcoal);
+  datumPad.position.set(0, 1.095, 0.42);
+  compactTeachGroup.add(datumPad);
+  const datumRing = helpers.makeCyl(0.016, 0.016, 0.003, 18, sharedMaterials.machinedStainless);
+  datumRing.position.set(0, 1.101, 0.42);
+  compactTeachGroup.add(datumRing);
+  group.add(compactTeachGroup);
+
+  // --- A1. Upgraded Inline Vision Bridge (`available` CoaXPress OTF & `future` AI 3D Vision ONLY!) ---
+  const inlineBridgeGroup = new THREE.Group();
+  inlineBridgeGroup.name = 'vision-inline-upgrade-bridge';
+  inlineBridgeGroup.visible = false;
+
   const mainBridge = helpers.makeRoundedBox(0.56, 0.068, 0.16, 0.010, 2, sharedMaterials.anodizedBlue, 'vision-bridge');
   mainBridge.position.set(0, 1.685, 0.42);
-  group.add(mainBridge);
+  inlineBridgeGroup.add(mainBridge);
 
-  // Crisp `VISION AUTO-TEACH` nameplate on front face of central bridge
-  const bridgeTex = createVisionBadgeTexture('VISION AUTO-TEACH', 'DUAL TELECENTRIC · LASER', '#38bdf8');
+  // Crisp `VISION AUTO-TEACH` nameplate on front face of upgraded inline bridge
+  const bridgeTex = createVisionBadgeTexture('COAXPRESS VISION', '200FPS OTF · INLINE', '#10b981');
   disposables.textures.push(bridgeTex);
   const bridgeBadgeMat = new THREE.MeshStandardMaterial({ map: bridgeTex, roughness: 0.28, metalness: 0.15 });
   disposables.materials.push(bridgeBadgeMat);
   const bridgeBadge = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.056), bridgeBadgeMat);
   bridgeBadge.name = 'vision-bridge-nameplate';
   bridgeBadge.position.set(0, 1.685, 0.503);
-  group.add(bridgeBadge);
+  inlineBridgeGroup.add(bridgeBadge);
 
   // Side vibration-isolated support arms
   for (const sx of [-0.26, 0.26]) {
     const strut = helpers.makeRoundedBox(0.044, 0.16, 0.40, 0.008, 2, sharedMaterials.structuralCharcoal);
     strut.position.set(sx, 1.65, 0.42);
-    group.add(strut);
+    inlineBridgeGroup.add(strut);
   }
 
   // Lowered high-visibility Optical Carriage + Machined Stainless Micrometer Alignment Stages
@@ -718,8 +783,8 @@ export function buildVisionAutoTeachModule(sharedMaterials, disposables) {
     lens.position.set(0, -0.098, 0);
     camGroup.add(lens);
 
-    // ALWAYS-ON Coaxial Ring LED Illuminator (never dark!)
-    const ringMat = helpers.createLedMaterial(0x38bdf8, 1.35);
+    // Coaxial Ring LED Illuminator (shown ONLY on `available`/`future` inline upgrades)
+    const ringMat = helpers.createLedMaterial(0x10b981, 1.35);
     disposables.materials.push(ringMat);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.010, 12, 28), ringMat);
     ring.rotation.x = Math.PI / 2;
@@ -731,7 +796,7 @@ export function buildVisionAutoTeachModule(sharedMaterials, disposables) {
     opticalHead.add(camGroup);
   }
 
-  // Center Laser Auto-Teaching Emitter Module
+  // Center Laser Emitter Module on upgraded bridge
   const laserPod = helpers.makeRoundedBox(0.068, 0.068, 0.068, 0.006, 2, sharedMaterials.structuralCharcoal);
   laserPod.position.set(0, -0.01, 0);
   opticalHead.add(laserPod);
@@ -742,11 +807,12 @@ export function buildVisionAutoTeachModule(sharedMaterials, disposables) {
   laserTip.position.set(0, -0.050, 0);
   opticalHead.add(laserTip);
 
-  group.add(opticalHead);
+  inlineBridgeGroup.add(opticalHead);
+  group.add(inlineBridgeGroup);
 
-  // --- Sweeping Cyan/Emerald Laser Scan Curtain & Always-Visible Optical Reticle ---
+  // --- Sweeping Calibration / Inline Laser Scan Curtain & Reticle (hidden during normal baseline production!) ---
   const scanMat = new THREE.MeshBasicMaterial({
-    color: 0x38bdf8,
+    color: 0x10b981,
     transparent: true,
     opacity: 0.24,
     side: THREE.DoubleSide,
@@ -758,14 +824,16 @@ export function buildVisionAutoTeachModule(sharedMaterials, disposables) {
   const scanSheet = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.30), scanMat);
   scanSheet.name = 'vision-laser-scan-sheet';
   scanSheet.position.set(0, 1.31, 0.42);
+  scanSheet.visible = false;
   group.add(scanSheet);
 
   const reticleGroup = new THREE.Group();
   reticleGroup.name = 'vision-calibration-reticle';
   reticleGroup.position.set(0, 1.168, 0.42);
+  reticleGroup.visible = false;
 
   const retMat = new THREE.MeshBasicMaterial({
-    color: 0x22d3ee,
+    color: 0x10b981,
     transparent: true,
     opacity: 0.85,
     side: THREE.DoubleSide,
@@ -788,47 +856,49 @@ export function buildVisionAutoTeachModule(sharedMaterials, disposables) {
 
   group.add(reticleGroup);
 
-  // --- B. Deck-Mounted Bottom-Up Alignment Vision Stations (L @ X=-0.52 & R @ X=+0.86, Z=+0.54, clear of Z=+0.632 stockers!) ---
+  // --- B. Deck-Mounted Bottom-Up Inline Vision Stations (shown ONLY on `available` CoaXPress & `future` AI 3D!) ---
   const bottomVisionLeft = buildBottomUpVisionStation({
     x: -0.52,
     z: 0.54,
-    title: 'BOTTOM VISION L',
-    subtitle: 'LOAD BGA ALIGNMENT',
-    primaryHex: 0x38bdf8,
-    secondaryHex: 0x10b981,
+    title: 'COAXPRESS OTF L',
+    subtitle: '200FPS BGA INLINE',
+    primaryHex: 0x10b981,
+    secondaryHex: 0x22d3ee,
     sharedMaterials,
     disposables,
     name: 'vision-bottom-up-left',
   });
+  bottomVisionLeft.group.visible = false;
   group.add(bottomVisionLeft.group);
 
   const bottomVisionRight = buildBottomUpVisionStation({
     x: 0.86,
     z: 0.54,
-    title: 'BOTTOM VISION R',
-    subtitle: 'UNLOAD MARK · SORT',
-    primaryHex: 0x38bdf8,
+    title: 'COAXPRESS OTF R',
+    subtitle: '200FPS MARK · SORT',
+    primaryHex: 0x10b981,
     secondaryHex: 0xf43f5e,
     sharedMaterials,
     disposables,
     name: 'vision-bottom-up-right',
   });
+  bottomVisionRight.group.visible = false;
   group.add(bottomVisionRight.group);
 
-  // --- C. `vision_autoteach` 4-Tier Visual Overlays (removed cover + future AI Edge 3D Volumetric NPU) ---
+  // --- C. `vision_autoteach` 4-Tier Visual Overlays (`removed` manual-jig tag + `future` AI Edge 3D Volumetric NPU) ---
   const upVis = resolveUpgradeMaterials(sharedMaterials, disposables);
 
-  // `removed`: Blank dark cover plates where bottom-up vision boxes sat + Red Manual-Teaching Warning Tag on bridge
+  // `removed`: Manual jig teaching only (no camera pods; compact dark bracket + subtle amber manual-jig tag)
   const visionRemovedGroup = new THREE.Group();
   visionRemovedGroup.name = 'vision-removed-covers';
   visionRemovedGroup.visible = false;
-  for (const vx of [-0.52, 0.86]) {
-    const blank = helpers.makeBox(0.34, 0.025, 0.11, sharedMaterials.darkMatte);
-    blank.position.set(vx, 1.00, 0.54);
-    visionRemovedGroup.add(blank);
-  }
-  const manualWarnTag = helpers.makeRoundedBox(0.42, 0.068, 0.036, 0.006, 2, upVis.removedWarning);
-  manualWarnTag.position.set(0, 1.685, 0.505);
+  const blankMount = helpers.makeBox(0.24, 0.022, 0.048, sharedMaterials.darkMatte);
+  blankMount.position.set(0, 1.655, 0.42);
+  visionRemovedGroup.add(blankMount);
+  const manualWarnTagMat = helpers.createLedMaterial(0xf59e0b, 0.85);
+  disposables.materials.push(manualWarnTagMat);
+  const manualWarnTag = helpers.makeRoundedBox(0.16, 0.036, 0.024, 0.005, 2, manualWarnTagMat);
+  manualWarnTag.position.set(0, 1.655, 0.452);
   visionRemovedGroup.add(manualWarnTag);
   group.add(visionRemovedGroup);
 
@@ -866,7 +936,6 @@ export function buildVisionAutoTeachModule(sharedMaterials, disposables) {
 
   function update(dt, simState) {
     const phase = simState?.cyclePhase ?? 0;
-    const stage = simState?.activeStage ?? 0;
     const autoTeaching = Boolean(simState?.autoTeaching);
     const emo = Boolean(simState?.emoStop);
     const playing = simState?.playing ?? true;
@@ -874,19 +943,25 @@ export function buildVisionAutoTeachModule(sharedMaterials, disposables) {
     const visionTier = getTier(simState, 'vision_autoteach');
 
     const isRemoved = visionTier === 'removed';
+    const isBaseline = visionTier === 'baseline';
     const isAvail = visionTier === 'available';
     const isFuture = visionTier === 'future';
+    const isUpgradedInline = isAvail || isFuture;
 
     if (!emo && (autoTeaching || playing)) {
       animTime += dt * (autoTeaching ? 1.0 : simState?.speed ?? 1.0);
     }
 
-    // Toggle removed vs active hardware cleanly
-    opticalHead.visible = !isRemoved;
-    bridgeBadge.visible = !isRemoved;
-    bottomVisionLeft.group.visible = !isRemoved;
-    bottomVisionRight.group.visible = !isRemoved;
+    // Strict 4-tier hardware visibility:
+    // - `removed`  : manual jig tag only (no cameras, no beams)
+    // - `baseline` : compact OEM setup Auto-Teaching camera ONLY (quiet standby unless `autoTeaching === true`)
+    // - `available`: full inline 200fps CoaXPress bridge + L/R bottom-up OTF deck stations + emerald strobes
+    // - `future`   : AI Edge 3D volumetric NPU + violet-cyan scan planes + holographic defect wireframe + L/R stations
     visionRemovedGroup.visible = isRemoved;
+    compactTeachGroup.visible = isBaseline;
+    inlineBridgeGroup.visible = isUpgradedInline;
+    bottomVisionLeft.group.visible = isUpgradedInline;
+    bottomVisionRight.group.visible = isUpgradedInline;
     visionFutureGroup.visible = isFuture && !emo;
 
     if (isRemoved) {
@@ -895,50 +970,75 @@ export function buildVisionAutoTeachModule(sharedMaterials, disposables) {
       return;
     }
 
+    if (isBaseline) {
+      // Quiet standby during normal production; crisp calibration crosshair/laser ONLY when `autoTeaching === true`!
+      const teachActive = !emo && autoTeaching;
+      scanSheet.visible = teachActive;
+      reticleGroup.visible = teachActive;
+
+      if (compactReadyLed.material?.emissive) {
+        compactReadyLed.material.emissive.setHex(emo ? 0xef4444 : 0x22c55e);
+        compactReadyLed.material.emissiveIntensity = emo ? 1.1 : teachActive ? 1.8 : 0.45;
+      }
+      if (compactRing.material?.emissive) {
+        compactRing.material.emissive.setHex(emo ? 0xef4444 : 0x10b981);
+        compactRing.material.emissiveIntensity = teachActive ? 2.15 : 0.04;
+      }
+
+      if (teachActive) {
+        const sweepZ = Math.sin(animTime * 7.2) * 0.11;
+        scanSheet.scale.set(0.55, 1.0, 1.0);
+        scanSheet.position.set(offset.dx * 0.25, 1.32, 0.42 + sweepZ);
+        if (scanSheet.material) {
+          scanSheet.material.color.setHex(0x10b981);
+          scanSheet.material.opacity = 0.34 + 0.10 * Math.sin(animTime * 16);
+        }
+        reticleGroup.position.set(offset.dx * 0.35, 1.168, 0.42 + offset.dy * 0.35);
+        reticleGroup.rotation.y = offset.dTheta * 0.8;
+        reticleGroup.children.forEach((m) => {
+          if (m.material) {
+            m.material.color.setHex(0x22d3ee);
+            m.material.opacity = 0.92;
+          }
+        });
+        compactCamHead.position.x = offset.dx * 0.25;
+      } else {
+        compactCamHead.position.x = THREE.MathUtils.lerp(compactCamHead.position.x, 0, Math.min(1, dt * 6));
+      }
+      return;
+    }
+
+    // --- `available` (200fps CoaXPress OTF) & `future` (AI Edge 3D Volumetric) ---
+    scanSheet.scale.set(1.0, 1.0, 1.0);
     if (visionFutureGroup.visible) {
       volPlaneA.position.z = 0.42 + Math.sin(animTime * 6.5) * 0.12;
       volPlaneB.position.z = 0.42 - Math.sin(animTime * 6.5) * 0.12;
       aiHoloBox.rotation.y = Math.sin(animTime * 1.4) * 0.12;
     }
 
-    const highEnergy = !emo && (autoTeaching || stage === 2 || isAvail || isFuture);
-
-    scanSheet.visible = highEnergy && !isFuture;
+    scanSheet.visible = !emo && isAvail;
     reticleGroup.visible = !emo;
 
-    if (highEnergy) {
-      const sweepSpeed = (autoTeaching || isAvail || isFuture) ? 7.5 : 3.6;
-      const sweepZ = Math.sin(animTime * sweepSpeed) * 0.14;
-      scanSheet.position.z = 0.42 + sweepZ;
+    const sweepZ = Math.sin(animTime * 7.5) * 0.14;
+    scanSheet.position.set(0, 1.31, 0.42 + sweepZ);
 
-      const dxVisual = autoTeaching ? offset.dx * 0.35 : Math.sin(animTime * 2.5) * 0.015;
-      const dzVisual = autoTeaching ? offset.dy * 0.35 : sweepZ * 0.4;
-      reticleGroup.position.set(dxVisual, 1.168, 0.42 + dzVisual);
-      reticleGroup.rotation.y = autoTeaching ? offset.dTheta * 0.8 : animTime * 0.6;
-      opticalHead.position.x = dxVisual * 0.5;
+    const dxVisual = autoTeaching ? offset.dx * 0.35 : Math.sin(animTime * 2.5) * 0.015;
+    const dzVisual = autoTeaching ? offset.dy * 0.35 : sweepZ * 0.4;
+    reticleGroup.position.set(dxVisual, 1.168, 0.42 + dzVisual);
+    reticleGroup.rotation.y = autoTeaching ? offset.dTheta * 0.8 : animTime * 0.6;
+    opticalHead.position.x = dxVisual * 0.5;
 
-      const activeHex = isFuture ? 0xa855f7 : (autoTeaching || isAvail) ? 0x10b981 : 0x38bdf8;
-      if (scanSheet.material) {
-        scanSheet.material.color.setHex(activeHex);
-        scanSheet.material.opacity = (autoTeaching || isAvail) ? 0.38 + 0.14 * Math.sin(animTime * 16) : 0.26;
-      }
-      reticleGroup.children.forEach((m) => {
-        if (m.material) {
-          m.material.color.setHex(activeHex);
-          m.material.opacity = (autoTeaching || isFuture) ? 0.95 : 0.82;
-        }
-      });
-    } else {
-      opticalHead.position.x = THREE.MathUtils.lerp(opticalHead.position.x, 0, Math.min(1, dt * 6));
-      reticleGroup.position.set(0, 1.168, 0.42);
-      reticleGroup.rotation.y = animTime * 0.25;
-      reticleGroup.children.forEach((m) => {
-        if (m.material) {
-          m.material.color.setHex(0x38bdf8);
-          m.material.opacity = 0.34;
-        }
-      });
+    const activeHex = isFuture ? 0xa855f7 : 0x10b981;
+    if (scanSheet.material) {
+      scanSheet.material.color.setHex(activeHex);
+      scanSheet.material.opacity = 0.36 + 0.12 * Math.sin(animTime * 16);
     }
+    reticleGroup.children.forEach((m) => {
+      if (m.material) {
+        m.material.color.setHex(isFuture ? 0x22d3ee : activeHex);
+        m.material.opacity = (autoTeaching || isFuture) ? 0.95 : 0.82;
+      }
+    });
 
     for (const ring of ringLedMeshes) {
       if (ring.material?.emissive) {
@@ -946,16 +1046,15 @@ export function buildVisionAutoTeachModule(sharedMaterials, disposables) {
           ring.material.emissive.setHex(0xef4444);
           ring.material.emissiveIntensity = 0.5;
         } else {
-          const rHex = isFuture ? 0xa855f7 : (autoTeaching || isAvail) ? 0x10b981 : 0x38bdf8;
-          ring.material.color.setHex(rHex);
-          ring.material.emissive.setHex(rHex);
-          ring.material.emissiveIntensity = highEnergy ? 2.45 : 1.15;
+          ring.material.color.setHex(activeHex);
+          ring.material.emissive.setHex(activeHex);
+          ring.material.emissiveIntensity = 2.35;
         }
       }
     }
     if (laserTip.material?.emissive) {
-      laserTip.material.emissive.setHex(isFuture ? 0xa855f7 : (autoTeaching || isAvail) ? 0x22c55e : 0x38bdf8);
-      laserTip.material.emissiveIntensity = highEnergy ? 2.4 : 0.9;
+      laserTip.material.emissive.setHex(isFuture ? 0xa855f7 : 0x22c55e);
+      laserTip.material.emissiveIntensity = 2.3;
     }
 
     const inSub = (phase * 3.0) % 1.0;

@@ -79,13 +79,13 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
   jedecStage.add(jedecTray);
   root.add(wrapExplodable(jedecStage, -0.42, 0, 0.22));
 
-  // === STATION 2 (CENTER, X = 0): Vision Alignment Station + Preciser (Set Plate) Tier Modules ===
+  // === STATION 2 (CENTER, X = 0): Mechanical Set Plate / Align Buffer Deck + Optional Upgraded Vision Optics ===
   const visionGroup = new THREE.Group();
   const visionHousing = makeRoundedBox(0.92, 0.36, 1.38, 0.02, 2, mats.chassisDark);
   visionHousing.position.set(0, 0.32, 0);
   visionGroup.add(visionHousing);
 
-  // [REMOVED: vision_autoteach] Bare dark cover plate + red manual-jig warning tag
+  // [REMOVED: vision_autoteach] Bare manual-jig warning plate (only when vision is explicitly removed on STH-5800)
   const visionRemovedCover = new THREE.Group();
   const blankPlate = makeRoundedBox(0.84, 0.05, 1.28, 0.01, 2, mats.removedGrey);
   blankPlate.position.set(0, 0.52, 0);
@@ -95,7 +95,7 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
   visionRemovedCover.visible = false;
   visionGroup.add(visionRemovedCover);
 
-  // Active Vision Optics Group (baseline / available / future)
+  // Active Inline Vision Optics Group (ONLY visible when upgraded to 'available' CoaXPress OTF or 'future' AI 3D Vision!)
   const visionOpticsGroup = new THREE.Group();
   for (let i = 0; i < 4; i++) {
     const slot = makeBox(0.56, 0.022, 0.03, mats.darkMatte);
@@ -173,7 +173,6 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
   const volPlane2 = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.68), mats.futurePlasma);
   volPlane2.rotation.y = Math.PI / 2;
   volPlane2.position.set(0, 1.06, 0);
-  // Floating wireframe AI bounding-box defect hologram
   const holoWireGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(0.76, 0.34, 1.16));
   const holoWireMat = new THREE.LineBasicMaterial({ color: 0xa78bfa, transparent: true, opacity: 0.9 });
   const aiHoloBox = new THREE.LineSegments(holoWireGeo, holoWireMat);
@@ -182,28 +181,35 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
   visionFutureExtras.visible = false;
   visionOpticsGroup.add(visionFutureExtras);
 
+  visionOpticsGroup.visible = false; // Hidden on baseline for both M6242P (no vision) & STH-5800 (compact setup auto-teach only)
   visionGroup.add(visionOpticsGroup);
 
-  // --- Preciser (Set Plate) Hardware Mounted at Station 2 Front Deck ---
-  // Baseline metallic Set Plate
+  // --- Authentic Mechanical Preciser (Set Plate / Tapered Pocket Buffer) centered on Station 2 Deck! ---
   const preciserBasePlate = new THREE.Group();
-  const setPlateMetal = makeRoundedBox(0.84, 0.06, 0.32, 0.01, 2, mats.brushedAlum);
-  setPlateMetal.position.set(0, 0.74, 0.74);
-  for (let i = 0; i < 4; i++) {
-    const pocket = makeBox(0.15, 0.024, 0.2, mats.chassisDark);
-    pocket.position.set(-0.27 + i * 0.18, 0.775, 0.74);
-    preciserBasePlate.add(pocket);
+  const setPlateMetal = makeRoundedBox(0.84, 0.08, 1.24, 0.012, 2, mats.brightAlum);
+  setPlateMetal.position.set(0, 0.54, 0);
+  const setPlateAccent = makeBox(0.86, 0.026, 0.04, mats.brandAccent);
+  setPlateAccent.position.set(0, 0.56, 0.62);
+  preciserBasePlate.add(setPlateMetal, setPlateAccent);
+  // 2×4 machined tapered alignment pockets (mechanical Set Plate)
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const pocket = makeRoundedBox(0.27, 0.032, 0.22, 0.006, 2, mats.chassisDark);
+      pocket.position.set((c - 0.5) * 0.36, 0.59, (r - 1.5) * 0.28);
+      const chamferRim = makeBox(0.29, 0.012, 0.24, mats.stainless);
+      chamferRim.position.set((c - 0.5) * 0.36, 0.58, (r - 1.5) * 0.28);
+      preciserBasePlate.add(chamferRim, pocket);
+    }
   }
-  preciserBasePlate.add(setPlateMetal);
   visionGroup.add(preciserBasePlate);
 
   // [AVAILABLE: preciser_align] White ESD Ceramic Preciser + Emerald-Cyan Ionizer Aura
   const preciserCeramic = new THREE.Group();
-  const cerPlate = makeRoundedBox(0.86, 0.065, 0.34, 0.012, 2, mats.ceramicWhite);
-  cerPlate.position.set(0, 0.74, 0.74);
-  const ionAura = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.36), mats.availLaserSheet);
+  const cerPlate = makeRoundedBox(0.86, 0.085, 1.26, 0.014, 2, mats.ceramicWhite);
+  cerPlate.position.set(0, 0.54, 0);
+  const ionAura = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 1.28), mats.availLaserSheet);
   ionAura.rotation.x = -Math.PI / 2;
-  ionAura.position.set(0, 0.785, 0.74);
+  ionAura.position.set(0, 0.6, 0);
   preciserCeramic.add(cerPlate, ionAura);
   preciserCeramic.visible = false;
   visionGroup.add(preciserCeramic);
@@ -505,9 +511,10 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
     zHead.add(pitchCyl, camRailL, camRailR);
   }
 
-  // Head-Mounted Downward Vision Auto-Teaching CMOS Camera + Coaxial Ring LED + Green Laser Pod!
+  // Compact Head-Mounted Downward Vision Auto-Teaching Setup Camera (STH-5800 baseline standby / Upgraded OTF & AI!)
   const autoTeachPod = buildAutoTeachCameraPod({ mats, laserLength: 1.18 });
-  autoTeachPod.group.position.set(0.38, 1.94, 0.64);
+  autoTeachPod.group.scale.setScalar(0.76); // Realistic compact setup camera size!
+  autoTeachPod.group.position.set(0.36, 1.96, 0.64);
   zHead.add(autoTeachPod.group);
 
   // 2×4 = 8 Spring-Compliance Z-Plungers with 4-tier visual sleeves!
@@ -623,14 +630,22 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
   gantryGroup.add(pickerCarriage);
   root.add(wrapExplodable(gantryGroup, 0, 0.58, -0.18));
 
-  const callouts = [
-    { label: 'JEDEC 고객 트레이 (2×4 좁은 피치)', pos: new THREE.Vector3(jedecX, 0.52, 0.58) },
-    { label: isM62 ? '8-노즐 복합 암 · SMC 밸브뱅크' : '8-노즐 리니어 갠트리 · SMC 밸브뱅크', pos: new THREE.Vector3(-0.32, 2.62, 0.05) },
-    { label: '하부 텔레센트릭 비전 · 동축 링 LED', pos: new THREE.Vector3(0, 0.96, 0.45) },
-    { label: '헤드 탑재 오토티칭 카메라 · 그린 레이저', pos: new THREE.Vector3(1.1, 2.02, 0.72) },
-    { label: '512P 테스트 트레이 (2×4 넓은 피치)', pos: new THREE.Vector3(testTrayX, 0.8, 0.78) },
-    { label: '래치 오프너 액추에이터', pos: new THREE.Vector3(testTrayX, 0.28, 0.78) },
-  ];
+  const callouts = isM62
+    ? [
+        { label: 'JEDEC 고객 트레이 (셋 스테이지)', pos: new THREE.Vector3(jedecX, 0.52, 0.58) },
+        { label: '8-노즐 복합 암 · Replace Unit · Ionizer', pos: new THREE.Vector3(-0.32, 2.62, 0.05) },
+        { label: '기계식 Set Plate · Replace Unit (표준 비전 없음)', pos: new THREE.Vector3(0, 0.9, 0.45) },
+        { label: '512P 테스트 트레이 (2×4 넓은 피치)', pos: new THREE.Vector3(testTrayX, 0.8, 0.78) },
+        { label: '래치 오프너 액추에이터', pos: new THREE.Vector3(testTrayX, 0.28, 0.78) },
+      ]
+    : [
+        { label: 'JEDEC 고객 트레이 (로드 플레이트)', pos: new THREE.Vector3(jedecX, 0.52, 0.58) },
+        { label: '8-노즐 리니어 갠트리 · SMC 밸브뱅크', pos: new THREE.Vector3(-0.32, 2.62, 0.05) },
+        { label: '기계식 정렬 버퍼 스테이지 (고속 생산)', pos: new THREE.Vector3(0, 0.88, 0.45) },
+        { label: '소형 오토티칭 카메라 (셋업·COK 전용)', pos: new THREE.Vector3(1.02, 2.04, 0.72) },
+        { label: '512P 테스트 트레이 (2×4 넓은 피치)', pos: new THREE.Vector3(testTrayX, 0.8, 0.78) },
+        { label: '래치 오프너 액추에이터', pos: new THREE.Vector3(testTrayX, 0.28, 0.78) },
+      ];
 
   let localPhase = 0;
 
@@ -662,17 +677,26 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
       vacRemovedSwitch.visible = vacTier === 'removed';
       vacAvailBar.visible = vacTier === 'available';
 
-      // Vision tiers
-      visionRemovedCover.visible = visionTier === 'removed';
-      visionOpticsGroup.visible = visionTier !== 'removed';
+      // Vision tiers — Real OEM Baseline Vision Fidelity!
+      // - M6242P baseline/removed: NO loading vision camera at all (pure mechanical Set Plate + Replace Unit)!
+      // - STH-5800 baseline: NO oversized always-on inline vision scan; ONLY compact head-mounted Vision Auto-Teaching camera in quiet standby!
+      // - Both machines reveal active inline vision optics ONLY in 'available' (200fps CoaXPress OTF / M6245급) or 'future' (AI 3D Volumetric)!
+      const inlineVisionUpgraded = visionTier === 'available' || visionTier === 'future';
+      visionRemovedCover.visible = !isM62 && visionTier === 'removed';
+      visionOpticsGroup.visible = inlineVisionUpgraded;
       visionAvailExtras.visible = visionTier === 'available';
       visionFutureExtras.visible = visionTier === 'future';
-      autoTeachPod.group.visible = visionTier !== 'removed';
 
-      // Preciser tiers (+ Preciser Removed + Fast Vision Synergy DIRECT BYPASS!)
-      const otfSynergy = preciserTier === 'removed' && (visionTier === 'available' || visionTier === 'future');
-      preciserBasePlate.visible = preciserTier === 'baseline';
-      preciserCeramic.visible = preciserTier === 'available';
+      // Head-mounted compact Auto-Teaching camera: hidden on M6242P baseline/removed; quiet standby on STH-5800 baseline; active on available/future!
+      autoTeachPod.group.visible = isM62 ? inlineVisionUpgraded : visionTier !== 'removed';
+      const showActiveLaser = inlineVisionUpgraded;
+      autoTeachPod.laserBeam.visible = showActiveLaser;
+      autoTeachPod.laserDot.visible = showActiveLaser;
+
+      // Preciser tiers (in baseline when inline vision is OFF, show crisp mechanical Set Plate centered on Station 2!)
+      const otfSynergy = preciserTier === 'removed' && inlineVisionUpgraded;
+      preciserBasePlate.visible = preciserTier === 'baseline' && !inlineVisionUpgraded;
+      preciserCeramic.visible = preciserTier === 'available' && !inlineVisionUpgraded;
       preciserBypassChevrons.visible = otfSynergy;
       preciserHoloGrid.visible = preciserTier === 'future';
 
@@ -711,16 +735,24 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
         stepIndex = 1;
         statusLabel = isMagLev
           ? '2. 6-DOF 자기부상 무접촉 호버 이송 & AI 3D 볼 정렬'
-          : '2. 가변 피치 확장 & 하부 비전 솔더볼 정렬';
+          : inlineVisionUpgraded
+          ? '2. 가변 피치 확장 & 인라인 고속 비전 솔더볼 정렬'
+          : isM62
+          ? '2. 기계식 Set Plate 정렬 · Replace Unit 가변 피치 확장'
+          : '2. 기계식 정렬 버퍼 통과 · 공압 캠 가변 피치 확장';
       } else if (localPhase < 0.6) {
         const moveToTray = smoothstep(0.44, 0.58, localPhase);
         headX = THREE.MathUtils.lerp(0, testTrayX, moveToTray);
         pitchT = 1;
         carrying = true;
-        autoTeachActive = localPhase >= 0.5;
+        autoTeachActive = inlineVisionUpgraded && localPhase >= 0.5;
         latchOpenT = smoothstep(0.48, 0.58, localPhase);
         stepIndex = 2;
-        statusLabel = '3. 헤드 오토티칭 레이저 확인 & 래치 오프너 개방';
+        statusLabel = inlineVisionUpgraded
+          ? '3. 인라인 비전 보정 확인 & 래치 오프너 개방'
+          : isM62
+          ? '3. 테스트 트레이 위치 진입 & 래치 오프너 개방'
+          : '3. 래치 오프너 개방 (오토티칭 카메라: COK 셋업 대기)';
       } else if (localPhase < 0.78) {
         headX = testTrayX;
         pitchT = 1;
@@ -806,7 +838,7 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
         holoRing.rotation.z = localPhase * Math.PI * 6;
       }
 
-      autoTeachPod.ringMat.emissiveIntensity = autoTeachActive ? 2.2 : 0.55;
+      autoTeachPod.ringMat.emissiveIntensity = showActiveLaser ? (autoTeachActive ? 2.2 : 0.75) : 0.28;
       autoTeachPod.laserMat.opacity = autoTeachActive ? 0.88 : 0.22;
       autoTeachPod.dotMat.opacity = autoTeachActive ? 0.95 : 0.25;
 
@@ -843,10 +875,22 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
         : gantryTier === 'removed'
         ? '벨트 스텝(저하)'
         : '8-노즐 갱 헤드';
+      const visionTag =
+        visionTier === 'future'
+          ? 'AI 3D 볼류메트릭 비전'
+          : visionTier === 'available'
+          ? isM62
+            ? 'M6245급 CoaXPress OTF'
+            : '200fps CoaXPress OTF'
+          : isM62
+          ? '기계식 Set Plate (표준 비전 없음)'
+          : visionTier === 'removed'
+          ? '수동 지그 티칭'
+          : '오토티칭 대기 (COK 셋업용)';
       return {
         stepIndex,
         statusLabel,
-        telemetry: `${modeTag} · 피치 ${pitchMm}mm · ${visionTier === 'future' ? 'AI 3D 비전' : visionTier === 'removed' ? '비전 제거' : '비전 활성'}`,
+        telemetry: `${modeTag} · 피치 ${pitchMm}mm · ${visionTag}`,
       };
     },
     dispose() {

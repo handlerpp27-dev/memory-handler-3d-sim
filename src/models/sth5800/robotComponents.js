@@ -332,6 +332,13 @@ export function buildHeadMountedVisionPod({
   camStripe.position.set(0, 0.018, 0);
   activeOptics.add(camStripe);
 
+  // Tiny dim green Ready LED dot on front face (OEM quiet standby indicator during normal production)
+  const readyDotMat = helpers.createLedMaterial(0x22c55e, 0.45);
+  disposables.materials.push(readyDotMat);
+  const readyDot = helpers.makeBox(0.008, 0.005, 0.004, readyDotMat, `${name}-ready-led`);
+  readyDot.position.set(side * 0.012, 0.004, 0.027);
+  activeOptics.add(readyDot);
+
   const lensUpper = helpers.makeCyl(0.014, 0.016, 0.028, 16, sharedMaterials.brushedAluminum);
   lensUpper.position.set(0, -0.040, 0);
   activeOptics.add(lensUpper);
@@ -399,6 +406,7 @@ export function buildHeadMountedVisionPod({
     blankCover.visible = isRemoved;
     if (isRemoved) return;
 
+    const isBaseline = visionTier === 'baseline';
     const isFuture = visionTier === 'future';
     const isAvail = visionTier === 'available';
 
@@ -407,25 +415,41 @@ export function buildHeadMountedVisionPod({
     laserBeam.position.y = -0.035 - heightSpan * 0.5;
     laserDot.position.y = -0.035 - heightSpan + 0.004;
 
-    const showLaser = !emo && (autoTeaching || active || isFuture || isAvail);
+    // Authentic OEM `baseline`: compact COK setup camera stays QUIET/STANDBY during normal cyclic production
+    // and ONLY illuminates its laser/ring when `simState.autoTeaching === true`!
+    // `available` (200fps CoaXPress OTF) and `future` (AI 3D) run active inline scanning.
+    const showLaser = !emo && (isBaseline ? autoTeaching : (autoTeaching || active || isFuture || isAvail));
     laserBeam.visible = showLaser;
     laserDot.visible = showLaser;
+
+    if (readyDot.material?.emissive) {
+      readyDot.material.emissive.setHex(emo ? 0xef4444 : 0x22c55e);
+      readyDot.material.emissiveIntensity = emo ? 1.1 : showLaser ? 1.6 : 0.42;
+    }
 
     const beamHex = isFuture ? 0xa855f7 : isAvail ? 0x10b981 : 0x22c55e;
     if (ringMesh.material?.emissive) {
       if (emo) {
         ringMesh.material.emissive.setHex(0xef4444);
         ringMesh.material.emissiveIntensity = 0.5;
+      } else if (isBaseline && !autoTeaching) {
+        ringMesh.material.color.setHex(0x1e293b);
+        ringMesh.material.emissive.setHex(0x10b981);
+        ringMesh.material.emissiveIntensity = 0.04;
       } else {
-        const ringHex = isFuture ? 0xa855f7 : (isAvail || autoTeaching) ? 0x10b981 : 0x38bdf8;
+        const ringHex = isFuture ? 0xa855f7 : 0x10b981;
         ringMesh.material.color.setHex(ringHex);
         ringMesh.material.emissive.setHex(ringHex);
-        ringMesh.material.emissiveIntensity = (autoTeaching || isFuture) ? 2.4 : (active || isAvail) ? 1.9 : 0.95;
+        ringMesh.material.emissiveIntensity = (autoTeaching || isFuture) ? 2.4 : 1.9;
       }
+    }
+    if (laserEmit.material?.emissive) {
+      laserEmit.material.emissive.setHex(emo ? 0xef4444 : beamHex);
+      laserEmit.material.emissiveIntensity = showLaser ? 2.1 : 0.06;
     }
     if (laserBeam.material) {
       laserBeam.material.color.setHex(beamHex);
-      laserBeam.material.opacity = (autoTeaching || isFuture) ? 0.78 : isAvail ? 0.58 : 0.36;
+      laserBeam.material.opacity = (autoTeaching || isFuture) ? 0.78 : 0.58;
     }
     if (laserDot.material) {
       laserDot.material.color.setHex(isFuture ? 0x22d3ee : 0x4ade80);
