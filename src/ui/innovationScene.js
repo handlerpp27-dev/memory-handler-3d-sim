@@ -4,11 +4,12 @@ import * as THREE from 'three';
  * Project HYPER-H1 — Next-Gen Zero-Chamber MagLev Swarm Memory Test Handler
  * Live Interactive 3D Concept Prototype for InnovationConceptModal.
  *
- * Visualizes all 4 breakthrough pillars simultaneously (IEEE/ASME physics-calibrated):
+ * Visualizes all 5 breakthrough pillars simultaneously (IEEE/ASME/SPIE physics-calibrated):
  *  1. Zero-Chamber Direct Thermal Control (Pre-Chilled Loop + Multi-Stage TEC + 2-Phase Micro-Channel ATC; Exposed-Die 808-980nm Laser option)
  *  2. Active-Compliance Contact & Self-Cleaning (30-60kN Macro Servo + 16-32 Zone Piezo Active Leveling + Hard-Stop Landing + CRES Selective 0.5-2s Laser Cleaning)
- *  3. Zero-Loss 3BIN Load/Unload (20 Hovering 6-DOF MagLev Swarm Mini-Pallets + Mid-Plane Auto BIN Split + 64-128ch 0.4ms Piezo-Valve Micro-Vacuum Array + On-the-Fly 200fps Vision)
- *  4. Integrated HYPER-H1 Architecture (Dual-Zone Mechanical Swap 1.0-1.5s, Zero Convection Chamber, Lights-Out Cell)
+ *  3. Zero-Loss 3BIN Load/Unload (20 Hovering 6-DOF MagLev Swarm Mini-Pallets + Mid-Plane Auto BIN Split + 64-128ch 0.4ms Piezo-Valve Micro-Vacuum Array)
+ *  4. End-to-End Closed-Loop Vision & Optical AI (Loader OTF + DVS 1µs Event-Cam + 3D DFP Fringe Pre-Screen -> Test-Site 4-Corner Invar Fiducial Tracking -> Unloader BGA Witness-Mark Closed-Loop Feedback Arc -> Outgoing 2D DPM / 3D Pocket-Seating Audit)
+ *  5. Integrated HYPER-H1 Architecture (Dual-Zone Mechanical Swap 1.0-1.5s, Zero Convection Chamber, Lights-Out Cell)
  */
 
 function makeRoundedBox(w, h, d, r = 0.03, mat) {
@@ -701,9 +702,9 @@ export function createInnovationScene() {
 
   const visionSheetMat = track(
     new THREE.MeshBasicMaterial({
-      color: 0xa855f7,
+      color: 0x38bdf8,
       transparent: true,
-      opacity: 0.26,
+      opacity: 0.28,
       side: THREE.DoubleSide,
       depthWrite: false,
     })
@@ -711,7 +712,187 @@ export function createInnovationScene() {
   const visionSheet = new THREE.Mesh(track(new THREE.PlaneGeometry(0.98, 0.62)), visionSheetMat);
   visionSheet.position.set(0, 0.34, 0);
   visionArch.add(visionSheet);
+
+  // 5A. Loader DVS Neuromorphic Event-Cam Pod (Sony-Prophesee IMX636, 1µs) + 3D DFP Fringe Projectors
+  const dvsPod = makeRoundedBox(0.18, 0.14, 0.16, 0.02, matDarkAlum);
+  dvsPod.position.set(-0.34, 0.72, 0.1);
+  const dvsPulseMat = track(
+    new THREE.MeshBasicMaterial({
+      color: 0xe879f9,
+      transparent: true,
+      opacity: 0.9,
+    })
+  );
+  const dvsLensRing = new THREE.Mesh(track(new THREE.TorusGeometry(0.042, 0.011, 10, 20)), dvsPulseMat);
+  dvsLensRing.position.set(-0.34, 0.65, 0.15);
+  dvsLensRing.rotation.x = Math.PI / 3;
+  visionArch.add(dvsPod, dvsLensRing);
+
+  // Twin angled 3D DFP (Digital Fringe Projection) micro-projectors + fringe bars
+  const dfpBarMat = track(
+    new THREE.MeshBasicMaterial({
+      color: 0x22d3ee,
+      transparent: true,
+      opacity: 0.42,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    })
+  );
+  const dfpFringes = [];
+  for (let fi = -2; fi <= 2; fi++) {
+    const fLine = new THREE.Mesh(track(new THREE.PlaneGeometry(0.94, 0.024)), dfpBarMat);
+    fLine.position.set(0, 0.14 + (fi + 2) * 0.105, 0.012);
+    visionArch.add(fLine);
+    dfpFringes.push(fLine);
+  }
+  for (const px of [-0.28, 0.28]) {
+    const proj = new THREE.Mesh(track(new THREE.CylinderGeometry(0.024, 0.032, 0.09, 12)), matCyanGlow);
+    proj.position.set(px, 0.62, 0.04);
+    proj.rotation.z = px < 0 ? -0.35 : 0.35;
+    visionArch.add(proj);
+  }
   root.add(visionArch);
+
+  // 5B. Test-Site 4-Corner Invar Fiducial Tracking Lasers (Thermal-Drift Closed-Loop -55°C <-> +150°C)
+  const invarBeamMat = track(
+    new THREE.MeshBasicMaterial({
+      color: 0x34d399,
+      transparent: true,
+      opacity: 0.45,
+      depthWrite: false,
+    })
+  );
+  const invarBeamGeo = track(new THREE.CylinderGeometry(0.008, 0.008, 1.56, 8));
+  const invarRingGeo = track(new THREE.RingGeometry(0.032, 0.052, 16));
+  const invarLasersA = new THREE.Group();
+  const invarLasersB = new THREE.Group();
+  for (const [group, center] of [
+    [invarLasersA, ZONE_A_CENTER],
+    [invarLasersB, ZONE_B_CENTER],
+  ]) {
+    for (const [fx, fz] of [
+      [-0.56, -0.46],
+      [0.56, -0.46],
+      [-0.56, 0.46],
+      [0.56, 0.46],
+    ]) {
+      const beam = new THREE.Mesh(invarBeamGeo, invarBeamMat);
+      beam.position.set(center.x + fx, 1.15, center.z + fz);
+      const reticle = new THREE.Mesh(invarRingGeo, invarBeamMat);
+      reticle.rotation.x = -Math.PI / 2;
+      reticle.position.set(center.x + fx, 0.365, center.z + fz);
+      group.add(beam, reticle);
+    }
+    root.add(group);
+  }
+
+  // 5C. Unloader BGA Witness-Mark (접촉흔) Vision Bridge + Animated Closed-Loop Feedback Arc to Test Site!
+  const witnessBridge = new THREE.Group();
+  witnessBridge.position.set(1.06, 0.31, 0.36);
+  witnessBridge.rotation.y = -0.32;
+
+  for (const wx of [-0.46, 0.46]) {
+    const wPost = makeRoundedBox(0.06, 0.62, 0.08, 0.01, matTitanium);
+    wPost.position.set(wx, 0.31, 0);
+    witnessBridge.add(wPost);
+  }
+  const wBar = makeRoundedBox(1.04, 0.1, 0.14, 0.015, matCarbon);
+  wBar.position.set(0, 0.64, 0);
+  witnessBridge.add(wBar);
+
+  const witnessRingMat = track(
+    new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.78,
+      side: THREE.DoubleSide,
+    })
+  );
+  for (const cx of [-0.2, 0.2]) {
+    const camPod = makeRoundedBox(0.14, 0.11, 0.12, 0.015, matDarkAlum);
+    camPod.position.set(cx, 0.56, 0);
+    const ring = new THREE.Mesh(track(new THREE.TorusGeometry(0.055, 0.012, 10, 20)), witnessRingMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(cx, 0.49, 0);
+    witnessBridge.add(camPod, ring);
+  }
+  const witnessSheetMat = track(
+    new THREE.MeshBasicMaterial({
+      color: 0x22d3ee,
+      transparent: true,
+      opacity: 0.22,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    })
+  );
+  const witnessSheet = new THREE.Mesh(track(new THREE.PlaneGeometry(0.86, 0.48)), witnessSheetMat);
+  witnessSheet.position.set(0, 0.26, 0);
+  witnessBridge.add(witnessSheet);
+  root.add(witnessBridge);
+
+  // Curved Closed-Loop Feedback Arc (Unloader Witness-Mark Vision -> Rear Test-Site Piezo Press & Laser Cleaner)
+  const feedbackCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(1.06, 0.98, 0.36),
+    new THREE.Vector3(0.95, 1.56, 0.02),
+    new THREE.Vector3(0.45, 1.88, -0.45),
+    new THREE.Vector3(-0.08, 1.62, -0.82),
+  ]);
+  const feedbackArcMat = track(
+    new THREE.MeshBasicMaterial({
+      color: 0xa855f7,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+    })
+  );
+  const feedbackArcMesh = new THREE.Mesh(track(new THREE.TubeGeometry(feedbackCurve, 44, 0.018, 8, false)), feedbackArcMat);
+  root.add(feedbackArcMesh);
+
+  // 5 Pre-Allocated Traveling Data-Pulse Spheres along the Closed-Loop Feedback Arc
+  const feedbackPulseGeo = track(new THREE.SphereGeometry(0.044, 12, 12));
+  const feedbackPulseMat = track(
+    new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.95,
+    })
+  );
+  const feedbackPulses = [];
+  for (let pi = 0; pi < 5; pi++) {
+    const sp = new THREE.Mesh(feedbackPulseGeo, feedbackPulseMat);
+    root.add(sp);
+    feedbackPulses.push({ mesh: sp, offset: pi / 5 });
+  }
+
+  // 5D. Outgoing 2D DPM / 3D Pocket-Seating Zero-Mixup Scan Bar over BIN1 / BIN2 / BIN3
+  const dpmGantry = new THREE.Group();
+  dpmGantry.position.set(1.88, 0.31, 1.18);
+  for (const dx of [-1.06, 1.06]) {
+    const dPost = makeRoundedBox(0.06, 0.62, 0.08, 0.01, matTitanium);
+    dPost.position.set(dx, 0.31, 0);
+    dpmGantry.add(dPost);
+  }
+  const dpmBeam = makeRoundedBox(2.22, 0.08, 0.1, 0.015, matCarbon);
+  dpmBeam.position.set(0, 0.64, 0);
+  dpmGantry.add(dpmBeam);
+
+  const dpmScannerCarriage = new THREE.Group();
+  dpmScannerCarriage.position.set(0, 0.58, 0);
+  const dpmHead = makeRoundedBox(0.22, 0.09, 0.14, 0.015, matDarkAlum);
+  const dpmScanMat = track(
+    new THREE.MeshBasicMaterial({
+      color: 0x22c55e,
+      transparent: true,
+      opacity: 0.34,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    })
+  );
+  const dpmFan = new THREE.Mesh(track(new THREE.PlaneGeometry(0.32, 0.56)), dpmScanMat);
+  dpmFan.position.set(0, -0.3, 0);
+  dpmScannerCarriage.add(dpmHead, dpmFan);
+  dpmGantry.add(dpmScannerCarriage);
+  root.add(dpmGantry);
 
   // Output BIN-Split OHT Transfer Bay Markers (Front-Right: PASS / RETEST / FAIL)
   const buildBinBeacon = (x, z, w, hex) => {
@@ -907,6 +1088,11 @@ export function createInnovationScene() {
       target: [-0.25, 0.55, 0.95],
       labelKo: 'MagLev 군집 자동분류 · 128ch 피에조 진공 어레이',
     },
+    vision: {
+      position: [2.75, 2.75, 3.55],
+      target: [0.28, 0.92, 0.18],
+      labelKo: '로더 OTF·DVS ↔ 언로더 BGA 접촉흔 폐루프 AI',
+    },
     roadmap: {
       position: [0.0, 4.55, 5.15],
       target: [0.0, 0.65, 0.05],
@@ -949,11 +1135,35 @@ export function createInnovationScene() {
     },
     {
       id: 'otf-vision',
-      label: 'On-the-Fly 200fps 비전',
-      badge: '무정지 주행 정렬',
-      position: [-1.32, 1.12, 0.28],
-      pillars: ['loadunload'],
-      color: '#c084fc',
+      label: '로더 OTF + DVS(1µs) · 3D DFP',
+      badge: '>80µm 휨 사전차단 · Set Plate 제거',
+      position: [-1.32, 1.18, 0.28],
+      pillars: ['loadunload', 'vision'],
+      color: '#e879f9',
+    },
+    {
+      id: 'invar-fiducial',
+      label: '4점 Invar 열드리프트 추적',
+      badge: '-55↔+150°C CTE 자동보정',
+      position: [-1.08, 1.88, -0.78],
+      pillars: ['vision', 'thermal'],
+      color: '#34d399',
+    },
+    {
+      id: 'witness-closed-loop',
+      label: 'BGA 접촉흔(Witness) 폐루프 AI',
+      badge: '소켓 편심·마모 역추적 → 피에조·레이저',
+      position: [0.95, 1.82, 0.12],
+      pillars: ['overview', 'architecture', 'vision', 'contact'],
+      color: '#a855f7',
+    },
+    {
+      id: 'dpm-pocket-audit',
+      label: '2D DPM · 3D 포켓 안착 감사',
+      badge: '0 ppm BIN 혼입 차단',
+      position: [1.88, 1.1, 1.18],
+      pillars: ['vision', 'loadunload'],
+      color: '#22c55e',
     },
     {
       id: 'maglev-split',
@@ -1062,8 +1272,29 @@ export function createInnovationScene() {
     stampHead.position.y = 0.78 - stampDrop * 0.36;
     stampFieldMat.opacity = 0.08 + stampDrop * 0.36;
 
-    // On-the-Fly 3D Vision scan sheet shimmer
-    visionSheetMat.opacity = 0.18 + 0.14 * Math.sin(simTime * 14);
+    // On-the-Fly 3D DFP Fringe + DVS Event-Cam + Invar Fiducial + Witness-Mark Closed-Loop Arc + 2D DPM Scan
+    visionSheetMat.opacity = 0.16 + 0.12 * Math.sin(simTime * 14);
+    dvsPulseMat.opacity = 0.55 + 0.45 * Math.sin(simTime * 24);
+    dfpBarMat.opacity = 0.24 + 0.22 * Math.sin(simTime * 18);
+
+    // 4-Corner Invar Fiducial Tracking Lasers lock onto the active contact zone
+    invarLasersA.visible = zoneAActive;
+    invarLasersB.visible = !zoneAActive;
+    invarBeamMat.opacity = 0.28 + 0.22 * Math.sin(simTime * 10);
+
+    // Unloader Witness-Mark Vision Ring + Animated Closed-Loop Feedback Pulses arcing back to Test Site
+    witnessRingMat.opacity = 0.58 + 0.35 * Math.sin(simTime * 12);
+    witnessSheetMat.opacity = 0.14 + 0.14 * Math.sin(simTime * 15);
+    feedbackArcMat.opacity = 0.3 + 0.2 * Math.sin(simTime * 8);
+    for (let pi = 0; pi < feedbackPulses.length; pi++) {
+      const fp = feedbackPulses[pi];
+      const u = (fp.offset + simTime * 0.48) % 1;
+      feedbackCurve.getPointAt(u, fp.mesh.position);
+    }
+
+    // Outgoing 2D DPM / 3D Pocket-Seating Scan Bar sweeps continuously across BIN1 / BIN2 / BIN3
+    dpmScannerCarriage.position.x = Math.sin(simTime * 1.65) * 0.86;
+    dpmScanMat.opacity = 0.24 + 0.18 * Math.sin(simTime * 16);
 
     // 6. Update 12 Free-Gliding 6-DOF Smart MagLev Swarm Tiles (auto BIN color split!)
     for (let i = 0; i < swarmTiles.length; i++) {

@@ -298,17 +298,67 @@ export function createUnloadingScene({ machineId = 'm6242p', tiers: initialTiers
   visAvailExtras.add(avTrimF, avTrimB, avStrobeL, avStrobeR);
   visAvailExtras.visible = false;
 
-  // [FUTURE: vision_autoteach] Violet-Cyan AI 3D Defect Verification Arch & Structured-Light Scan Plane
+  // [FUTURE: vision_autoteach] Unloader BGA Witness-Mark (접촉흔) Closed-Loop Vision Gate
+  // + Animated Glowing Cyan-Violet Feedback Arc back to Right Test/Exit Portal (512P Piezo Press & Selective Laser Cleaner)!
   const visFutureExtras = new THREE.Group();
-  const ftFrame = makeRoundedBox(0.66, 0.04, 0.76, 0.01, 2, mats.futureViolet);
+  const ftFrame = makeRoundedBox(0.68, 0.045, 0.78, 0.01, 2, mats.futureViolet);
   ftFrame.position.set(bufVisX, 0.505, -0.26);
+  // Dual angled telecentric darkfield witness-mark illuminator bars
+  const ftDarkL = makeBox(0.036, 0.032, 0.62, mats.futureCyan);
+  ftDarkL.position.set(bufVisX - 0.3, 0.555, -0.26);
+  const ftDarkR = ftDarkL.clone();
+  ftDarkR.position.x = bufVisX + 0.3;
   const ftHoloRing = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.014, 10, 32), mats.futureCyan);
   ftHoloRing.rotation.x = Math.PI / 2;
   ftHoloRing.position.set(bufVisX, 0.66, -0.26);
   const ftScanPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.64), mats.futureHoloViolet);
   ftScanPlane.rotation.x = -Math.PI / 2;
   ftScanPlane.position.set(bufVisX, 0.82, -0.26);
-  visFutureExtras.add(ftFrame, ftHoloRing, ftScanPlane);
+
+  // Closed-Loop Feedback Arc (Witness-Mark Vision Gate -> Right Test/Exit Portal: 512P piezo leveling & selective UV laser!)
+  const feedbackCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(bufVisX, 0.72, -0.26),
+    new THREE.Vector3(bufVisX + 0.34, 1.56, -0.48),
+    new THREE.Vector3(srcX - 0.24, 1.88, -0.74),
+    new THREE.Vector3(srcX, 1.54, portalZ + 0.16),
+  ]);
+  const feedbackOuterMat = new THREE.MeshBasicMaterial({
+    color: 0xa78bfa,
+    transparent: true,
+    opacity: 0.42,
+    depthWrite: false,
+  });
+  const feedbackInnerMat = new THREE.MeshBasicMaterial({
+    color: 0x22d3ee,
+    transparent: true,
+    opacity: 0.85,
+    depthWrite: false,
+  });
+  const feedbackArcOuter = new THREE.Mesh(new THREE.TubeGeometry(feedbackCurve, 36, 0.017, 10, false), feedbackOuterMat);
+  const feedbackArcInner = new THREE.Mesh(new THREE.TubeGeometry(feedbackCurve, 36, 0.007, 8, false), feedbackInnerMat);
+
+  // Traveling glowing telemetry pulse spheres along the closed-loop arc (pre-allocated!)
+  const feedbackPulseGeo = new THREE.SphereGeometry(0.036, 12, 12);
+  const feedbackPulseMat = makeEmissiveMat(0x22d3ee, 2.4);
+  const feedbackPulses = [];
+  for (let i = 0; i < 4; i++) {
+    const pMesh = new THREE.Mesh(feedbackPulseGeo, feedbackPulseMat);
+    visFutureExtras.add(pMesh);
+    feedbackPulses.push(pMesh);
+  }
+  const feedbackTargetRing = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.016, 10, 28), mats.futureCyan);
+  feedbackTargetRing.position.set(srcX, 1.54, portalZ + 0.18);
+
+  visFutureExtras.add(
+    ftFrame,
+    ftDarkL,
+    ftDarkR,
+    ftHoloRing,
+    ftScanPlane,
+    feedbackArcOuter,
+    feedbackArcInner,
+    feedbackTargetRing
+  );
   visFutureExtras.visible = false;
 
   visOpticsGroup.add(visBox, visLens, visRing, visGlass, visCone, visAvailExtras, visFutureExtras);
@@ -415,6 +465,38 @@ export function createUnloadingScene({ machineId = 'm6242p', tiers: initialTiers
     binGroup.add(wrapExplodable(bay, -0.16 * (b + 1), -0.05, 0.22));
     binBays.push({ meta, elevator, placedChips, ledMat, baseY: 0.16 });
   }
+
+  // [FUTURE ONLY: vision_autoteach] Sweeping 2D DPM / 3D Pocket-Seating Zero-Mixup Scan Bar over BIN1/BIN2/BIN3 trays!
+  const binFutureScanGroup = new THREE.Group();
+  const binSpanCenter = -1.14;
+  const binSpanW = 2.66;
+  const scanBridgeY = 1.02;
+  for (const sx of [binSpanCenter - binSpanW / 2, binSpanCenter + binSpanW / 2]) {
+    const scanPost = makeRoundedBox(0.055, 0.9, 0.065, 0.008, 2, mats.futureViolet);
+    scanPost.position.set(sx, 0.58, -0.62);
+    const scanRail = makeRoundedBox(0.036, 0.036, 1.32, 0.006, 2, mats.stainless);
+    scanRail.position.set(sx, scanBridgeY, 0);
+    binFutureScanGroup.add(scanPost, scanRail);
+  }
+  const binScanCarriage = new THREE.Group();
+  const scanBarBody = makeRoundedBox(binSpanW + 0.06, 0.055, 0.095, 0.01, 2, mats.futureViolet);
+  scanBarBody.position.set(binSpanCenter, scanBridgeY + 0.02, 0);
+  const scanBarLed = makeBox(binSpanW - 0.12, 0.018, 0.025, mats.futureCyan);
+  scanBarLed.position.set(binSpanCenter, scanBridgeY - 0.012, 0.048);
+  const binScanSheetMat = new THREE.MeshBasicMaterial({
+    color: 0x22d3ee,
+    transparent: true,
+    opacity: 0.24,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const binScanSheet = new THREE.Mesh(new THREE.PlaneGeometry(binSpanW - 0.14, 0.48), binScanSheetMat);
+  binScanSheet.position.set(binSpanCenter, scanBridgeY - 0.26, 0);
+  binScanCarriage.add(scanBarBody, scanBarLed, binScanSheet);
+  binFutureScanGroup.add(binScanCarriage);
+  binFutureScanGroup.visible = false; // Completely hidden in baseline, removed, and available!
+  binGroup.add(wrapExplodable(binFutureScanGroup, -0.32, 0.24, 0.22));
+
   root.add(binGroup);
 
   // === 4. Overhead OEM Portal (Hidden in Future MagLev Mode!) + 2×3 Selective-Vacuum Gang Head ===
@@ -645,7 +727,7 @@ export function createUnloadingScene({ machineId = 'm6242p', tiers: initialTiers
   const initVisionTier = initialTiers.vision_autoteach || 'baseline';
   const resolveBufCalloutLabel = (tier) =>
     tier === 'future'
-      ? 'UL 버퍼 · AI 3D 비전'
+      ? 'BGA 접촉흔(Witness Mark) AI · 512P 소켓 역추적'
       : tier === 'available'
       ? 'UL 버퍼 · CoaXPress 비전'
       : 'UL 버퍼 셔틀 (표준 비전 없음)';
@@ -667,6 +749,7 @@ export function createUnloadingScene({ machineId = 'm6242p', tiers: initialTiers
 
   let localPhase = 0;
   let curtainPhase = 0;
+  const tmpArcPos = new THREE.Vector3();
 
   return {
     root,
@@ -702,6 +785,7 @@ export function createUnloadingScene({ machineId = 'm6242p', tiers: initialTiers
       fiberSensorGroup.visible = !visionUpgraded;
       visAvailExtras.visible = visionTier === 'available';
       visFutureExtras.visible = visionTier === 'future';
+      binFutureScanGroup.visible = visionTier === 'future';
 
       const nextBufLabel = resolveBufCalloutLabel(visionTier);
       if (bufCallout.label !== nextBufLabel) {
@@ -760,10 +844,12 @@ export function createUnloadingScene({ machineId = 'm6242p', tiers: initialTiers
         overCheckZone = curX > 0.15 && curX < 1.02;
         stepIndex = 1;
         statusLabel = isMagLev
-          ? '2. 6-DOF 자기부상 호버 3BIN 자동 경로 라우팅'
+          ? visionTier === 'future'
+            ? '2. MagLev 호버 3BIN · BGA 접촉흔 AI 512P 소켓 폐루프 피드백'
+            : '2. 6-DOF 자기부상 호버 3BIN 자동 경로 라우팅'
           : overCheckZone
           ? visionTier === 'future'
-            ? '2. AI 3D 인라인 결함 검증 스캔 · BIN별 노즐 매핑 확인'
+            ? '2. BGA 접촉흔(Witness Mark) AI 분석 → 512P 피에조·레이저 세정 폐루프 피드백'
             : visionTier === 'available'
             ? '2. 200fps CoaXPress OTF 하부 비전 스캔 · BIN별 노즐 매핑 확인'
             : '2. 개별 노즐 진공압·광센서 확인 · BIN별 매핑 이송'
@@ -831,6 +917,19 @@ export function createUnloadingScene({ machineId = 'm6242p', tiers: initialTiers
         if (isFutureVis) {
           ftHoloRing.rotation.z = localPhase * Math.PI * 8;
           ftScanPlane.position.y = 0.74 + Math.sin(localPhase * Math.PI * 16) * 0.14;
+          // Animate traveling closed-loop feedback pulses along arc toward right Test/Exit portal!
+          for (let i = 0; i < feedbackPulses.length; i++) {
+            const t = (localPhase * 3.5 + i * 0.25) % 1;
+            feedbackCurve.getPointAt(t, tmpArcPos);
+            feedbackPulses[i].position.copy(tmpArcPos);
+            const pScale = 0.75 + 0.45 * Math.sin(t * Math.PI);
+            feedbackPulses[i].scale.setScalar(pScale);
+          }
+          feedbackTargetRing.rotation.z = localPhase * Math.PI * 6;
+          feedbackInnerMat.opacity = overCheckZone ? 1.0 : 0.72;
+          // Sweep 2D DPM / 3D pocket-seating Zero-Mixup scan bar across BIN1/BIN2/BIN3 trays!
+          binScanCarriage.position.z = Math.sin(localPhase * Math.PI * 6) * 0.48;
+          binScanSheetMat.opacity = 0.18 + 0.14 * Math.abs(Math.cos(localPhase * Math.PI * 6));
         }
       } else {
         fCheckLedMat.emissiveIntensity = overCheckZone ? 2.2 : 0.55;

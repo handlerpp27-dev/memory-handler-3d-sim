@@ -28,6 +28,37 @@ const _cTestPulse = new THREE.Color(0x38bdf8);
 const _cThermal = new THREE.Color();
 const _cFlowCyan = new THREE.Color(0x38bdf8);
 const _cFlowReturn = new THREE.Color(0x94a3b8);
+const _arcPos = new THREE.Vector3();
+
+/**
+ * Generates a striped cyan-violet Digital Fringe Projection (DFP) structured-light texture
+ * for `future` tier 3D warpage pre-screening (disposed via `disposables.textures`).
+ */
+function createDfpFringeTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, 128, 128);
+  for (let i = 0; i < 16; i++) {
+    const x = i * 8;
+    const grad = ctx.createLinearGradient(0, 0, 0, 128);
+    if (i % 2 === 0) {
+      grad.addColorStop(0, 'rgba(34, 211, 238, 0.72)');
+      grad.addColorStop(1, 'rgba(34, 211, 238, 0.14)');
+    } else {
+      grad.addColorStop(0, 'rgba(168, 85, 247, 0.58)');
+      grad.addColorStop(1, 'rgba(168, 85, 247, 0.08)');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(x, 0, 4, 128);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  return tex;
+}
 
 /**
  * Generates a crisp miniature CanvasTexture badge for Vision Auto-Teaching hardware.
@@ -930,6 +961,169 @@ export function buildVisionAutoTeachModule(sharedMaterials, disposables) {
   const aiHoloBox = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.26, 4, 2, 3), upVis.hologramGrid);
   aiHoloBox.position.set(0, 1.24, 0.42);
   visionFutureGroup.add(aiHoloBox);
+
+  // --- C1. `future` Loader Side: DVS Neuromorphic Event-Cam (`1µs`) Pod + Multi-Direction DFP 3D Warpage Fringe Sheet ---
+  const dvsGroup = new THREE.Group();
+  dvsGroup.name = 'vision-future-dvs-event-cam';
+  dvsGroup.position.set(-0.78, 1.35, 0.58);
+
+  const dvsArm = helpers.makeBox(0.018, 0.20, 0.022, sharedMaterials.brushedAluminum);
+  dvsArm.position.set(-0.04, -0.10, 0);
+  dvsGroup.add(dvsArm);
+
+  const dvsHousing = helpers.makeRoundedBox(0.068, 0.056, 0.056, 0.006, 2, upVis.piezoViolet);
+  dvsGroup.add(dvsHousing);
+
+  const dvsLens = helpers.makeCyl(0.014, 0.017, 0.028, 14, sharedMaterials.darkMatte);
+  dvsLens.rotation.z = 0.42;
+  dvsLens.position.set(0.024, -0.028, -0.012);
+  dvsGroup.add(dvsLens);
+
+  const dvsPulseMat = helpers.createLedMaterial(0x22d3ee, 2.2);
+  disposables.materials.push(dvsPulseMat);
+  const dvsPulseLed = helpers.makeBox(0.026, 0.010, 0.008, dvsPulseMat, 'dvs-1us-event-led');
+  dvsPulseLed.position.set(0, 0.012, 0.030);
+  dvsGroup.add(dvsPulseLed);
+  visionFutureGroup.add(dvsGroup);
+
+  // Multi-Direction DFP 3D Warpage Pre-Screen Fringe Arch & Structured-Light Sheet (`X = -0.52, Z = +0.54`)
+  const dfpArchGroup = new THREE.Group();
+  dfpArchGroup.name = 'vision-future-dfp-warpage-arch';
+  const dfpBar = helpers.makeRoundedBox(0.38, 0.026, 0.044, 0.005, 2, upVis.piezoViolet);
+  dfpBar.position.set(-0.52, 1.325, 0.54);
+  dfpArchGroup.add(dfpBar);
+  for (const dx of [-0.175, 0.175]) {
+    const leg = helpers.makeBox(0.018, 0.22, 0.024, sharedMaterials.structuralCharcoal);
+    leg.position.set(-0.52 + dx, 1.21, 0.54);
+    dfpArchGroup.add(leg);
+    const projLens = helpers.makeCyl(0.011, 0.013, 0.018, 12, upVis.laserCyan);
+    projLens.rotation.z = dx < 0 ? 0.35 : -0.35;
+    projLens.position.set(-0.52 + dx * 0.72, 1.304, 0.54);
+    dfpArchGroup.add(projLens);
+  }
+  const dfpFringeTex = createDfpFringeTexture();
+  disposables.textures.push(dfpFringeTex);
+  const dfpFringeMat = new THREE.MeshBasicMaterial({
+    map: dfpFringeTex,
+    transparent: true,
+    opacity: 0.72,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  disposables.materials.push(dfpFringeMat);
+  const dfpFringeSheet = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.22), dfpFringeMat);
+  dfpFringeSheet.name = 'vision-future-dfp-fringe-sheet';
+  dfpFringeSheet.position.set(-0.52, 1.205, 0.54);
+  dfpArchGroup.add(dfpFringeSheet);
+  visionFutureGroup.add(dfpArchGroup);
+
+  // --- C2. `future` Unloader Side: BGA Witness-Mark (접촉흔) Vision Gate + Animated Closed-Loop Feedback Arc to 90° 512P Test Site ---
+  const witnessGateGroup = new THREE.Group();
+  witnessGateGroup.name = 'vision-future-bga-witness-gate';
+
+  const wBridge = helpers.makeRoundedBox(0.40, 0.036, 0.068, 0.006, 2, upVis.piezoViolet);
+  wBridge.position.set(0.86, 1.335, 0.54);
+  witnessGateGroup.add(wBridge);
+  for (const wx of [-0.185, 0.185]) {
+    const wPost = helpers.makeBox(0.020, 0.23, 0.028, sharedMaterials.structuralCharcoal);
+    wPost.position.set(0.86 + wx, 1.215, 0.54);
+    witnessGateGroup.add(wPost);
+  }
+  const witnessBadgeTex = createVisionBadgeTexture('BGA WITNESS MARK', '512P SOCKET AI LOOP', '#22d3ee');
+  disposables.textures.push(witnessBadgeTex);
+  const witnessBadgeMat = new THREE.MeshStandardMaterial({ map: witnessBadgeTex, roughness: 0.26, metalness: 0.16 });
+  disposables.materials.push(witnessBadgeMat);
+  const witnessBadge = new THREE.Mesh(new THREE.PlaneGeometry(0.30, 0.036), witnessBadgeMat);
+  witnessBadge.position.set(0.86, 1.335, 0.576);
+  witnessGateGroup.add(witnessBadge);
+
+  const witnessRing = new THREE.Mesh(new THREE.TorusGeometry(0.064, 0.006, 10, 28), upVis.laserCyan);
+  witnessRing.rotation.x = Math.PI / 2;
+  witnessRing.position.set(0.86, 1.29, 0.54);
+  witnessGateGroup.add(witnessRing);
+  visionFutureGroup.add(witnessGateGroup);
+
+  // Animated glowing cyan-violet Closed-Loop Feedback Arc (Unloader Witness-Mark Gate -> Rear 90° Vertical 512P Contact Chamber!)
+  const feedbackCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.86, 1.35, 0.54),
+    new THREE.Vector3(0.64, 1.72, 0.24),
+    new THREE.Vector3(0.36, 1.85, -0.18),
+    new THREE.Vector3(0.12, 1.74, -0.54),
+    new THREE.Vector3(0.00, 1.54, -0.74),
+  ]);
+  const arcCore = new THREE.Mesh(new THREE.TubeGeometry(feedbackCurve, 36, 0.007, 8, false), upVis.laserCyan);
+  arcCore.name = 'vision-future-closed-loop-arc-core';
+  visionFutureGroup.add(arcCore);
+
+  const arcHalo = new THREE.Mesh(new THREE.TubeGeometry(feedbackCurve, 36, 0.014, 8, false), upVis.laserViolet);
+  arcHalo.name = 'vision-future-closed-loop-arc-halo';
+  visionFutureGroup.add(arcHalo);
+
+  const pulseMat = new THREE.MeshBasicMaterial({
+    color: 0x22d3ee,
+    transparent: true,
+    opacity: 0.95,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  disposables.materials.push(pulseMat);
+  const pulseGeo = new THREE.SphereGeometry(0.022, 12, 12);
+  const feedbackPulses = [];
+  for (let p = 0; p < 5; p++) {
+    const sp = new THREE.Mesh(pulseGeo, pulseMat);
+    sp.name = `vision-future-feedback-pulse-${p}`;
+    visionFutureGroup.add(sp);
+    feedbackPulses.push(sp);
+  }
+
+  // --- C3. `future` Unloader Side: Sweeping Zero-Mixup 2D DPM / 3D Pocket-Seating Scan Bar over `Unload Plate (80)` ---
+  const dpmGroup = new THREE.Group();
+  dpmGroup.name = 'vision-future-2d-dpm-scan-bar';
+  for (const dx of [0.64, 1.12]) {
+    const dPost = helpers.makeBox(0.018, 0.24, 0.022, sharedMaterials.brushedAluminum);
+    dPost.position.set(dx, 1.155, 0.655);
+    dpmGroup.add(dPost);
+  }
+  const dpmRail = helpers.makeBox(0.50, 0.016, 0.022, sharedMaterials.polishedChrome);
+  dpmRail.position.set(0.88, 1.275, 0.655);
+  dpmGroup.add(dpmRail);
+
+  const dpmScanHead = new THREE.Group();
+  dpmScanHead.position.set(0.88, 1.265, 0.76);
+  const dpmBarBody = helpers.makeRoundedBox(0.048, 0.024, 0.22, 0.005, 2, upVis.piezoViolet);
+  dpmScanHead.add(dpmBarBody);
+
+  const dpmSheetMat = new THREE.MeshBasicMaterial({
+    color: 0x10b981,
+    transparent: true,
+    opacity: 0.34,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  disposables.materials.push(dpmSheetMat);
+  const dpmScanSheet = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.195), dpmSheetMat);
+  dpmScanSheet.rotation.y = Math.PI / 2;
+  dpmScanSheet.position.set(0, -0.105, 0);
+  dpmScanHead.add(dpmScanSheet);
+
+  const dpmLineMat = new THREE.MeshBasicMaterial({
+    color: 0x22d3ee,
+    transparent: true,
+    opacity: 0.9,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  disposables.materials.push(dpmLineMat);
+  const dpmScanLine = new THREE.Mesh(new THREE.PlaneGeometry(0.010, 0.19), dpmLineMat);
+  dpmScanLine.rotation.x = -Math.PI / 2;
+  dpmScanLine.position.set(0, -0.198, 0);
+  dpmScanHead.add(dpmScanLine);
+  dpmGroup.add(dpmScanHead);
+  visionFutureGroup.add(dpmGroup);
+
   group.add(visionFutureGroup);
 
   let animTime = 0;
@@ -1014,6 +1208,26 @@ export function buildVisionAutoTeachModule(sharedMaterials, disposables) {
       volPlaneA.position.z = 0.42 + Math.sin(animTime * 6.5) * 0.12;
       volPlaneB.position.z = 0.42 - Math.sin(animTime * 6.5) * 0.12;
       aiHoloBox.rotation.y = Math.sin(animTime * 1.4) * 0.12;
+
+      // 1. DVS 1µs Event-Cam rapid spike strobe + DFP 3D Warpage Fringe Sweep
+      if (dvsPulseLed.material?.emissive) {
+        dvsPulseLed.material.emissiveIntensity = 1.1 + 1.4 * Math.abs(Math.sin(animTime * 28.0));
+      }
+      dfpFringeSheet.position.z = 0.54 + Math.sin(animTime * 5.2) * 0.085;
+      dfpFringeTex.offset.x = (animTime * 0.9) % 1.0;
+
+      // 2. BGA Witness-Mark Gate Ring + Closed-Loop Feedback Pulse Spheres -> Rear 90° 512P Test Site
+      witnessRing.rotation.z = animTime * 3.0;
+      for (let p = 0; p < feedbackPulses.length; p++) {
+        const u = (animTime * 0.55 + p / feedbackPulses.length) % 1.0;
+        feedbackCurve.getPointAt(u, _arcPos);
+        feedbackPulses[p].position.copy(_arcPos);
+        const s = 0.78 + 0.45 * Math.sin(u * Math.PI);
+        feedbackPulses[p].scale.setScalar(s);
+      }
+
+      // 3. Zero-Mixup 2D DPM / 3D Pocket-Seating Scan Bar sweeping over `Unload Plate (80)`
+      dpmScanHead.position.x = 0.88 + Math.sin(animTime * 4.4) * 0.17;
     }
 
     scanSheet.visible = !emo && isAvail;

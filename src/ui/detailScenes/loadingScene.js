@@ -30,7 +30,7 @@ import {
  *  - preciser_align: hidden (or emerald DIRECT BYPASS chevrons with fast vision) vs OEM vs ESD white ceramic vs 6-DOF holo grid!
  *  - vision_autoteach: hidden cover + red manual-jig tag vs OEM vs 200fps emerald strobe vs AI 3D violet volumetric scan + NPU!
  */
-export function createLoadingScene({ machineId = 'm6242p' } = {}) {
+export function createLoadingScene({ machineId = 'm6242p', tiers: initialTiers = {} } = {}) {
   const isM62 = machineId === 'm6242p';
   const mats = createDetailMaterials(machineId);
   const chipTex = createChipTopTexture('LPDDR5X', 'FBGA-315');
@@ -162,7 +162,7 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
   visionAvailExtras.visible = false;
   visionOpticsGroup.add(visionAvailExtras);
 
-  // [FUTURE: vision_autoteach] AI Edge 3D Volumetric Violet-Cyan Scan Planes + Holographic Defect Wireframe + Edge NPU Pod!
+  // [FUTURE: vision_autoteach] AI Edge 3D Volumetric + Multi-Direction DFP 3D Warpage Pre-Screen Fringe + DVS (1µs) Neuromorphic Event-Cam!
   const visionFutureExtras = new THREE.Group();
   const npuPod = makeRoundedBox(0.34, 0.22, 0.26, 0.018, 2, mats.futureViolet);
   npuPod.position.set(0, 0.36, 0.78);
@@ -177,7 +177,100 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
   const holoWireMat = new THREE.LineBasicMaterial({ color: 0xa78bfa, transparent: true, opacity: 0.9 });
   const aiHoloBox = new THREE.LineSegments(holoWireGeo, holoWireMat);
   aiHoloBox.position.set(0, 1.12, 0);
-  visionFutureExtras.add(npuPod, npuLed, volPlane1, volPlane2, aiHoloBox);
+
+  // Compact DVS Neuromorphic Event-Camera Micro-Pod (Sony-Prophesee IMX636, 1µs motion-blur-free slip tracking)
+  const dvsPod = new THREE.Group();
+  dvsPod.position.set(0.56, 0.66, 0.48);
+  const dvsMount = makeRoundedBox(0.08, 0.36, 0.08, 0.008, 2, mats.chassisDark);
+  dvsMount.position.set(0, -0.24, 0);
+  const dvsHead = new THREE.Group();
+  dvsHead.rotation.set(-0.34, -0.45, 0.24);
+  const dvsBody = makeRoundedBox(0.2, 0.15, 0.24, 0.014, 2, mats.futureViolet);
+  const dvsBarrel = makeCyl(0.046, 0.054, 0.09, 16, mats.stainless);
+  dvsBarrel.rotation.x = Math.PI / 2;
+  dvsBarrel.position.set(0, 0.01, -0.14);
+  const dvsLens = makeCyl(0.036, 0.036, 0.02, 16, mats.glassClear);
+  dvsLens.rotation.x = Math.PI / 2;
+  dvsLens.position.set(0, 0.01, -0.185);
+  const dvsPulseMat = mats.futureCyan.clone();
+  const dvsRing = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.009, 8, 20), dvsPulseMat);
+  dvsRing.position.set(0, 0.01, -0.175);
+  const dvsLedBar = makeBox(0.12, 0.02, 0.02, dvsPulseMat);
+  dvsLedBar.position.set(0, 0.082, 0.04);
+  const dvsConeMat = new THREE.MeshBasicMaterial({
+    color: 0x22d3ee,
+    transparent: true,
+    opacity: 0.16,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const dvsCone = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.045, 0.68, 16, 1, true), dvsConeMat);
+  dvsCone.rotation.x = Math.PI / 2;
+  dvsCone.position.set(0, 0.01, -0.52);
+  dvsHead.add(dvsBody, dvsBarrel, dvsLens, dvsRing, dvsLedBar, dvsCone);
+  dvsPod.add(dvsMount, dvsHead);
+
+  // Multi-Direction DFP (Digital Fringe Projection) 3D Warpage Pre-Screen Fringe Sheet (>80µm reject gate)
+  const dfpCanvas = document.createElement('canvas');
+  dfpCanvas.width = 256;
+  dfpCanvas.height = 64;
+  const dfpCtx = dfpCanvas.getContext('2d');
+  for (let x = 0; x < 256; x++) {
+    const wave = 0.5 + 0.5 * Math.sin((x / 256) * Math.PI * 2 * 10);
+    const r = Math.round(56 + wave * 124);
+    const g = Math.round(145 + wave * 105);
+    const b = Math.round(235 + wave * 20);
+    const a = (0.16 + wave * 0.62).toFixed(3);
+    dfpCtx.fillStyle = `rgba(${r},${g},${b},${a})`;
+    dfpCtx.fillRect(x, 0, 1, 64);
+  }
+  const dfpFringeTex = new THREE.CanvasTexture(dfpCanvas);
+  dfpFringeTex.wrapS = THREE.RepeatWrapping;
+  dfpFringeTex.wrapT = THREE.RepeatWrapping;
+  dfpFringeTex.colorSpace = THREE.SRGBColorSpace;
+
+  const dfpFringeMat = new THREE.MeshBasicMaterial({
+    map: dfpFringeTex,
+    transparent: true,
+    opacity: 0.68,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const dfpFringeSheet = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 1.24), dfpFringeMat);
+  dfpFringeSheet.rotation.x = -Math.PI / 2;
+  dfpFringeSheet.position.set(0, 1.02, 0);
+
+  const dfpCurtainMat = new THREE.MeshBasicMaterial({
+    map: dfpFringeTex,
+    transparent: true,
+    opacity: 0.34,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const dfpProjectorL = makeRoundedBox(0.08, 0.1, 0.92, 0.01, 2, mats.futureViolet);
+  dfpProjectorL.position.set(-0.49, 0.78, 0);
+  const dfpProjectorR = dfpProjectorL.clone();
+  dfpProjectorR.position.x = 0.49;
+  const dfpCurtainL = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 1.18), dfpCurtainMat);
+  dfpCurtainL.rotation.set(-Math.PI / 2, 0, -0.52);
+  dfpCurtainL.position.set(-0.24, 0.9, 0);
+  const dfpCurtainR = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 1.18), dfpCurtainMat);
+  dfpCurtainR.rotation.set(-Math.PI / 2, 0, 0.52);
+  dfpCurtainR.position.set(0.24, 0.9, 0);
+
+  visionFutureExtras.add(
+    npuPod,
+    npuLed,
+    volPlane1,
+    volPlane2,
+    aiHoloBox,
+    dvsPod,
+    dfpFringeSheet,
+    dfpProjectorL,
+    dfpProjectorR,
+    dfpCurtainL,
+    dfpCurtainR
+  );
   visionFutureExtras.visible = false;
   visionOpticsGroup.add(visionFutureExtras);
 
@@ -630,18 +723,35 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
   gantryGroup.add(pickerCarriage);
   root.add(wrapExplodable(gantryGroup, 0, 0.58, -0.18));
 
+  const initVisionTier = initialTiers.vision_autoteach || 'baseline';
+  const resolveAlignCalloutLabel = (tier) =>
+    tier === 'future'
+      ? 'OTF 3D 프린지 + DVS(1µs) 워페이지 사전차단'
+      : tier === 'available'
+      ? isM62
+        ? 'M6245급 200fps CoaXPress OTF 비전'
+        : '200fps CoaXPress OTF 인라인 비전'
+      : isM62
+      ? '기계식 Set Plate · Replace Unit (표준 비전 없음)'
+      : '기계식 정렬 버퍼 스테이지 (고속 생산)';
+
+  const alignCallout = {
+    label: resolveAlignCalloutLabel(initVisionTier),
+    pos: new THREE.Vector3(0, isM62 ? 0.9 : 0.88, 0.45),
+  };
+
   const callouts = isM62
     ? [
         { label: 'JEDEC 고객 트레이 (셋 스테이지)', pos: new THREE.Vector3(jedecX, 0.52, 0.58) },
         { label: '8-노즐 복합 암 · Replace Unit · Ionizer', pos: new THREE.Vector3(-0.32, 2.62, 0.05) },
-        { label: '기계식 Set Plate · Replace Unit (표준 비전 없음)', pos: new THREE.Vector3(0, 0.9, 0.45) },
+        alignCallout,
         { label: '512P 테스트 트레이 (2×4 넓은 피치)', pos: new THREE.Vector3(testTrayX, 0.8, 0.78) },
         { label: '래치 오프너 액추에이터', pos: new THREE.Vector3(testTrayX, 0.28, 0.78) },
       ]
     : [
         { label: 'JEDEC 고객 트레이 (로드 플레이트)', pos: new THREE.Vector3(jedecX, 0.52, 0.58) },
         { label: '8-노즐 리니어 갠트리 · SMC 밸브뱅크', pos: new THREE.Vector3(-0.32, 2.62, 0.05) },
-        { label: '기계식 정렬 버퍼 스테이지 (고속 생산)', pos: new THREE.Vector3(0, 0.88, 0.45) },
+        alignCallout,
         { label: '소형 오토티칭 카메라 (셋업·COK 전용)', pos: new THREE.Vector3(1.02, 2.04, 0.72) },
         { label: '512P 테스트 트레이 (2×4 넓은 피치)', pos: new THREE.Vector3(testTrayX, 0.8, 0.78) },
         { label: '래치 오프너 액추에이터', pos: new THREE.Vector3(testTrayX, 0.28, 0.78) },
@@ -686,6 +796,11 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
       visionOpticsGroup.visible = inlineVisionUpgraded;
       visionAvailExtras.visible = visionTier === 'available';
       visionFutureExtras.visible = visionTier === 'future';
+
+      const nextAlignLabel = resolveAlignCalloutLabel(visionTier);
+      if (alignCallout.label !== nextAlignLabel) {
+        alignCallout.label = nextAlignLabel;
+      }
 
       // Head-mounted compact Auto-Teaching camera: hidden on M6242P baseline/removed; quiet standby on STH-5800 baseline; active on available/future!
       autoTeachPod.group.visible = isM62 ? inlineVisionUpgraded : visionTier !== 'removed';
@@ -734,7 +849,11 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
         visionActive = localPhase >= 0.27 && localPhase <= 0.42;
         stepIndex = 1;
         statusLabel = isMagLev
-          ? '2. 6-DOF 자기부상 무접촉 호버 이송 & AI 3D 볼 정렬'
+          ? visionTier === 'future'
+            ? '2. 6-DOF 자기부상 호버 · OTF 3D 프린지 + DVS(1µs) 워페이지 사전차단'
+            : '2. 6-DOF 자기부상 무접촉 호버 이송 & AI 3D 볼 정렬'
+          : visionTier === 'future'
+          ? '2. OTF 3D 프린지 워페이지 사전차단 + DVS(1µs) 노즐 슬립 추적'
           : inlineVisionUpgraded
           ? '2. 가변 피치 확장 & 인라인 고속 비전 솔더볼 정렬'
           : isM62
@@ -827,6 +946,14 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
         aiHoloBox.rotation.y = Math.sin(localPhase * Math.PI * 4) * 0.14;
         volPlane1.position.z = Math.sin(localPhase * Math.PI * 16) * 0.36;
         volPlane2.position.x = Math.cos(localPhase * Math.PI * 16) * 0.22;
+        // Phase-shifting DFP 3D warpage fringe sweep + high-frequency 1µs DVS event pulse
+        dfpFringeTex.offset.x = (localPhase * 12) % 1;
+        dfpFringeSheet.position.y = 0.98 + Math.sin(localPhase * Math.PI * 16) * 0.08;
+        dfpFringeMat.opacity = visionActive ? 0.86 : 0.42;
+        dfpCurtainMat.opacity = visionActive ? 0.46 : 0.18;
+        const dvsSpike = 0.5 + 0.5 * Math.sin(localPhase * Math.PI * 72);
+        dvsPulseMat.emissiveIntensity = carrying ? 1.4 + dvsSpike * 1.8 : 0.6;
+        dvsConeMat.opacity = carrying ? 0.14 + dvsSpike * 0.14 : 0.05;
       }
       if (preciserBypassChevrons.visible) {
         for (let i = 0; i < bypassCones.length; i++) {
@@ -877,7 +1004,7 @@ export function createLoadingScene({ machineId = 'm6242p' } = {}) {
         : '8-노즐 갱 헤드';
       const visionTag =
         visionTier === 'future'
-          ? 'AI 3D 볼류메트릭 비전'
+          ? 'OTF 3D 프린지 + DVS(1µs)'
           : visionTier === 'available'
           ? isM62
             ? 'M6245급 CoaXPress OTF'

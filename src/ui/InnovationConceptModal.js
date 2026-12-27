@@ -18,31 +18,37 @@ import { createInnovationScene } from './innovationScene.js';
 const TABS = [
   {
     key: 'overview',
-    shortKo: '4. 통합 아키텍처 (HYPER-H1)',
+    shortKo: '5. 종합 아키텍처 (HYPER-H1)',
     icon: '🌌',
     accent: '#a855f7',
   },
   {
     key: 'thermal',
-    shortKo: '1. 무챔버 열제어 (하이브리드 ATC)',
+    shortKo: '1. 무챔버 열제어 (ATC)',
     icon: '🔥',
     accent: '#fb923c',
   },
   {
     key: 'contact',
-    shortKo: '2. 컨택 난제 (다구역 피에조 · 레이저)',
+    shortKo: '2. 컨택 난제 (피에조·레이저)',
     icon: '⚡',
     accent: '#22d3ee',
   },
   {
     key: 'loadunload',
-    shortKo: '3. 로딩·언로딩 (MagLev · 128ch)',
+    shortKo: '3. 로딩·언로딩 (MagLev)',
     icon: '🚀',
     accent: '#22c55e',
   },
   {
+    key: 'vision',
+    shortKo: '4. 비전·광학 AI (OTF·DVS·접촉흔)',
+    icon: '👁️',
+    accent: '#e879f9',
+  },
+  {
     key: 'roadmap',
-    shortKo: '5. 현행 vs 혁신 종합 비교 & 로드맵',
+    shortKo: '6. 비교 & 로드맵',
     icon: '📊',
     accent: '#38bdf8',
   },
@@ -225,6 +231,47 @@ const PILLAR_CONTENT = {
       },
     ],
   },
+
+  vision: {
+    kicker: 'PILLAR 04 · END-TO-END CLOSED-LOOP VISION & OPTICAL AI (IEEE / SPIE AUDITED)',
+    title: '비전·광학 AI 신경망 — 로더 OTF·DVS(1µs) · 언로더 BGA 접촉흔(Witness Mark) 소켓 역추적 AI',
+    painPoint:
+      '현행 M6242는 로딩 비전 미탑재(기계식 Set Plate COK 의존), STH-5800은 셋업 오토티칭 전용으로 양산 중 >80µm 휨 패키지 유입·소켓 편심 마모·BIN 혼입을 선제 차단 불가.',
+    breakthrough:
+      '로더 무정차 OTF·3D DFP 워페이지 사전차단 → 테스트존 4점 Invar 열드리프트 자동보정 → 언로더 BGA 접촉흔(20–60µm) 역추적 AI로 512P 전체를 닫힌 광학 폐루프로 통합.',
+    kpis: [
+      { label: '로더 OTF 정렬', value: '±3~5µm', delta: '-0.32s · Set Plate 제거', tone: 'good' },
+      { label: '워페이지 사전차단', value: '>80µm', delta: 'DFP/블루레이저 1µm Z', tone: 'cyan' },
+      { label: 'BGA 접촉흔 역추적', value: '20~60µm', delta: '512P 편심·마모 폐루프', tone: 'violet' },
+      { label: 'DVS · Edge NPU', value: '1µs / <4ms', delta: '0 ppm BIN 혼입 감사', tone: 'good' },
+    ],
+    cards: [
+      {
+        horizon: 'short',
+        title: '로더 무정차 OTF 멀티칩 비전 + 3D DFP/블루레이저 워페이지 차단 + 언로더 2D DPM·포켓 감사',
+        principle:
+          '엔코더 동기 1~2.5µs 스트로브 CXP-12(IMX530) OTF 비전으로 기계식 Set Plate COK를 제거(-0.32s)하고, 다방향 DFP/64kHz 블루레이저(1µm Z)로 >80µm 휜 패키지를 소켓 진입 전 차단하며 4~8레인 병렬 광학 브리지로 언로더 2D DPM·3D 포켓 안착 Zero-Mixup 감사 수행.',
+        effects: ['Set Plate COK 제거 (-0.32s)', '>80µm 휨 소켓 손상 사전차단', '0 ppm BIN 혼입 감사'],
+        challenge: 'SAC305 볼 경면 반사(Specular Glare) 억제를 위한 다방향 조명·교차 편광 및 4~8레인 병렬 광학 캘리브레이션',
+      },
+      {
+        horizon: 'mid',
+        title: '언로더 BGA 접촉흔(Witness Mark) → 512P 소켓 역추적 폐루프 AI + In-Situ 광학 + Invar 열보정',
+        principle:
+          '언로더에서 BGA 볼당 20~60µm 접촉흔 편심·면적 기울기를 Site_ID[1..512]로 역매핑해 수율 저하 전에 16~32구역 피에조 레벨링과 0.5~2s 선택 UV 레이저 세정을 자동 트리거하고, 4점 Invar 피듀셜로 -55↔+150°C CTE 드리프트(180~2,100µm)를 실시간 보정.',
+        effects: ['False-Fail -65~80%', '소켓 수명 1.8~2.5× 연장', '수동 열티칭 0분'],
+        challenge: '고속(5µm/px) 접촉흔 계측 시 서브마이크로초 스트로브 광량 확보 및 저온(-55°C) 가열 석영 광학창 김서림 차단',
+      },
+      {
+        horizon: 'moonshot',
+        title: '뉴로모픽 이벤트 카메라(DVS, IMX636 1µs) 고속 슬립 예지 + 멀티모달 6면·SWIR·LWIR Edge NPU(<4ms)',
+        principle:
+          '1µs 타임스탬프·>120dB HDR 이벤트 센서(Sony-Prophesee IMX636)를 프레임 카메라와 융합해 4m/s 비행 중 노즐 미세 슬립·진동 잼 전조를 <100µs 내 포착하고, TensorRT Edge NPU(<4ms)로 6면 5µm 외관·Exposed-Die HBM SWIR(1µm 내부 크랙)·LWIR 열화상 박리를 통합 판정.',
+        effects: ['1µs 블러프리 슬립·잼 예지', 'Edge NPU <4ms 멀티태스크', 'Bare-Die SWIR 1µm 크랙 검출'],
+        challenge: 'DVS는 정적 절대 치수 계측 불가(프레임 CMOS 융합 필수) 및 SWIR은 카본블랙 EMC 투과 불가(Bare-Die/HBM 전용)',
+      },
+    ],
+  },
 };
 
 const COMPARISON_ROWS = [
@@ -257,6 +304,12 @@ const COMPARISON_ROWS = [
     m6242p: '테스트 트레이 + 듀얼 언로더 UL-1/2',
     sth5800: '테스트 트레이 + 32-피커 (3BIN -27.5%)',
     hyper: '6-DOF MagLev 자율 분기 (3BIN 0%) + 64~128ch 피에조 진공',
+  },
+  {
+    metric: '비전 · 광학 AI',
+    m6242p: '기본 비전 없음 (Set Plate · M6245서 0.3mm 도입)',
+    sth5800: '셋업·COK 전용 오토티칭 (양산 대기)',
+    hyper: '로더 OTF·DFP·DVS(1µs) + 언로더 BGA 접촉흔 폐루프 AI + 2D DPM',
   },
   {
     metric: 'Site Index / OEE',
@@ -571,8 +624,8 @@ const ICM_STYLES = `
 .icm-tabs {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 16px;
+  gap: 5px;
+  padding: 7px 14px;
   background: rgba(8, 13, 24, 0.94);
   border-bottom: 1px solid rgba(148, 163, 184, 0.18);
   overflow-x: auto;
@@ -582,10 +635,10 @@ const ICM_STYLES = `
 .icm-tab-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
+  gap: 5px;
+  padding: 6px 10px;
   border-radius: 9px;
-  font-size: 12px;
+  font-size: 11.6px;
   font-weight: 700;
   color: #94a3b8;
   background: rgba(15, 23, 42, 0.65);
@@ -1308,7 +1361,7 @@ const ICM_STYLES = `
   .icm-tab-btn {
     gap: 4px;
     padding: 5px 7px;
-    font-size: 10.8px;
+    font-size: 10.6px;
   }
 }
 

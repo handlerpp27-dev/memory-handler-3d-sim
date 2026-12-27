@@ -16,6 +16,9 @@ import {
 } from './geometryUtils.js';
 import { getM6242PTiers, getTier, resolveUpgradeMaterials } from './upgradeKit.js';
 
+// Module-scoped reusable scratch vector (zero per-frame allocations in feedback arc animation)
+const _tmpFeedbackPos = new THREE.Vector3();
+
 // Exact X centers of all 9 verified Advantest M6242P modular front stocker bays (ST1..ST9, GATT10006)
 // Bay width 0.372m, pitch 0.39m -> outer span X: -1.746 .. +1.746 (clean 34mm margin inside ±1.77m frame)
 const M6242P_BAY_CENTERS = [-1.56, -1.17, -0.78, -0.39, 0.0, 0.39, 0.78, 1.17, 1.56];
@@ -309,8 +312,11 @@ export function buildLoaderStocker(sharedMaterials) {
 //     REPLACE UNIT N-PITCH SH4-913993, SMC SOLENOID BANK, BUFFER UNIT & IONIZER)
 // =============================================================================
 export function buildLoadComplexArm(sharedMaterials) {
+  const { helpers } = sharedMaterials;
   const group = new THREE.Group();
   group.name = 'm6242p-load-complex-arm';
+  const ownedMaterials = [];
+  const up = resolveUpgradeMaterials(sharedMaterials);
 
   // Bounds: X: -1.80..-0.40, Y: 1.12..1.89, Z: +0.12..+0.88 (cleanly clears UL-1 gantry at -0.34)
   const portal = buildPortalGantryBeam(sharedMaterials, {
@@ -369,6 +375,86 @@ export function buildLoadComplexArm(sharedMaterials) {
   armA.carriage.position.x = -1.32;
   armB.carriage.position.x = -0.60;
   group.add(armA.carriage, armB.carriage);
+
+  // ---------------------------------------------------------------------------
+  // FUTURE-ONLY (`vision_autoteach === 'future'`) Loader DVS Event-Cam (`1µs`)
+  // + Multi-Direction DFP 3D Warpage Pre-Screen Fringe Arch (HIDDEN in baseline/removed/available!)
+  // Positioned over loading corridor (X: -1.46..-0.70, Z: +0.43, Y: 1.03..1.23) cleanly below arm transit!
+  // ---------------------------------------------------------------------------
+  const futureLoaderVisionGroup = new THREE.Group();
+  futureLoaderVisionGroup.name = 'Future_Loader_DVS_DFP_PreScreen';
+  futureLoaderVisionGroup.visible = false;
+
+  const dfpCenterX = -1.08;
+  const dfpZ = 0.43;
+  for (const px of [-1.46, -0.70]) {
+    const post = helpers.makeRoundedBox(0.028, 0.16, 0.032, 0.004, 2, up.piezoViolet);
+    post.position.set(px, 1.11, dfpZ);
+    futureLoaderVisionGroup.add(post);
+  }
+  const dfpBar = helpers.makeRoundedBox(0.80, 0.036, 0.056, 0.006, 2, up.maglevDeck);
+  dfpBar.position.set(dfpCenterX, 1.19, dfpZ);
+  futureLoaderVisionGroup.add(dfpBar);
+
+  const dfpGlowTrim = helpers.makeBox(0.76, 0.009, 0.060, up.maglevCoil);
+  dfpGlowTrim.position.set(dfpCenterX, 1.21, dfpZ);
+  futureLoaderVisionGroup.add(dfpGlowTrim);
+
+  // Dual Multi-Direction DFP Fringe Projector Emitting Lenses
+  for (const lx of [-1.26, -0.90]) {
+    const projLens = helpers.makeCyl(0.015, 0.013, 0.022, 14, up.piezoViolet);
+    projLens.position.set(lx, 1.164, dfpZ);
+    futureLoaderVisionGroup.add(projLens);
+  }
+
+  // Compact DVS Neuromorphic Event-Camera (`1µs`) Micro-Pod perched on DFP bridge center
+  const dvsBody = helpers.makeRoundedBox(0.092, 0.052, 0.068, 0.006, 2, sharedMaterials.darkMatte);
+  dvsBody.position.set(dfpCenterX, 1.236, dfpZ + 0.006);
+  futureLoaderVisionGroup.add(dvsBody);
+
+  const dvsCollar = helpers.makeBox(0.096, 0.012, 0.072, up.piezoViolet);
+  dvsCollar.position.set(dfpCenterX, 1.258, dfpZ + 0.006);
+  futureLoaderVisionGroup.add(dvsCollar);
+
+  const dvsLens = helpers.makeCyl(0.016, 0.014, 0.026, 14, sharedMaterials.siliconDie);
+  dvsLens.rotation.x = 0.35;
+  dvsLens.position.set(dfpCenterX, 1.232, dfpZ + 0.044);
+  futureLoaderVisionGroup.add(dvsLens);
+
+  const dvsPulseMat = helpers.createLedMaterial(0x22d3ee, 2.0);
+  ownedMaterials.push(dvsPulseMat);
+  const dvsPulseLed = helpers.makeBox(0.036, 0.010, 0.008, dvsPulseMat);
+  dvsPulseLed.position.set(dfpCenterX, 1.246, dfpZ + 0.042);
+  futureLoaderVisionGroup.add(dvsPulseLed);
+
+  // Sweeping Multi-Direction DFP 3D Warpage Pre-Screen Fringe Sheet + Deck Projection
+  const dfpSheetMat = new THREE.MeshBasicMaterial({
+    color: 0x22d3ee,
+    transparent: true,
+    opacity: 0.34,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  ownedMaterials.push(dfpSheetMat);
+  const dfpFringeSheet = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.14), dfpSheetMat);
+  dfpFringeSheet.position.set(dfpCenterX, 1.10, dfpZ);
+  futureLoaderVisionGroup.add(dfpFringeSheet);
+
+  const dfpFootprintMat = new THREE.MeshBasicMaterial({
+    color: 0xa855f7,
+    transparent: true,
+    opacity: 0.36,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  ownedMaterials.push(dfpFootprintMat);
+  const dfpFootprint = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.032), dfpFootprintMat);
+  dfpFootprint.rotation.x = -Math.PI / 2;
+  dfpFootprint.position.set(dfpCenterX, 1.032, dfpZ);
+  futureLoaderVisionGroup.add(dfpFootprint);
+  group.add(futureLoaderVisionGroup);
 
   function updateSingleArm(arm, localT, pickWindowX, elapsed, emo, tierOpts) {
     // Picks 2×8=16 DRAM chips from dedicated Loader Window Set Stages `306-A/B` (Z = +0.542) —
@@ -455,9 +541,37 @@ export function buildLoadComplexArm(sharedMaterials) {
       const nozzleTier = getTier(tiers, 'nozzle_z_pitch');
       const vacTier = getTier(tiers, 'vacuum_valve_sensor');
       const preciserTier = getTier(tiers, 'preciser_align');
+      const visionTier = getTier(tiers, 'vision_autoteach');
 
       const tierOpts = { gantryTier, nozzleTier, vacTier, elapsed };
       portal.applyTier(gantryTier, elapsed);
+
+      // Future-only (`vision_autoteach === 'future'`) DVS Event-Cam + DFP 3D Warpage Pre-Screen Arch
+      // Strictly hidden in baseline, removed, and available!
+      const showFutureLoaderVision = visionTier === 'future';
+      futureLoaderVisionGroup.visible = showFutureLoaderVision;
+      if (showFutureLoaderVision) {
+        const sweepOff = emo ? 0 : Math.sin(elapsed * 7.2) * 0.065;
+        dfpFringeSheet.position.z = dfpZ + sweepOff;
+        dfpFootprint.position.z = dfpZ + sweepOff;
+        dfpFringeSheet.visible = !emo;
+        dfpFootprint.visible = !emo;
+        if (dfpFringeSheet.material) {
+          dfpFringeSheet.material.color.setHex(Math.sin(elapsed * 9.0) > 0 ? 0x22d3ee : 0xa855f7);
+          dfpFringeSheet.material.opacity = 0.24 + 0.16 * Math.abs(Math.sin(elapsed * 11));
+        }
+        if (dvsPulseLed.material) {
+          if (emo) {
+            dvsPulseLed.material.emissive.setHex(0xef4444);
+            dvsPulseLed.material.emissiveIntensity = 0.4;
+          } else {
+            // Fast 1µs neuromorphic event-stream pulse indicator
+            const pulse = 0.5 + 0.5 * Math.sin(elapsed * 26);
+            dvsPulseLed.material.emissive.setHex(pulse > 0.55 ? 0x22d3ee : 0xe879f9);
+            dvsPulseLed.material.emissiveIntensity = 1.2 + pulse * 1.4;
+          }
+        }
+      }
 
       // Pick alternately from dedicated Loader Window Set Stages `306-A` (-1.44) & `306-B` (-1.04)
       const step = cycleCount + Math.floor(phase * 2);
@@ -476,11 +590,13 @@ export function buildLoadComplexArm(sharedMaterials) {
       loadIonizer.update(elapsed, emo, preciserTier);
     },
     dispose() {
+      up.dispose();
       portal.dispose();
       armA.dispose();
       armB.dispose();
       loadBuffer.dispose();
       loadIonizer.dispose();
+      for (const m of ownedMaterials) m.dispose();
     },
   };
 }
@@ -1407,6 +1523,8 @@ export function buildUnloadComplexArm(sharedMaterials) {
 
   const ownedMaterials = [];
   const ownedTextures = [];
+  const ownedGeometries = [];
+  const up = resolveUpgradeMaterials(sharedMaterials);
 
   // ---------------------------------------------------------------------------
   // A. Independent Heavy Portal 1 — UNLOADER 1 (UL-1 · PASS PRIORITY)
@@ -1516,6 +1634,161 @@ export function buildUnloadComplexArm(sharedMaterials) {
   unloader2.carriage.position.x = 1.20;
   group.add(unloader1.carriage, unloader2.carriage);
 
+  // ---------------------------------------------------------------------------
+  // FUTURE-ONLY (`vision_autoteach === 'future'`) Unloader BGA Witness-Mark (접촉흔)
+  // Vision Bridge + Animated Closed-Loop Feedback Arc to 512P Contact Chamber
+  // + Zero-Mixup 2D DPM / 3D Pocket-Seating Laser Bar across BIN Window Stages `406`
+  // Strictly HIDDEN in `baseline`, `removed`, and `available`!
+  // ---------------------------------------------------------------------------
+  const futureUnloaderVisionGroup = new THREE.Group();
+  futureUnloaderVisionGroup.name = 'Future_Unloader_WitnessMark_Feedback';
+  futureUnloaderVisionGroup.visible = false;
+
+  // A. Sleek BGA Witness-Mark Vision Bridge over unloading deck (X: +0.50..+1.22, Z: +0.42, Y: 1.03..1.19)
+  const wmCenterX = 0.86;
+  const wmZ = 0.42;
+  for (const px of [0.50, 1.22]) {
+    const pillar = helpers.makeRoundedBox(0.026, 0.155, 0.032, 0.004, 2, up.piezoViolet);
+    pillar.position.set(px, 1.105, wmZ);
+    futureUnloaderVisionGroup.add(pillar);
+  }
+  const wmTopBar = helpers.makeRoundedBox(0.76, 0.034, 0.062, 0.006, 2, up.maglevDeck);
+  wmTopBar.position.set(wmCenterX, 1.182, wmZ);
+  futureUnloaderVisionGroup.add(wmTopBar);
+
+  const wmGlowStrip = helpers.makeBox(0.72, 0.009, 0.066, up.maglevCoil);
+  wmGlowStrip.position.set(wmCenterX, 1.202, wmZ);
+  futureUnloaderVisionGroup.add(wmGlowStrip);
+
+  const wmRings = [];
+  for (const podX of [0.68, 1.04]) {
+    const pod = helpers.makeRoundedBox(0.072, 0.044, 0.056, 0.005, 2, sharedMaterials.darkMatte);
+    pod.position.set(podX, 1.156, wmZ);
+    futureUnloaderVisionGroup.add(pod);
+
+    const ringMat = helpers.createLedMaterial(0x22d3ee, 1.9);
+    ownedMaterials.push(ringMat);
+    const ringGeo = new THREE.TorusGeometry(0.028, 0.005, 8, 20);
+    ringGeo.rotateX(Math.PI / 2);
+    ownedGeometries.push(ringGeo);
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.position.set(podX, 1.132, wmZ);
+    futureUnloaderVisionGroup.add(ring);
+    wmRings.push(ring);
+  }
+
+  const wmCurtainMat = new THREE.MeshBasicMaterial({
+    color: 0xa855f7,
+    transparent: true,
+    opacity: 0.30,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  ownedMaterials.push(wmCurtainMat);
+  const wmScanCurtain = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.13), wmCurtainMat);
+  wmScanCurtain.position.set(wmCenterX, 1.095, wmZ);
+  futureUnloaderVisionGroup.add(wmScanCurtain);
+
+  // B. Animated Glowing Cyan-Violet Closed-Loop Feedback Arc (Witness-Mark Vision -> Rear 512P Contact Chamber!)
+  const feedbackCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(wmCenterX, 1.205, wmZ),
+    new THREE.Vector3(0.76, 1.62, 0.14),
+    new THREE.Vector3(0.42, 1.86, -0.18),
+    new THREE.Vector3(0.02, 1.68, -0.46),
+  ]);
+
+  const outerArcGeo = new THREE.TubeGeometry(feedbackCurve, 36, 0.011, 8, false);
+  const innerArcGeo = new THREE.TubeGeometry(feedbackCurve, 36, 0.0045, 6, false);
+  ownedGeometries.push(outerArcGeo, innerArcGeo);
+
+  const outerArcMat = new THREE.MeshBasicMaterial({
+    color: 0xa855f7,
+    transparent: true,
+    opacity: 0.36,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const innerArcMat = new THREE.MeshBasicMaterial({
+    color: 0x22d3ee,
+    transparent: true,
+    opacity: 0.72,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  ownedMaterials.push(outerArcMat, innerArcMat);
+
+  const feedbackArcOuter = new THREE.Mesh(outerArcGeo, outerArcMat);
+  const feedbackArcInner = new THREE.Mesh(innerArcGeo, innerArcMat);
+  futureUnloaderVisionGroup.add(feedbackArcOuter, feedbackArcInner);
+
+  // 4 Pre-allocated Traveling Data-Pulse Spheres routing Witness-Mark offset back to 512P Piezo Press
+  const pulseSphereGeo = new THREE.SphereGeometry(0.020, 10, 10);
+  ownedGeometries.push(pulseSphereGeo);
+  const feedbackPulses = [];
+  for (let p = 0; p < 4; p++) {
+    const pMat = helpers.createLedMaterial(p % 2 === 0 ? 0x22d3ee : 0xc084fc, 2.4);
+    ownedMaterials.push(pMat);
+    const sphere = new THREE.Mesh(pulseSphereGeo, pMat);
+    feedbackCurve.getPointAt(p * 0.25, sphere.position);
+    futureUnloaderVisionGroup.add(sphere);
+    feedbackPulses.push(sphere);
+  }
+
+  // Glowing feedback target node on Rear 512P Contact Chamber
+  const targetRingGeo = new THREE.TorusGeometry(0.044, 0.006, 8, 22);
+  targetRingGeo.rotateX(Math.PI / 2);
+  ownedGeometries.push(targetRingGeo);
+  const targetRingMat = helpers.createLedMaterial(0x22d3ee, 1.8);
+  ownedMaterials.push(targetRingMat);
+  const feedbackTargetRing = new THREE.Mesh(targetRingGeo, targetRingMat);
+  feedbackTargetRing.position.set(0.02, 1.68, -0.46);
+  futureUnloaderVisionGroup.add(feedbackTargetRing);
+
+  // C. Sweeping Zero-Mixup 2D DPM / 3D Pocket-Seating Laser Bar across BIN Window Stages `406`
+  const dpmRailY = 1.125;
+  const dpmRailZ = 0.625;
+  const dpmGuideRail = helpers.makeRoundedBox(1.94, 0.022, 0.024, 0.004, 2, up.maglevDeck);
+  dpmGuideRail.position.set(0.69, dpmRailY, dpmRailZ);
+  futureUnloaderVisionGroup.add(dpmGuideRail);
+
+  const dpmTrim = helpers.makeBox(1.90, 0.007, 0.028, up.maglevCoil);
+  dpmTrim.position.set(0.69, dpmRailY + 0.012, dpmRailZ);
+  futureUnloaderVisionGroup.add(dpmTrim);
+
+  for (const sx of [-0.26, 1.64]) {
+    const bracket = helpers.makeBox(0.022, 0.12, 0.026, up.piezoViolet);
+    bracket.position.set(sx, 1.065, dpmRailZ);
+    futureUnloaderVisionGroup.add(bracket);
+  }
+
+  const dpmScanHead = new THREE.Group();
+  dpmScanHead.position.set(0.69, dpmRailY, dpmRailZ);
+  const dpmHeadBody = helpers.makeRoundedBox(0.095, 0.036, 0.044, 0.005, 2, up.piezoViolet);
+  dpmScanHead.add(dpmHeadBody);
+
+  const dpmLaserMat = new THREE.MeshBasicMaterial({
+    color: 0x22d3ee,
+    transparent: true,
+    opacity: 0.44,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  ownedMaterials.push(dpmLaserMat);
+  const dpmLaserFan = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.14), dpmLaserMat);
+  dpmLaserFan.position.set(0, -0.068, -0.068);
+  dpmLaserFan.rotation.x = 0.58;
+  dpmScanHead.add(dpmLaserFan);
+
+  const dpmLine = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.018), dpmLaserMat);
+  dpmLine.rotation.x = -Math.PI / 2;
+  dpmLine.position.set(0, -0.112, -0.083);
+  dpmScanHead.add(dpmLine);
+  futureUnloaderVisionGroup.add(dpmScanHead);
+
+  group.add(futureUnloaderVisionGroup);
+
   function updateSortArm(arm, localT, pickX, target, minX, maxX, baseHighY, elapsed, emo, tierOpts) {
     // Picks tested DRAMs from unified 512P Unload Bed (Z = +0.26) and places onto dedicated
     // Unloader Window Set Stages `406` (Z = +0.542) — NEVER plunging directly into front stockers ST4..ST9!
@@ -1594,10 +1867,59 @@ export function buildUnloadComplexArm(sharedMaterials) {
       const nozzleTier = getTier(tiers, 'nozzle_z_pitch');
       const vacTier = getTier(tiers, 'vacuum_valve_sensor');
       const preciserTier = getTier(tiers, 'preciser_align');
+      const visionTier = getTier(tiers, 'vision_autoteach');
 
       const tierOpts = { gantryTier, nozzleTier, vacTier, elapsed };
       portal1.applyTier(gantryTier, elapsed);
       portal2.applyTier(gantryTier, elapsed);
+
+      // Future-only (`vision_autoteach === 'future'`) Unloader BGA Witness-Mark Vision Bridge,
+      // Closed-Loop Feedback Arc to 512P Contact Chamber, and 2D DPM / 3D Pocket-Seating Scanner!
+      const showFutureUnloadVision = visionTier === 'future';
+      futureUnloaderVisionGroup.visible = showFutureUnloadVision;
+      if (showFutureUnloadVision) {
+        const activeOptics = !emo;
+        wmScanCurtain.visible = activeOptics;
+        feedbackArcOuter.visible = activeOptics;
+        feedbackArcInner.visible = activeOptics;
+        feedbackTargetRing.visible = activeOptics;
+        dpmLaserFan.visible = activeOptics;
+        dpmLine.visible = activeOptics;
+
+        if (activeOptics) {
+          wmScanCurtain.position.z = wmZ + Math.sin(elapsed * 8.0) * 0.05;
+          if (wmScanCurtain.material) {
+            wmScanCurtain.material.opacity = 0.20 + 0.16 * Math.abs(Math.sin(elapsed * 9.5));
+          }
+          for (let i = 0; i < wmRings.length; i++) {
+            const rm = wmRings[i].material;
+            if (rm) rm.emissiveIntensity = 1.4 + 0.8 * Math.abs(Math.sin(elapsed * 12 + i));
+          }
+
+          // Glide 4 data-pulse spheres cleanly along the closed-loop arc toward 512P Contact Chamber
+          for (let p = 0; p < feedbackPulses.length; p++) {
+            const u = (elapsed * 0.42 + p * 0.25) % 1.0;
+            feedbackCurve.getPointAt(u, _tmpFeedbackPos);
+            feedbackPulses[p].position.copy(_tmpFeedbackPos);
+            feedbackPulses[p].visible = true;
+            const pulseScale = 0.8 + 0.45 * Math.sin(u * Math.PI);
+            feedbackPulses[p].scale.setScalar(pulseScale);
+          }
+          feedbackTargetRing.rotation.z = elapsed * 2.2;
+          if (feedbackTargetRing.material) {
+            feedbackTargetRing.material.emissiveIntensity = 1.3 + 0.9 * Math.abs(Math.sin(elapsed * 6.5));
+          }
+
+          // Sweep Zero-Mixup 2D DPM / 3D Pocket-Seating Scanner across all 4 BIN Window Stages `406`
+          const sweepX = THREE.MathUtils.lerp(-0.18, 1.56, 0.5 + 0.5 * Math.sin(elapsed * 2.4));
+          dpmScanHead.position.x = sweepX;
+          if (dpmLaserFan.material) {
+            dpmLaserFan.material.color.setHex(Math.sin(elapsed * 8.0) > 0 ? 0x22d3ee : 0xa855f7);
+          }
+        } else {
+          for (let p = 0; p < feedbackPulses.length; p++) feedbackPulses[p].visible = false;
+        }
+      }
 
       const sortState = getDynamicUnloadSortState(phase, cycleCount, roles);
 
@@ -1614,12 +1936,14 @@ export function buildUnloadComplexArm(sharedMaterials) {
       unloadIonizer.update(elapsed, emo, preciserTier);
     },
     dispose() {
+      up.dispose();
       portal1.dispose();
       portal2.dispose();
       unloader1.dispose();
       unloader2.dispose();
       unloadBuffer.dispose();
       unloadIonizer.dispose();
+      for (const g of ownedGeometries) g.dispose();
       for (const t of ownedTextures) t.dispose();
       for (const m of ownedMaterials) m.dispose();
     },
