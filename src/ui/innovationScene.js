@@ -110,7 +110,7 @@ function createStatorDeckTexture() {
   };
 
   // Zone A & Zone B Dual-Zone Test Matrix (rear-center: lower Y in UV = -Z in 3D)
-  drawZoneBox(280, 120, 210, 185, '#38bdf8', 'rgba(56, 189, 248, 0.08)', 'ZONE A · HYBRID ATC', '512P HARD-STOP');
+  drawZoneBox(280, 120, 210, 185, '#38bdf8', 'rgba(56, 189, 248, 0.08)', 'ZONE A · CHILLER+TEC', '512P HARD-STOP');
   drawZoneBox(534, 120, 210, 185, '#a855f7', 'rgba(168, 85, 247, 0.08)', 'ZONE B · DUAL SWAP', '1.2s MECH SWAP');
 
   // Input High-Speed Micro-Vacuum Array Zone (front-left: +Z)
@@ -1076,7 +1076,7 @@ export function createInnovationScene() {
     thermal: {
       position: [-2.15, 2.08, 1.55],
       target: [-0.75, 1.05, -0.68],
-      labelKo: '무챔버 직결 2상·TEC 하이브리드 ATC 헤드',
+      labelKo: '무챔버 액랭 베이스 + TEC 정밀트림 ATC 헤드',
     },
     contact: {
       position: [2.35, 1.65, 1.25],
@@ -1103,8 +1103,8 @@ export function createInnovationScene() {
   const callouts = [
     {
       id: 'tec-head',
-      label: '하이브리드 TEC + 2상 ATC',
-      badge: '±0.5°C TSD · 10~25°C/s',
+      label: '액랭 베이스 + TEC 정밀트림 ATC',
+      badge: '±0.3~0.5°C TSD · 10~25°C/s',
       position: [-0.78, 1.85, -0.68],
       pillars: ['overview', 'architecture', 'thermal', 'roadmap'],
       color: '#fb923c',
