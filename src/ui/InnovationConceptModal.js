@@ -81,6 +81,29 @@ const PILLAR_CONTENT = {
       { label: 'PARA 확장 로드맵', value: '512→2048P', delta: '256P×4 · Strip/KGD', tone: 'violet' },
       { label: '체인지킷 전환', value: '5~12분', delta: 'SW 피치 + 국부 ATC', tone: 'cyan' },
     ],
+    abStrip: [
+      {
+        icon: '🔥',
+        tag: '열제어 결합',
+        combo: '액체 칠러(베이스) + 펠티어 TEC(정밀트림)',
+        why: '챔버·LN₂ 없이 -55~+155°C 고속 제어 (단독 TEC COP 붕괴 해결)',
+        tone: 'amber',
+      },
+      {
+        icon: '🏭',
+        tag: '설비전환 결합',
+        combo: '기존 1× ATE 유지 + 차세대 모듈 단계 장착',
+        why: '기존 ATE·Hi-Fix·TFE COK 자산을 보호하며 단기 ROI → 차세대 셀 전환',
+        tone: 'cyan',
+      },
+      {
+        icon: '⚡',
+        tag: '컨택 결합',
+        combo: '비접촉 I/O(고속신호) + 저하중 물리접점(전원·DC)',
+        why: '1,024P+ 압착 하중·마모를 1/5 미만으로 절감 + BGA DC 신뢰성 유지',
+        tone: 'violet',
+      },
+    ],
     cards: [
       {
         horizon: 'short',
@@ -128,25 +151,25 @@ const PILLAR_CONTENT = {
   },
 
   thermal: {
-    kicker: 'PILLAR 01 · ZERO-CHAMBER HYBRID ATC & TWO-PHASE MICROCHANNEL',
-    title: '무챔버 초고속 열제어 — 프리칠드+TEC 하이브리드 · 2상 마이크로채널 · 노출다이 레이저',
+    kicker: 'PILLAR 01 · ZERO-CHAMBER CHILLER+TEC & TWO-PHASE MICROCHANNEL',
+    title: '무챔버 초고속 열제어 — 액체 칠러(베이스)+TEC(트림) · 2상 마이크로채널 · 노출다이 레이저',
     painPoint:
       '강제 대류 챔버는 120~300초 소크(8단 버퍼로 정상상태 지연은 숨기나 풋프린트 7.4m²·온도 전환 25~45분·LN₂ 20~50 L/hr 소모)와 개별 칩 자가발열 실시간 추종 한계가 뚜렷함.',
     breakthrough:
-      '상온→-40°C 단독 TEC의 저효율(COP 0.08~0.20)을 피하는 프리칠드 유체+다단 TEC 하이브리드 및 2상 마이크로채널 직결 ATC(TSD 폐루프 ±0.5°C)로 챔버 부피와 전환 로스를 혁신.',
+      '상부 프리칠드 액체 칠러가 큰 온도 대역(-30°C/+100°C)과 대용량 발열을 맡고, 하부 다단 TEC가 칩별 ±10~20°C만 밀리초 정밀트림(±0.3~0.5°C)해 단독 TEC COP 붕괴와 대형 대류 챔버·LN₂ 소모를 동시 해결.',
     kpis: [
       { label: '온도 전환 시간', value: '3~8분', delta: '25~45분 → 85% 단축', tone: 'good' },
       { label: '패키지 Tj 램프', value: '10~25°C/s', delta: '헤드 단품 >100°C/s', tone: 'good' },
-      { label: '칩당 온도 정밀도', value: '±0.5°C', delta: '온다이 TSD 폐루프', tone: 'cyan' },
+      { label: '칩당 온도 정밀도', value: '±0.3~0.5°C', delta: '온다이 TSD 폐루프', tone: 'cyan' },
       { label: 'LN₂ / 공조 전력', value: '-55%', delta: '저-GWP 폐루프 칠러', tone: 'violet' },
     ],
     cards: [
       {
         horizon: 'short',
-        title: '프리칠드 유체 루프(-20°C) + 다단 펠티어(TEC) 하이브리드 직결 헤드',
+        title: '프리칠드 액체 칠러(큰 온도 베이스) + 다단 펠티어 TEC(칩별 ±0.3°C 정밀트림) 2층 직결 헤드',
         principle:
-          '상온(+25°C)에서 -40°C로 단독 Bi₂Te₃ TEC를 구동하면 COP가 0.08~0.20으로 붕괴하므로, 프리칠드 액랭 루프(-20°C)로 기저 열부하를 제거하고 다단 TEC + 온다이 TSD 센서로 ±0.5°C 초고속 트림 제어 수행.',
-        effects: ['온도 정밀도 ±0.5°C', 'Tj 램프 10~25°C/s', 'LN₂ 소비 -55%'],
+          '상부 프리칠드 액체 유로가 큰 온도 대역(-30°C/+100°C)과 대용량 발열을 통째로 맡고, 하부 칩 접촉 끝단의 초박형 TEC가 나머지 ±10~20°C만 밀리초 단위로 미세 보정해 단독 TEC의 효율(COP 0.08~0.20) 붕괴와 대형 대류 챔버·LN₂ 소모를 동시 해결.',
+        effects: ['온도 정밀도 ±0.3~0.5°C', 'Tj 램프 10~25°C/s', 'LN₂ 소비 -55%'],
         challenge: '건조 접촉 열저항(R_TIM 0.15~2.0 cm²K/W) 편차 저감 및 노점 -70~-80°C 국부 결로 차단 Dry-Air 커튼',
         terms: [
           { term: 'TEC', meaning: 'Thermoelectric Cooler, 전류 방향에 따라 냉각·가열하는 펠티어 열전소자' },
@@ -185,8 +208,8 @@ const PILLAR_CONTENT = {
   },
 
   contact: {
-    kicker: 'PILLAR 02 · 512P HIGH-FORCE PRESS, ISC RUBBER vs POGO & SELECTIVE CLEANING',
-    title: '512P 컨택 난제 해결 — 30~60kN 다구역 피에조 · ISC 러버/포고 맞춤 세정 · 하이브리드 비접촉',
+    kicker: 'PILLAR 02 · 512P HIGH-FORCE PRESS, ISC RUBBER vs POGO & SPLIT-ROLE CONTACT',
+    title: '512P 컨택 난제 해결 — 30~60kN 다구역 피에조 · ISC 러버/포고 맞춤 세정 · 신호/전원 역할분담 컨택',
     painPoint:
       '512P 동시 압착은 ISC 실리콘 러버(10~25gf/ball)부터 포고핀(20~40gf/pin)까지 6.2~55.4 kN에 달해 JEDEC 워페이지(>0.08mm) 오불량(False-Fail)과 소켓 오염·마모 정지가 막대.',
     breakthrough:
@@ -227,10 +250,10 @@ const PILLAR_CONTENT = {
       },
       {
         horizon: 'moonshot',
-        title: '하이브리드 비접촉 테스트 (고속 I/O 32Gbps+ 근접장/광 + 저하중 DC 핀)',
+        title: '고속 데이터(비접촉 RF/코일) + 전원·DC 검사(초저하중 ISC 물리접점) 역할분담 컨택',
         principle:
-          'Kuroda/Miura(IEEE ISSCC/JSSC) 유도결합 비접촉 링크는 10~30µm 초근접 공극과 온다이 DfT 코일이 필수이며 BGA 솔더볼 DC Open/Short·µA 누설검사는 물리적 접점이 반드시 필요하므로, 고속 I/O만 비접촉 커플링하고 소수 저하중 DC 핀과 하이브리드 결합.',
-        effects: ['고속 I/O 32Gbps+ SI 확보', '물리 핀 수 70%+ 감축', '웨이퍼 KGD 완전 비접촉'],
+          '100% 비접촉 테스트는 BGA 솔더볼 DC Open/Short·µA 누설검사 및 512P 대용량 전력 공급이 물리적으로 불가(Kuroda/Miura ISSCC: 10~30µm 공극·온다이 코일 필요)하므로, 고속 데이터 I/O(32Gbps+)만 비접촉 RF/코일로 분리하고 소수 초저하중 ISC 물리접점에 전원·DC 검사를 맡겨 총 압착 하중을 1/5 미만으로 절감.',
+        effects: ['압착 하중 <1/5 절감', '고속 I/O 32Gbps+ SI 확보', 'BGA DC Open/Short 신뢰성 유지'],
         challenge: '메모리 칩 내부 초소형 DfT 인덕티브/광 커플러 표준화 및 패키지 몰드 두께(10~30µm) 공극 제약 극복',
         terms: [
           { term: '유도결합(Inductive)', meaning: '물리 접촉 없이 10~30µm 공극 너머 온다이 미세 코일 간 자기장으로 신호 전송' },
@@ -257,7 +280,7 @@ const PILLAR_CONTENT = {
     cards: [
       {
         horizon: 'short',
-        title: 'On-the-Fly 200fps 3D 라인 비전 + 고추력 코어리스 리니어 피커',
+        title: '무정차 3D 비전 + 고속 리니어 피커 일체형 (On-the-Fly 200fps · 코어리스)',
         principle:
           '정지(Stop-and-Shoot) 정렬을 제거하고 칩 이송 중 200fps 3D 라인레이저로 ΔX·ΔY·Δθ·볼 공면도를 동시 계측하며, 듀얼 언로더(UL-1/UL-2) 병렬 분배로 3BIN 손실을 5% 미만으로 축소.',
         effects: ['비전 정지시간 0초', '3BIN 손실 < 5%', '로딩 사이클 -30%'],
@@ -361,7 +384,7 @@ const COMPARISON_ROWS = [
     metric: '열제어 아키텍처',
     m6242p: '강제 대류 8단 소크/디소크 (-55~125°C)',
     sth5800: '광대역 대류 챔버 (-60~160°C · LN₂)',
-    hyper: '무챔버 프리칠드+TEC 하이브리드 · 2상 마이크로채널 ATC',
+    hyper: '무챔버 액체 칠러(베이스)+TEC(정밀트림) · 2상 마이크로채널 ATC',
   },
   {
     metric: '온도 전환 / 정밀도',
@@ -540,13 +563,13 @@ const ROADMAP_STAGES = [
   },
   {
     year: '2028 ~ 2029',
-    phase: 'PHASE 2 · HYBRID ZERO-CHAMBER',
+    phase: 'PHASE 2 · MODULAR ZERO-CHAMBER',
     trl: 'TRL 6–7 · 차세대 시제품/양산 파일럿',
     tone: 'mid',
-    title: '768P/1,024P (256P×4) 분할 가압 + MagLev 하드스톱 셀',
+    title: '기존 ATE 자산 호환 · 차세대 모듈 단계 결합 (768P/1,024P)',
     items: [
-      '대류 챔버 제거 · 구역/직결 하이브리드 ATC (전환 3~8분, ±0.5°C)',
-      '6-DOF MagLev 3BIN 자동분기(0% 손실) + BGA 접촉흔 폐루프 AI + 선별 레이저',
+      '기존 1× ATE·Hi-Fix·TFE COK 호환 유지 + 액체 칠러(베이스)+TEC(트림) 직결 ATC (전환 3~8분)',
+      '6-DOF MagLev 3BIN 자동분기(0% 손실) + BGA 접촉흔 폐루프 AI + 맞춤 소켓 세정',
       '256P×4 / 512P×2 분할 가압 · 1,024P(2× ATE) 82~95k UPEH · 풋프린트 -45%',
     ],
   },
@@ -555,10 +578,10 @@ const ROADMAP_STAGES = [
     phase: 'PHASE 3 · FRONTIER HYPER-H1 CELL',
     trl: 'TRL 3–5 · 프론티어 R&D 아키텍처',
     tone: 'moonshot',
-    title: '2,048P+ Strip/KGD · MBIST/DFT · DVS·하이브리드 비접촉',
+    title: '2,048P+ Strip/KGD · MBIST/DFT · 비접촉 I/O+저하중 DC 역할분담',
     items: [
       '2,048P+ Strip/KGD 모듈러 + MBIST/DFT 저핀수 병렬 (ATE 핀 비용 돌파)',
-      '128ch 0.4ms 피에조 진공 + DVS(1µs)·SWIR/LWIR AI + 고속 I/O 비접촉',
+      '128ch 0.4ms 피에조 진공 + DVS(1µs)·SWIR/LWIR AI + 고속 I/O(비접촉)·DC(저하중 ISC) 역할분담',
       '장시간 NAND/AI 테스트 100k~145k+ UPEH · 풋프린트당 생산성 ~4× 혁신',
     ],
   },
@@ -1183,6 +1206,77 @@ const ICM_STYLES = `
 .icm-kpi-delta {
   font-size: 10px;
   font-weight: 600;
+  color: #cbd5e1;
+}
+
+/* Intuitive 3-Column A+B Role-Division Strip (Tab 5 Overview) */
+.icm-ab-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(22, 18, 44, 0.9));
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  flex-shrink: 0;
+}
+
+.icm-ab-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.icm-ab-title {
+  font-size: 11.2px;
+  font-weight: 800;
+  color: #e0f2fe;
+}
+
+.icm-ab-sub {
+  font-family: var(--font-mono, 'JetBrains Mono', 'Consolas', monospace);
+  font-size: 9.4px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.icm-ab-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.icm-ab-card {
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: rgba(10, 16, 30, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.icm-ab-card.tone-amber { border-top: 2.5px solid #f59e0b; }
+.icm-ab-card.tone-cyan { border-top: 2.5px solid #38bdf8; }
+.icm-ab-card.tone-violet { border-top: 2.5px solid #a855f7; }
+
+.icm-ab-tag {
+  font-size: 10px;
+  font-weight: 800;
+  color: #94a3b8;
+}
+
+.icm-ab-combo {
+  font-size: 11px;
+  font-weight: 800;
+  color: #f8fafc;
+  line-height: 1.3;
+}
+
+.icm-ab-why {
+  font-size: 10px;
+  line-height: 1.34;
   color: #cbd5e1;
 }
 
@@ -2254,6 +2348,32 @@ export class InnovationConceptModal {
           )
           .join('')}
       </div>
+
+      ${
+        Array.isArray(data.abStrip) && data.abStrip.length
+          ? `
+        <div class="icm-ab-wrap" aria-label="핵심 A+B 결합 구조 한눈에 보기">
+          <div class="icm-ab-head">
+            <span class="icm-ab-title">🧩 핵심 A + B 역할분담 결합 구조 한눈에 보기 (왜 두 기술을 결합하는가?)</span>
+            <span class="icm-ab-sub">CLEAR ROLE DIVISION</span>
+          </div>
+          <div class="icm-ab-grid">
+            ${data.abStrip
+              .map(
+                (ab) => `
+              <div class="icm-ab-card tone-${escapeHtml(ab.tone)}">
+                <span class="icm-ab-tag">${ab.icon} ${escapeHtml(ab.tag)}</span>
+                <div class="icm-ab-combo">${escapeHtml(ab.combo)}</div>
+                <div class="icm-ab-why">→ ${escapeHtml(ab.why)}</div>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+        </div>
+      `
+          : ''
+      }
 
       <div class="icm-cards-stack">
         ${data.cards
