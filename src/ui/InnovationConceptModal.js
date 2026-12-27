@@ -331,6 +331,71 @@ const COMPARISON_ROWS = [
   },
 ];
 
+const COMPETITOR_BENCHMARK_ROWS = [
+  {
+    vendor: 'Advantest M5241',
+    tag: '2025.12 · 2026 Q2 [공식]',
+    strengths: '512P · 46k UPH · 수직 도킹 전환 · ±1.0°C · 옵션 ATC · 스크류리스 원터치 · HM360 예지보전',
+    gap: '512P 일체형 · 대류/마이크로챔버 · 3BIN P&P 병목',
+    isHero: false,
+  },
+  {
+    vendor: 'Techwing TW350 / TW-S7 · Cube Prober',
+    tag: '글로벌 1위 [공식/보도]',
+    strengths: 'TW350 512P 46k / TW-S7 768P 36.5k (수직 · Jam <1/20k) · Cube Prober 256P HBM KGD 양산',
+    gap: '768P 일체형 가압·CTE 벽 · 패키지/KGD 분리',
+    isHero: false,
+  },
+  {
+    vendor: 'Mirae M500HT / MH7',
+    tag: '512P · 768P [공식]',
+    strengths: 'M500HT 512P(±1.0°C) · MH7 768P NAND · 수직 도킹 · 헤드 비전 오토티칭',
+    gap: '대류 챔버 · 3BIN 갱피커 · 폐루프 소켓 비전 부재',
+    isHero: false,
+  },
+  {
+    vendor: 'Cohu T-Core X / 3D Flex · Hon. ATC5.3',
+    tag: 'ATC · AOI 선도 [공식]',
+    strengths: '무챔버 6kW / LN₂-Free 냉매 직결 ATC(-55~+175°C) · 45k+ 3D 워페이지 · 5µm 6면 AOI',
+    gap: '1~16P 저병렬(SoC/SLT) 또는 단독 외관검사 전용',
+    isHero: false,
+  },
+  {
+    vendor: '🚀 Project HYPER-H1',
+    tag: '초격차 포지셔닝',
+    strengths: '경쟁사 검증 강점 통합 + 1,024P 분할 능동 가압 · MagLev 3BIN 0% · 512P LN₂-Free ATC · 접촉흔 폐루프 AI',
+    gap: '단일 경쟁사 미통합 4대 White-Space 선점',
+    isHero: true,
+  },
+];
+
+const WHITE_SPACE_PILLS = [
+  {
+    num: '01',
+    title: '1,024P 분할 능동 가압',
+    desc: 'TW-S7·MH7 768P 일체형 벽 돌파 (256P×4 + 하드스톱 → 2,048P KGD)',
+    tone: 'violet',
+  },
+  {
+    num: '02',
+    title: 'MagLev 3BIN 손실 0%',
+    desc: 'M5241·TW350 46k(1BIN) 천장 돌파 · 3BIN 다중정차 완전 제거',
+    tone: 'emerald',
+  },
+  {
+    num: '03',
+    title: '512P급 LN₂-Free 직결 ATC',
+    desc: 'Cohu·Hon. 1~16P Direct ATC를 512P 메모리 스케일로 최초 확장',
+    tone: 'amber',
+  },
+  {
+    num: '04',
+    title: '접촉·패드 폐루프 광학 AI',
+    desc: 'Cohu 3D/IR급 비전 + BGA 접촉흔 → 512P 소켓 피에조·레이저 자동 제어',
+    tone: 'cyan',
+  },
+];
+
 const ROADMAP_STAGES = [
   {
     year: '2026 ~ 2027',
@@ -1294,6 +1359,155 @@ const ICM_STYLES = `
   flex-shrink: 0;
 }
 
+/* Global Competitor Benchmark & White-Space Matrix */
+.icm-bench-card {
+  border-radius: 10px;
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  background: linear-gradient(180deg, rgba(13, 22, 42, 0.95), rgba(10, 16, 32, 0.95));
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.icm-bench-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  background: linear-gradient(90deg, rgba(14, 116, 144, 0.24), rgba(109, 40, 217, 0.26));
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  flex-wrap: wrap;
+}
+
+.icm-bench-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.icm-bench-sub {
+  font-family: var(--font-mono, 'JetBrains Mono', 'Consolas', monospace);
+  font-size: 9.8px;
+  font-weight: 700;
+  color: #7dd3fc;
+}
+
+.icm-bench-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.6px;
+}
+
+.icm-bench-table th {
+  padding: 6px 8px;
+  text-align: left;
+  font-weight: 800;
+  color: #94a3b8;
+  background: rgba(15, 23, 42, 0.9);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.icm-bench-table td {
+  padding: 5.5px 8px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  color: #cbd5e1;
+  line-height: 1.35;
+  vertical-align: top;
+}
+
+.icm-bench-table tr:last-child td {
+  border-bottom: none;
+}
+
+.icm-bench-table tr.is-hero td {
+  background: linear-gradient(90deg, rgba(14, 165, 233, 0.12), rgba(168, 85, 247, 0.16));
+  color: #f0f9ff;
+  font-weight: 700;
+}
+
+.icm-bench-vendor {
+  font-weight: 800;
+  color: #f8fafc;
+  line-height: 1.25;
+}
+
+.icm-bench-tag {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: var(--font-mono, 'JetBrains Mono', 'Consolas', monospace);
+  font-size: 9px;
+  font-weight: 700;
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+.icm-bench-table tr.is-hero .icm-bench-tag {
+  color: #e9d5ff;
+  background: rgba(168, 85, 247, 0.28);
+  border-color: rgba(192, 132, 252, 0.6);
+}
+
+.icm-bench-gap {
+  color: #fca5a5;
+  font-size: 10.2px;
+}
+
+.icm-bench-table tr.is-hero .icm-bench-gap {
+  color: #6ee7b7;
+  font-weight: 800;
+}
+
+.icm-ws-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px 10px 9px;
+  background: rgba(9, 15, 28, 0.85);
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.icm-ws-pill {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.icm-ws-pill.tone-violet { border-left: 3px solid #a855f7; }
+.icm-ws-pill.tone-emerald { border-left: 3px solid #10b981; }
+.icm-ws-pill.tone-amber { border-left: 3px solid #f59e0b; }
+.icm-ws-pill.tone-cyan { border-left: 3px solid #22d3ee; }
+
+.icm-ws-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.8px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.icm-ws-num {
+  font-family: var(--font-mono, 'JetBrains Mono', 'Consolas', monospace);
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #38bdf8;
+}
+
+.icm-ws-desc {
+  font-size: 10px;
+  line-height: 1.32;
+  color: #94a3b8;
+}
+
 .icm-rm-card {
   padding: 10px 11px;
   border-radius: 10px;
@@ -1918,6 +2132,49 @@ export class InnovationConceptModal {
             ).join('')}
           </tbody>
         </table>
+      </div>
+
+      <div class="icm-bench-card" aria-label="글로벌 경쟁사 차세대 모델 벤치마크 및 초격차 매트릭스">
+        <div class="icm-bench-head">
+          <span class="icm-bench-title">🌐 글로벌 경쟁사 차세대 모델 벤치마크 &amp; 초격차(White-Space) 매트릭스</span>
+          <span class="icm-bench-sub">VERIFIED OSINT · 4 WHITE-SPACE LEAPFROGS</span>
+        </div>
+        <table class="icm-bench-table">
+          <thead>
+            <tr>
+              <th style="width:27%">경쟁사 / 차세대 모델</th>
+              <th style="width:45%">검증된 핵심 강점 (공식/보도)</th>
+              <th style="width:28%">구조적 한계 / 초격차 포인트</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${COMPETITOR_BENCHMARK_ROWS.map(
+              (r) => `
+              <tr class="${r.isHero ? 'is-hero' : ''}">
+                <td>
+                  <div class="icm-bench-vendor">${escapeHtml(r.vendor)}</div>
+                  <span class="icm-bench-tag">${escapeHtml(r.tag)}</span>
+                </td>
+                <td>${escapeHtml(r.strengths)}</td>
+                <td class="icm-bench-gap">${escapeHtml(r.gap)}</td>
+              </tr>
+            `
+            ).join('')}
+          </tbody>
+        </table>
+        <div class="icm-ws-grid">
+          ${WHITE_SPACE_PILLS.map(
+            (w) => `
+            <div class="icm-ws-pill tone-${escapeHtml(w.tone)}">
+              <div class="icm-ws-top">
+                <span class="icm-ws-num">WS-${escapeHtml(w.num)}</span>
+                <span>${escapeHtml(w.title)}</span>
+              </div>
+              <div class="icm-ws-desc">${escapeHtml(w.desc)}</div>
+            </div>
+          `
+          ).join('')}
+        </div>
       </div>
 
       <div class="icm-roadmap-grid">
