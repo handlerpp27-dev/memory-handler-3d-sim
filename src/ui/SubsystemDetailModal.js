@@ -6,6 +6,7 @@ import { createSoakScene } from './detailScenes/soakScene.js';
 import { createContactScene } from './detailScenes/contactScene.js';
 import { createUnloadingScene } from './detailScenes/unloadingScene.js';
 import { createTestTrayScene } from './detailScenes/testTrayScene.js';
+import { createCTrayDirectScene } from './detailScenes/ctrayDirectScene.js';
 import { ZONE_CONTENT } from './detailScenes/zoneContent.js';
 import {
   MECHATRONICS_MODULES,
@@ -17,7 +18,7 @@ import {
 } from '../data/mechatronicsCatalog.js';
 
 /**
- * Exact Export Contract — 6 Interactive Close-Up Subsystem Zones.
+ * Exact Export Contract — 7 Interactive Close-Up Subsystem Zones.
  */
 export const DETAIL_ZONES = [
   { key: 'loader', labelKo: '스토커부', labelEn: 'Tray Stocker (Load/BIN)', icon: '📦' },
@@ -26,6 +27,7 @@ export const DETAIL_ZONES = [
   { key: 'contact', labelKo: '컨택부', labelEn: 'Test Site & Contact', icon: '⚡' },
   { key: 'unloading', labelKo: '언로딩부', labelEn: 'Unloading & BIN Sort', icon: '🎯' },
   { key: 'test-tray', labelKo: '테스트 트레이', labelEn: '512P Carrier Tray', icon: '🔲' },
+  { key: 'ctray-direct', labelKo: 'C-Tray 직결', labelEn: 'C-Tray Direct', icon: '🗂️' },
 ];
 
 /**
@@ -52,6 +54,7 @@ export const DETAIL_ZONE_MAP = {
   'output-picker': 'unloading',
   'test-tray-shuttle': 'test-tray',
   'test-tray-loop': 'test-tray',
+  'ctray-direct': 'ctray-direct',
 };
 
 const VALID_ZONE_KEYS = new Set(DETAIL_ZONES.map((z) => z.key));
@@ -63,6 +66,7 @@ const SCENE_BUILDERS = {
   contact: createContactScene,
   unloading: createUnloadingScene,
   'test-tray': createTestTrayScene,
+  'ctray-direct': createCTrayDirectScene,
 };
 
 const ZONE_FOCUS_MODULE_ID = {
@@ -72,6 +76,7 @@ const ZONE_FOCUS_MODULE_ID = {
   contact: { m6242p: 'm6242p-test-site-contact', sth5800: 'sth5800-test-site-chamber' },
   unloading: { m6242p: 'm6242p-unload-complex-arm', sth5800: 'sth5800-output-picker' },
   'test-tray': { m6242p: 'm6242p-test-tray-shuttle', sth5800: 'sth5800-test-tray-loop' },
+  'ctray-direct': { m6242p: 'm6242p-test-site-contact', sth5800: 'sth5800-test-site-chamber' },
 };
 
 const TIER_SHORT_LABELS = {
@@ -332,12 +337,12 @@ const SDM_STYLES = `
   border-color: rgba(248, 113, 113, 0.6);
 }
 
-/* 6-Zone Tab Bar */
+/* 7-Zone Tab Bar */
 .sdm-tabs {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 18px;
+  gap: 5px;
+  padding: 7px 14px;
   background: rgba(8, 14, 25, 0.92);
   border-bottom: 1px solid rgba(148, 163, 184, 0.16);
   overflow-x: auto;
@@ -347,16 +352,17 @@ const SDM_STYLES = `
 .sdm-tab-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
+  gap: 5px;
+  padding: 5px 9px;
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   color: #94a3b8;
   background: rgba(18, 28, 46, 0.65);
   border: 1px solid rgba(148, 163, 184, 0.16);
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
   transition: all 0.16s ease;
 }
 
@@ -2363,15 +2369,20 @@ export class SubsystemDetailModal {
     this._titleEl.textContent = content.titleKo;
 
     for (const btn of this._tabsWrap.querySelectorAll('[data-zone]')) {
-      btn.classList.toggle('is-active', btn.getAttribute('data-zone') === this._zoneKey);
+      const isAct = btn.getAttribute('data-zone') === this._zoneKey;
+      btn.classList.toggle('is-active', isAct);
+      if (isAct && typeof btn.scrollIntoView === 'function') {
+        btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
     }
 
     for (const btn of this._machineSwitch.querySelectorAll('[data-machine]')) {
       btn.classList.toggle('is-active', btn.getAttribute('data-machine') === this._machineId);
     }
 
-    // Show interactive live temperature slider inside SOAK zone!
-    this._tempGroup.style.display = this._zoneKey === 'soak' ? 'inline-flex' : 'none';
+    // Show interactive live temperature slider inside SOAK and C-Tray Direct zones!
+    this._tempGroup.style.display =
+      this._zoneKey === 'soak' || this._zoneKey === 'ctray-direct' ? 'inline-flex' : 'none';
   }
 
   _syncControlButtons() {

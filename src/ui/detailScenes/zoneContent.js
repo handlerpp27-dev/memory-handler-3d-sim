@@ -185,4 +185,35 @@ export const ZONE_CONTENT = Object.freeze({
       sth5800: '테스트 사이트 90° 수직 직립(-60~+160°C) 환경에서 BGA 이탈을 완벽히 막는 TFE 리세스 훅 래치·토션스프링과 KR102037924B1/US11892500B2 열챔버 엘리베이터 호환 가이드가 핵심입니다.',
     },
   },
+
+  'ctray-direct': {
+    key: 'ctray-direct',
+    badge: 'NEXT-GEN ARCHITECTURE · ZERO-P&P C-TRAY DIRECT TEST',
+    titleKo: 'C-Tray 직결 테스트 (무로딩·무언로딩 2-Step 512P)',
+    titleEn: 'Open-Bottom Low-CTE C-Tray · 2-Step Interleaved ISC Socket · Direct-ATC · Virtual BIN',
+    summaryKo:
+      'Test Tray(14매/대 · 인서트 7,168개)와 Chamber 내 로딩·언로딩 P&P를 완전히 제거하고, 바닥이 관통 개방된 저CTE 내열 JEDEC C-Tray(CF-PEEK / Al-CFRP 하이브리드)를 8-Tray 뱅크로 직결 도킹하는 차세대 아키텍처입니다. 2× 피치 완화 ISC 러버 소켓 위에서 XYθ 스테이지가 1피치 2-Step 이동하며 상부 Direct-ATC 전도 푸셔로 국부 열제어 후 SEMI E142 가상 BIN Map으로 1BIN 직배출해 외부 1:N 고속 Sorter에서 일괄 분류합니다.',
+    specChips: {
+      m6242p: ['수평 직결 최적 · Test Tray 0매 (인서트 7,168개 제거)', '8-Tray 2-Step 512P (2×피치 완화 · 스텝 +1.3s)', 'CF-PEEK/하이브리드(CTE 15~18) · Direct-ATC 국부전도'],
+      sth5800: ['90° 수직 적용 시 진공 리텐션/수평 챔버 전환 권장', 'Direct-ATC + Dry N₂(-75°C) 로드락 · -40~+125°C', 'SEMI E142 가상맵 + 2D DPM(0 ppm) + 1.1s Re-Plunge'],
+    },
+    legend: [
+      { color: '#f97316', name: '상부 Direct-ATC 전도 푸셔 & Graphite TIM', desc: '래치가 없는 개방 상면에 직접 밀착해 칩만 국부 가열/냉각(열평형 6~15s · 트레이 열변위 55% 억제)' },
+      { color: '#52493d', name: 'Open-Bottom 저CTE C-Tray + 0.4mm 지지 턱/PI', desc: 'JEDEC 322.6×135.9mm 호환 · CF-PEEK/Al-CFRP(CTE 15~18) · BGA 하부 완전 개방 · UHF RFID 내장' },
+      { color: '#f59e0b', name: '중앙 데이텀 핀 & 진공 평탄화 클램프', desc: '중앙 기준 고정으로 최외곽 CTE 변위 50% 반감 + 진공/기계 클램프로 트레이 휨 78% 억제' },
+      { color: '#f0c954', name: '2×피치 완화 ISC 실리콘 러버 소켓 (iSC)', desc: '10~20gf/ball 저하중 무손상 접촉(하중 -40%) · 2-Step 인터리브로 기존 Hi-Fix 배선 밀도 유지' },
+      { color: '#22d3ee', name: '하부 6-DOF 비전 카메라 & Dry N₂ 커튼', desc: '포켓 기준 마크 XYθ ±8µm 보정 + 영하(-40~-55°C) 운전 시 이슬점 -75°C Dry N₂ 결로 차단' },
+    ],
+    steps: [
+      { title: '진공 평탄화 클램프 체결 · 중앙 데이텀 & 6-DOF 비전 정렬', desc: 'OHT에서 직투입된 Open-Bottom C-Tray를 중앙 데이텀 핀에 고정해 열변위를 반감하고, 4점 진공 클램프로 휨을 210µm 러버 스트로크 이내로 평탄화한 뒤 하부 6-DOF 비전으로 ±8µm 정렬합니다.' },
+      { title: 'Step 1 (짝수열 512P) · Direct-ATC 국부 전도 & ISC 러버 접촉', desc: '상부 래치가 없어 100% 개방된 칩 상면에 Direct-ATC 전도 푸셔가 밀착해 6~15초 만에 목표 온도로 제어하면서, 2× 피치 완화 ISC 러버 소켓에 저하중(17gf/ball) 무손상 컨택합니다.' },
+      { title: 'XYθ 1피치 미세 스텝(+1.3s) → Step 2 (홀수열 512P) 연속 테스트', desc: '푸셔 미세 상승 후 XYθ 리니어 스테이지가 정확히 1포켓 피치만 이동해 나머지 홀수열 512P를 동일 소켓으로 연속 테스트합니다. PCB 배선 밀도와 국부 압력 한계를 동시에 해결합니다.' },
+      { title: '현장 1.1s Auto Re-Plunge 구제 & SEMI E142 가상맵 1BIN 배출', desc: 'Contact Fail(황색) 감지 시 외부 Sorter로 보내지 않고 Chamber 내에서 1.1초 즉시 재압착해 ~78%를 구제한 뒤, SEMI E142 전자맵을 붙여 외부 1:N 고속 Sorter(2D DPM 전수 검증)로 직배출합니다.' },
+    ],
+    diff: {
+      m6242p: 'M6242P 수평 하부 도킹 구조와 완벽히 정합되어 중력 방향 이탈 우려 없이 Open-Bottom C-Tray 직결 적용이 가장 유리합니다. (DRAM 2CH:1SRT 기준 UPH +9.6% · CapEx -16% · Test Tray 0매)',
+      sth5800: 'STH-5800 90° 수직 사이트는 무래치 C-Tray에서 칩 낙하 위험이 있으므로, C-Tray 직결 채택 시 수평 테스트 사이트로 전환하거나 -60~+160°C 극한 대역은 탈착식 진공 카트리지(2안) 방식을 병행합니다.',
+    },
+  },
 });
+
